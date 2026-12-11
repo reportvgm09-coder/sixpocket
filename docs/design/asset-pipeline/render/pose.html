@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html><body style="margin:0;background:transparent">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const D2R = Math.PI / 180;
+const info = {};
+try {
+  const tex = await new THREE.TextureLoader().loadAsync('assets/man_t256.png');
+  tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter;
+  const base = await new FBXLoader().loadAsync('assets/hero.fbx');
+  base.traverse(o => { if (o.isMesh) { o.material = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide }); o.frustumCulled = false; } });
+
+  const W = 1, R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  R.setPixelRatio(1); R.outputColorSpace = THREE.SRGBColorSpace;
+  document.body.appendChild(R.domElement);
+
+  function bones(root) { const b = {}; root.traverse(o => { if (o.isBone) b[o.name] = o; }); return b; }
+  function wpos(o) { o.updateWorldMatrix(true, false); return new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); }
+  function aim(bone, child, dir) {
+    bone.updateWorldMatrix(true, true);
+    const cur = wpos(child).sub(wpos(bone)).normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(cur, dir.clone().normalize());
+    const wq = bone.getWorldQuaternion(new THREE.Quaternion());
+    const pq = bone.parent.getWorldQuaternion(new THREE.Quaternion());
+    bone.quaternion.copy(pq.invert().multiply(q.multiply(wq)));
+    bone.updateWorldMatrix(false, true);
+  }
+  function placeRoot(bone, p) { bone.parent.updateWorldMatrix(true, false); bone.position.copy(bone.parent.worldToLocal(p.clone())); bone.updateWorldMatrix(false, true); }
+
+  // cue: tapered cylinder with a painted texture (butt -> tip along +Y)
+  function makeCue(len) {
+    const c = document.createElement('canvas'); c.width = 8; c.height = 512; const g = c.getContext('2d');
+    const band = (a, b, col) => { g.fillStyle = col; g.fillRect(0, 512 * (1 - b), 8, 512 * (b - a)); };
+    band(0, .22, '#111'); band(.22, .26, '#c9a227'); band(.26, .46, '#4a2412'); band(.46, .975, '#e9d3a6'); band(.975, .99, '#f4f4f0'); band(.99, 1, '#2d6fd6');
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const geo = new THREE.CylinderGeometry(0.55, 1.5, len, 10, 1); // top = tip
+    geo.translate(0, len / 2, 0);
+    return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: t }));
+  }
+  function placeCue(cue, butt, tip) {
+    const d = tip.clone().sub(butt); const len = d.length();
+    cue.scale.set(1, len / cue.userData.len, 1);
+    cue.position.copy(butt);
+    cue.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+  }
+
+  // ---------- poses (design frame: character faces +Z, table edge at z=0) ----------
+  function poseShot(m, theta) {
+    const b = bones(m);
+    placeRoot(b.pelvis, V(4, 94, -38));
+    aim(b.pelvis, b.spine, V(0, .62, .78));
+    aim(b.spine, b.chest, V(-.08, .1, 1));
+    aim(b.chest, b.neck, V(-.1, .06, 1));
+    aim(b.neck, b.head, V(-.05, .4, 1));
+    aim(b.head, b.head_end, V(0, .8, .6));
+    // right (cue) arm: upper arm back & up, forearm hangs like a pendulum
+    aim(b.upper_arm_right, b.forearm_right, V(.08, .55, -.83));
+    aim(b.forearm_right, b.hand_right, V(0, -Math.cos(theta * D2R), Math.sin(theta * D2R)));
+    aim(b.hand_right, b.f_middle01R, V(.15, -.9, .3));
+    // left (bridge) arm reaching forward to the cloth
+    aim(b.upper_arm_left, b.forearm_left, V(-.34, -.43, .82));
+    aim(b.forearm_left, b.hand_left, V(-.28, -.47, .83));
+    aim(b.hand_left, b.f_middle01L, V(-.15, -.35, 1));
+    // legs: right straight and back, left bent forward
+    aim(b.thigh_right, b.shinR, V(-.06, -.92, -.38));
+    aim(b.shinR, b.foot_right, V(-.06, -.94, -.32));
+    aim(b.foot_right, b.foot_right_end, V(-.45, -.1, .9));
+    aim(b.thigh_left, b.shinL, V(.14, -.82, .55));
+    aim(b.shinL, b.foot_left, V(.08, -.99, .1));
+    aim(b.foot_left, b.foot_left_end, V(.25, -.05, 1));
+    return b;
+  }
+  function poseSit(m, k) {
+    const b = bones(m);
+    placeRoot(b.pelvis, V(0, 52, 0));
+    aim(b.pelvis, b.spine, V(0, 1, -.2));
+    aim(b.spine, b.chest, V(0, 1, -.12 + k * .04));
+    aim(b.chest, b.neck, V(0, 1, .02 + k * .05));
+    aim(b.neck, b.head, V(0, 1, .2 + k * .06));
+    aim(b.head, b.head_end, V(.05 * k, 1, .12));
+    aim(b.upper_arm_right, b.forearm_right, V(-.12, -.8, .5));
+    aim(b.forearm_right, b.hand_right, V(.38, .12 + k * .05, .92));
+    aim(b.hand_right, b.f_middle01R, V(.5, .1, .85));
+    aim(b.upper_arm_left, b.forearm_left, V(.12, -.8, .5));
+    aim(b.forearm_left, b.hand_left, V(-.38, .12 - k * .05, .92));
+    aim(b.hand_left, b.f_middle01L, V(-.5, .1, .85));
+    aim(b.thigh_right, b.shinR, V(-.08, -.08, 1));
+    aim(b.shinR, b.foot_right, V(-.02, -1, .12));
+    aim(b.foot_right, b.foot_right_end, V(-.1, -.05, 1));
+    aim(b.thigh_left, b.shinL, V(.08, -.08, 1));
+    aim(b.shinL, b.foot_left, V(.02, -1, .12));
+    aim(b.foot_left, b.foot_left_end, V(.1, -.05, 1));
+    return b;
+  }
+
+  // ---------- render a set of frames ----------
+  async function renderSet(name, nFrames, poseFn, yaw, elev, pxPerCm, extras) {
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xfff3e0, 0x30202a, 1.6));
+    const key = new THREE.DirectionalLight(0xfff1dc, 2.2); key.position.set(0, 300, 60); scene.add(key);
+    const rim = new THREE.DirectionalLight(0xff3d8f, 1.1); rim.position.set(-200, 120, -200); scene.add(rim);
+    const holder = new THREE.Group(); scene.add(holder);
+    const frames = [];
+    // pass 1: pose each frame, collect geometry, compute bounds in camera space
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -2000, 2000);
+    const dir = V(0, Math.sin(elev * D2R), Math.cos(elev * D2R));
+    cam.position.copy(dir.clone().multiplyScalar(500)); cam.up.set(0, 1, 0); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+    const poses = [];
+    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    for (let f = 0; f < nFrames; f++) {
+      const m = (await import('three/addons/utils/SkeletonUtils.js')).clone(base);
+      m.traverse(o => { if (o.isMesh) { o.material = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide }); o.frustumCulled = false; } });
+      const g = new THREE.Group(); g.add(m);
+      const b = poseFn(m, f, nFrames);
+      m.updateMatrixWorld(true);
+      // ground: lowest skinned vertex -> y=0
+      const box = new THREE.Box3().setFromObject(m, true);
+      m.position.y -= box.min.y; m.updateMatrixWorld(true);
+      if (extras) extras(g, b, f);
+      g.rotation.y = yaw * D2R; g.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(g, true);
+      const corners = [];
+      for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) corners.push(V(x, y, z));
+      for (const c of corners) { const p = c.clone().applyMatrix4(cam.matrixWorldInverse); minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y); }
+      poses.push(g);
+    }
+    const pad = 4;
+    minX -= pad; maxX += pad; minY -= pad; maxY += pad;
+    const fw = Math.ceil((maxX - minX) * pxPerCm), fh = Math.ceil((maxY - minY) * pxPerCm);
+    cam.left = minX; cam.right = minX + fw / pxPerCm; cam.top = maxY; cam.bottom = maxY - fh / pxPerCm; cam.updateProjectionMatrix();
+    R.setSize(fw, fh);
+    for (const g of poses) {
+      holder.clear(); holder.add(g);
+      R.setClearColor(0x000000, 0); R.clear(); R.render(scene, cam);
+      frames.push(R.domElement.toDataURL('image/png'));
+    }
+    // anchor: world origin (feet / seat reference point) in frame pixels
+    const a = V(0, 0, 0).applyMatrix4(cam.matrixWorldInverse);
+    info[name] = { frames, fw, fh, anchor: [(a.x - minX) * pxPerCm, (maxY - a.y) * pxPerCm], pxPerCm };
+  }
+
+  const PX = 1.5; // pixels per cm in the sprite sheet (enough for a 2x close-up)
+  // snooker/pool shot, facing +X (east), seen from his right side; origin = table edge under the cue
+  const thetas = [0, -9, -18, -24, -14, 4, 20, 26, 22, 12];
+  const cueLen = 147;
+  let gripOff = null; info.tips = [];
+  await renderSet('shot', thetas.length, (m, f) => poseShot(m, thetas[f]), 100, 38, PX, (g, b, f) => {
+    // the cue slides through the bridge: fixed length, held gripOff cm from the butt
+    const grip = wpos(b.hand_right).add(V(0, -5, 0));
+    const lh = wpos(b.hand_left);
+    const bridge = V(-8, lh.y + 3, lh.z + 6);
+    const d = bridge.clone().sub(grip); const dist = d.length(); d.normalize();
+    if (gripOff === null) gripOff = cueLen - dist - 22;   // at address the tip is 22 cm past the bridge
+    const butt = grip.clone().sub(d.clone().multiplyScalar(gripOff));
+    const tip = butt.clone().add(d.clone().multiplyScalar(cueLen));
+    const cue = makeCue(cueLen); cue.userData.len = cueLen; placeCue(cue, butt, tip); g.add(cue);
+    info.tips.push(+tip.z.toFixed(1));
+    if (f === 0) info.shotMeta = { tableTop: +(lh.y - 1).toFixed(1), bridgeZ: +lh.z.toFixed(1), tipZ: +tip.z.toFixed(1), tipX: +tip.x.toFixed(1), tipY: +tip.y.toFixed(1), gripOff: +gripOff.toFixed(1) };
+  });
+  // seated with controller: side view facing west (map) and back view (close-up with TV at the back)
+  const ctl = () => { const c = new THREE.Mesh(new THREE.BoxGeometry(16, 5, 9), new THREE.MeshLambertMaterial({ color: 0xf2f2f5 })); return c; };
+  const ks = [0, 1, 0, -1];
+  const addCtl = (g, b) => { const c = ctl(); const p = wpos(b.hand_right).add(wpos(b.hand_left)).multiplyScalar(.5); c.position.copy(p).add(V(0, 2, 3)); g.add(c); };
+  await renderSet('sitSide', 4, (m, f) => poseSit(m, ks[f]), -79, 38, PX, addCtl);
+  await renderSet('sitBack', 4, (m, f) => poseSit(m, ks[f]), 186, 32, PX, addCtl);
+} catch (e) { info.error = String(e.stack || e); }
+window.__info = info;
+</script></body></html>
