@@ -5,7 +5,7 @@
 - **Stack:** Laravel and MySQL on Hostinger web hosting
 - **Visual reference:** `docs/design/prototype/sixpocket-mobile.html` is the approved phone prototype. The build should look and behave like it.
 
-Sections marked **[my call]** are decisions the designer made that nobody discussed. Sections marked **[open]** are waiting on an answer from the client.
+Sections marked **[my call]** are decisions the designer made that nobody discussed. Section 20 lists the questions put to the client and their answers.
 
 ---
 
@@ -438,9 +438,11 @@ Every write that claims time on a station runs inside one database transaction:
 - Each part is charged at its own rate, and each becomes its own line on the bill.
 - The 30-minute minimum applies to the session as a whole. **[my call]** Any shortfall is charged at the rate of the last part.
 
-**Online bookings [open: question 1]:**
-- **The question:** is a booking charged for the booked time, even if the group leaves early, or only for the minutes played?
-- **The recommendation:** charge whichever is larger, the booked time or the minutes played. The timer starts at check-in, so arriving late doesn't cost the customer.
+**Online bookings [my call, waiting for the client's OK: question 1]:**
+- **The rule:** charge whichever is larger, the booked time or the minutes played. Example: someone books 2 hours, plays 1 hour 20 minutes, and pays for 2 hours. Time past the booking is charged by the minute.
+- **The timer starts at check-in**, so arriving late doesn't cost the customer.
+- **Staff can still give a discount** when it's fair. The usual reason rules apply.
+- **Phone bookings** follow the same rule.
 
 **Café lines:**
 - Each line has an item from the menu, a quantity and a price.
@@ -455,19 +457,55 @@ Every write that claims time on a station runs inside one database transaction:
 - The method is recorded: Cash, UPI or Card.
 - A bill can be split across two methods.
 
-**Bill numbers [my call]:**
-- Sequential per club, for example `SP1-000123`.
-- If GST invoices are needed (question 2), the numbering restarts each financial year, as GST rules require.
-
 **After payment:**
 - A paid bill is locked.
-- Only the owner can void a bill, and must give a reason. Voids show in the reports.
+- Only the owner can cancel a paid bill, and must give a reason.
+- A cancelled bill keeps its invoice number and is marked "Cancelled". It is never deleted, and it shows in the reports and the GST report. **[my call]**
+- Corrections made on a later day, such as credit notes, are left to the club's accountant at launch.
 
 **Bill output [my call]:**
-- A print layout sized for 80 mm receipt printers.
-- A "Share on WhatsApp" button that sends the bill as text.
+- A print layout sized for 80 mm receipt printers, headed "Tax invoice".
+- A "Share on WhatsApp" button. It sends the total and a link to a view-only copy of the invoice at `/i/{token}`, which uses a long random token like the booking page.
 
-**GST [open: question 2]:** the answer decides whether bills carry a GSTIN, tax rates for each kind of item, and a tax breakdown.
+### 8.1 GST
+
+**Decided by the client:** the club is GST-registered, and every listed price **includes GST**. ₹360 an hour is what the customer pays. The site, the booking quote and the counter all show prices that include GST.
+
+**The website** says "Prices include GST" under the price cards.
+
+**Every bill is a GST tax invoice.** It shows:
+- **The club:** legal name, trade name ("The Six Pocket"), address, GSTIN, and state with state code.
+- **The invoice:** its number, and the date and time.
+- **Each line:** description, SAC or HSN code, quantity, and the amount including GST.
+- **A tax summary for each rate:** taxable value, CGST and SGST. Customers are served at the club, so the supply is always within the state, and there is no IGST.
+- **Totals:** a round-off line, then the total.
+- **The buyer's GSTIN and name [my call]:** optional. Staff fill them in only when a business customer asks for a GST bill in their name.
+
+**Tax categories:**
+- The owner manages a short list. Each category has a name, a GST rate and a SAC or HSN code.
+- Each game's rate points to a category. Each menu category points to one too, and a single item can override it.
+- The seed data adds two categories, "Table and gaming time" and "Café food and drinks". **The client's accountant supplies their rates and codes.** The counter can't close a bill that includes a category with no rate set.
+
+**The maths, for prices that include tax [my call]:**
+- **Per line:**
+  - The taxable value is the line's amount ÷ (1 + rate), rounded to the paisa.
+  - The tax is the line's amount minus the taxable value.
+  - The tax is split evenly between CGST and SGST. If there's an odd paisa, it goes to CGST.
+- **Discounts:** a bill-level discount is spread over the lines in proportion to their amounts, before the tax is worked out. That way each rate's taxable value drops by the right share, even when table time and café items have different rates.
+- **The total** is rounded to the nearest rupee and shown as a round-off line.
+- **Nothing changes later:** the rate, code and tax figures are copied onto each line when the bill is paid. A later rate change doesn't alter old invoices.
+
+**Invoice numbers [my call]:**
+- **When:** a number is given only when a bill is **paid**, so abandoned bills never leave gaps.
+- **Format:** consecutive per club, restarting on 1 April each financial year, and no longer than 16 characters, for example `SP1/2627/000123`.
+- **No duplicates:** the number comes from a per-club, per-year counter that is locked while it's read (`SELECT … FOR UPDATE`). Two bills paid at the same moment can't get the same number.
+
+**GST report** (owner pages), for any month or date range:
+- the number of invoices, the first and last invoice number, and cancelled invoices
+- for each GST rate: taxable value, CGST, SGST and total
+- a summary for each SAC or HSN code
+- invoices with a buyer GSTIN, listed separately
+- CSV export for the accountant
 
 **Money:** stored as whole paise (integers), never as floats.
 
@@ -482,12 +520,14 @@ Every write that claims time on a station runs inside one database transaction:
   - For a chosen day or date range:
     - table revenue by game
     - café revenue
-    - discounts and voids
+    - discounts and cancelled bills
     - takings by payment method
     - number of sessions: walk-in, online and phone
     - no-shows
   - CSV export.
-- **Bills:** list, search, open a bill, void a bill.
+- **GST report:** see 8.1.
+- **Tax categories:** name, GST rate, SAC or HSN code (see 8.1).
+- **Bills:** list, search, open a bill, cancel a paid bill.
 - **Bookings:** search by code, phone or date; cancel.
 - **Stations:**
   - name, game, active or inactive
@@ -509,7 +549,9 @@ Every write that claims time on a station runs inside one database transaction:
     - "show on website" switch
     - sort order
 - **Staff:** add or disable a staff login, reset passwords, sign out all devices.
-- **Club info:** name, address, phone, WhatsApp number, Google Maps link, and the hours text shown on the site.
+- **Club info:**
+  - name, address, phone, WhatsApp number, Google Maps link, and the hours text shown on the site
+  - GST details: legal name, GSTIN, state and state code, and the invoice prefix
 - **Activity log:** read only.
 
 **Roles:**
@@ -526,14 +568,15 @@ Every write that claims time on a station runs inside one database transaction:
 Every table that belongs to a club carries `club_id`. Money is stored in paise.
 
 **Club setup**
-- `clubs`: name, slug, timezone, address, phone, whatsapp, maps_url.
+- `clubs`: name, slug, timezone, address, phone, whatsapp, maps_url, legal_name, gstin, state_code, invoice_prefix.
+- `tax_categories`: club_id, name, rate_bp (the rate in basis points, so 18% is 1800), hsn_sac.
 - `settings`: club_id, key, value. Holds the settings in 5.5.
 - `users`: name, email, password, active.
 - `club_user`: club_id, user_id, role (owner or staff).
 - `stations`:
   - club_id, game (snooker, pool or ps5), number, name, active
   - map_x, map_y, map_w, map_h, rotation, label_side, sort
-- `rates`: club_id, game, mode (empty, or single or double for PS5), paise_per_hour.
+- `rates`: club_id, game, mode (empty, or single or double for PS5), paise_per_hour, tax_category_id.
 - `opening_hours`: club_id, weekday, opens_at, closes_at, closed. If closes_at is earlier than opens_at, closing is after midnight.
 - `special_days`: club_id, date, closed, opens_at, closes_at, note.
 
@@ -559,17 +602,25 @@ Every table that belongs to a club carries `club_id`. Money is stored in paise.
 
 **Money**
 - `bills`:
-  - club_id, number, customer_name, customer_phone
-  - status: open, paid or void
-  - subtotal_paise, discount_paise, discount_reason, total_paise
+  - club_id, customer_name, customer_phone
+  - invoice_number and financial_year (both empty until the bill is paid)
+  - buyer_gstin, buyer_name
+  - status: open, paid or cancelled
+  - subtotal_paise, discount_paise, discount_reason, round_off_paise, total_paise
   - opened_by, closed_by, paid_at
-  - void_reason, voided_by
-- `bill_lines`: bill_id, type (time, café or adjustment), description, session_segment_id, menu_item_id, qty, unit_paise, total_paise, minutes.
+  - cancel_reason, cancelled_by
+- `bill_lines`:
+  - bill_id, type (time, café or adjustment), description
+  - session_segment_id, menu_item_id
+  - qty, unit_paise, total_paise, minutes
+  - discount_share_paise
+  - the GST figures, copied at payment: tax_rate_bp, hsn_sac, taxable_paise, cgst_paise, sgst_paise
+- `invoice_counters`: club_id, financial_year, last_number.
 - `payments`: bill_id, method (cash, upi or card), amount_paise, user_id.
 
 **Menu and log**
-- `menu_categories`: club_id, name, sort.
-- `menu_items`: club_id, category_id, name, description, price_paise, veg, photo_path, available, on_website, sort.
+- `menu_categories`: club_id, name, sort, tax_category_id.
+- `menu_items`: club_id, category_id, name, description, price_paise, veg, photo_path, available, on_website, sort, tax_category_id (empty means use the category's).
 - `activity_log`: club_id, user_id, action, subject_type, subject_id, data (JSON), created_at.
 
 **Times:** the app and the database use Asia/Kolkata. India has no daylight saving, so local times are safe to store. `clubs.timezone` is there for the future, but at launch everything is IST.
@@ -691,6 +742,12 @@ Availability never depends on cron having run (6.1).
   - PS5 player switches
   - café lines, discounts and payments
   - the online-booking rule (question 1)
+- **GST:**
+  - working out tax from prices that include it, at two different rates on one bill
+  - spreading a discount across lines
+  - the round-off line
+  - invoice numbers: consecutive, no gaps, restarting on 1 April, and no duplicates when two bills are paid at once
+  - cancelled invoices staying in the GST report
 - **Roles:** staff can't open the owner pages.
 - **Clock:** "now" is frozen in tests with `Carbon::setTestNow`.
 
@@ -726,7 +783,9 @@ Availability never depends on cron having run (6.1).
 - **People:** the owner's email for login, and staff names.
 - **Licences:** confirmation for the three 3D models.
 - **Graphics:** the logo as a vector file (SVG or PDF), if one exists.
-- **GST:** the GST details, if question 2 is yes.
+- **GST details:**
+  - the legal name, GSTIN, and registered address with state
+  - from the club's accountant: the GST rate and SAC or HSN code for table and gaming time, and for café items. If different café items need different rates, which ones.
 - **Hardware:** a tablet or laptop with a current browser for the counter. An 80 mm receipt printer is optional.
 
 ## 18. Later: designed for, not built
@@ -757,7 +816,7 @@ Availability never depends on cron having run (6.1).
   - rate-limit numbers
 - **Tests:** test tooling details.
 
-## 20. Open questions for the client
+## 20. Questions for the client
 
-1. **Billing online bookings:** booked time as the minimum, or only the minutes played? (section 8)
-2. **GST:** does the club need GST bills from this system? If yes, do the listed prices include GST? (section 8)
+1. **Billing online bookings:** booked time as the minimum, or only the minutes played? Not answered yet. The design uses the booked time as the minimum (section 8) unless the client says otherwise.
+2. **GST: answered.** The club is GST-registered and all listed prices include GST (section 8.1).
