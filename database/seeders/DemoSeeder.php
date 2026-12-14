@@ -4,24 +4,59 @@ namespace Database\Seeders;
 
 use App\Enums\Role;
 use App\Models\Club;
+use App\Models\MenuCategory;
+use App\Models\MenuItem;
+use App\Models\TaxCategory;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
 /**
- * Demo logins for trying the site locally. Never run on the live site.
+ * Demo logins, placeholder GST details and a sample menu, for trying the
+ * site locally. Never run on the live site: the GST rates and codes here
+ * are placeholders (marked DEMO), not the club's real ones.
  *
  *   php artisan db:seed --class=DemoSeeder
  */
 class DemoSeeder extends Seeder
 {
+    private const MENU = [
+        'Drinks' => [['Masala chai', 30, true], ['Cold coffee', 90, true], ['Lime soda', 50, true], ['Water', 20, true]],
+        'Food' => [['Cheese Maggi', 80, true], ['Fries', 100, true], ['Club sandwich', 120, false]],
+    ];
+
     public function run(): void
     {
         if (app()->isProduction()) {
             throw new RuntimeException('DemoSeeder creates logins with known passwords. It must not run in production.');
         }
 
-        $club = Club::firstOrCreate(['slug' => config('sixpocket.club')], ['name' => 'The Six Pocket']);
+        $this->call(ClubSetupSeeder::class);
+        $club = Club::current();
+
+        $club->update([
+            'legal_name' => 'Six Pocket Demo Pvt Ltd',
+            'gstin' => '27AAAAA0000A1Z5',
+            'address' => 'Demo address, Mumbai 400001',
+            'state' => 'Maharashtra',
+            'state_code' => '27',
+        ]);
+        TaxCategory::where('club_id', $club->id)->where('name', 'Table and gaming time')->update(['rate_bp' => 1800, 'hsn_sac' => 'DEMO']);
+        $cafe = TaxCategory::where('club_id', $club->id)->where('name', 'Café food and drinks')->first();
+        $cafe->update(['rate_bp' => 500, 'hsn_sac' => 'DEMO']);
+
+        foreach (array_keys(self::MENU) as $sort => $name) {
+            $category = MenuCategory::firstOrCreate(
+                ['club_id' => $club->id, 'name' => $name],
+                ['sort' => $sort, 'tax_category_id' => $cafe->id],
+            );
+            foreach (self::MENU[$name] as $i => [$item, $rupees, $veg]) {
+                MenuItem::firstOrCreate(
+                    ['club_id' => $club->id, 'name' => $item],
+                    ['menu_category_id' => $category->id, 'price_paise' => $rupees * 100, 'veg' => $veg, 'sort' => $i],
+                );
+            }
+        }
 
         $owner = User::updateOrCreate(['email' => 'owner@sixpocket.test'], [
             'name' => 'Demo Owner', 'phone' => '+919876543210', 'password' => 'sixpocket-demo', 'active' => true,

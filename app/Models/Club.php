@@ -7,8 +7,9 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'slug'])]
+#[Fillable(['name', 'slug', 'legal_name', 'gstin', 'address', 'state', 'state_code', 'invoice_prefix'])]
 class Club extends Model
 {
     /** @use HasFactory<ClubFactory> */
@@ -20,6 +21,36 @@ class Club extends Model
     public static function current(): self
     {
         return static::where('slug', config('sixpocket.club'))->firstOrFail();
+    }
+
+    /**
+     * Labels of the GST details an invoice needs but the club hasn't set.
+     *
+     * @return list<string>
+     */
+    public function missingGstDetails(): array
+    {
+        $required = ['legal_name' => 'legal name', 'gstin' => 'GSTIN', 'address' => 'address', 'state' => 'state', 'state_code' => 'state code'];
+
+        return array_values(array_filter($required, fn ($label, $column) => blank($this->{$column}), ARRAY_FILTER_USE_BOTH));
+    }
+
+    /** @return HasMany<Station, $this> */
+    public function stations(): HasMany
+    {
+        return $this->hasMany(Station::class);
+    }
+
+    /** @return HasMany<MenuItem, $this> */
+    public function menuItems(): HasMany
+    {
+        return $this->hasMany(MenuItem::class);
+    }
+
+    /** @return HasMany<TaxCategory, $this> */
+    public function taxCategories(): HasMany
+    {
+        return $this->hasMany(TaxCategory::class);
     }
 
     /**
