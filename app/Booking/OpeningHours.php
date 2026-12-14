@@ -104,4 +104,84 @@ final class OpeningHours
 
         return array_map(fn (int $i) => $first->addDays($i), range(0, max(0, $days - 1)));
     }
+
+    /**
+     * The usual week in words, Monday first, with days that share hours
+     * grouped: "Open daily 11 AM – 1 AM", or "Mon 11 AM – 1 AM",
+     * "Tue closed", "Wed–Fri 11 AM – 1 AM".
+     *
+     * @return list<string>
+     */
+    public static function summary(Club $club): array
+    {
+        $groups = [];
+        foreach (self::week($club) as $weekday => $hours) {
+            $text = $hours ? self::clock($hours[0]).' – '.self::clock($hours[1]) : 'closed';
+            $last = array_key_last($groups);
+            if ($last !== null && $groups[$last]['text'] === $text) {
+                $groups[$last]['to'] = $weekday;
+            } else {
+                $groups[] = ['from' => $weekday, 'to' => $weekday, 'text' => $text];
+            }
+        }
+
+        if (count($groups) === 1) {
+            return [$groups[0]['text'] === 'closed' ? 'Hours coming soon' : 'Open daily '.$groups[0]['text']];
+        }
+
+        $day = fn (int $weekday) => CarbonImmutable::now()->startOfWeek(CarbonInterface::SUNDAY)->addDays($weekday)->format('D');
+
+        return array_map(
+            fn (array $g) => $day($g['from']).($g['from'] !== $g['to'] ? '–'.$day($g['to']) : '').' '.$g['text'],
+            $groups,
+        );
+    }
+
+    /**
+     * The usual week for search engines (schema.org openingHours), such as
+     * "Mo 11:00-01:00". Closed days are left out.
+     *
+     * @return list<string>
+     */
+    public static function schemaOrg(Club $club): array
+    {
+        $lines = [];
+        foreach (self::week($club) as $weekday => $hours) {
+            if ($hours) {
+                $lines[] = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][$weekday]." {$hours[0]}-{$hours[1]}";
+            }
+        }
+
+        return $lines;
+    }
+
+    /**
+     * Each weekday from Monday to Sunday with its opening and closing time
+     * ("11:00", "01:00"), or null when it is closed.
+     *
+     * @return array<int, array{0: string, 1: string}|null>
+     */
+    private static function week(Club $club): array
+    {
+        $rows = OpeningHour::where('club_id', $club->id)->get()->keyBy('weekday');
+        $week = [];
+        foreach ([1, 2, 3, 4, 5, 6, 0] as $weekday) {
+            $row = $rows->get($weekday);
+            $week[$weekday] = ($row && ! $row->closed && $row->opens_at && $row->closes_at)
+                ? [substr($row->opens_at, 0, 5), substr($row->closes_at, 0, 5)]
+                : null;
+        }
+
+        return $week;
+    }
+
+    /**
+     * "11:00" as "11 AM", "13:30" as "1:30 PM".
+     */
+    private static function clock(string $time): string
+    {
+        $at = CarbonImmutable::createFromFormat('H:i', $time);
+
+        return $at->format($at->minute ? 'g:i A' : 'g A');
+    }
 }

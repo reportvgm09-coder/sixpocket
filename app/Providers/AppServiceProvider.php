@@ -11,6 +11,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 
@@ -29,6 +30,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The privacy notice is a plain view route; it names the club.
+        View::composer('site.privacy', fn ($view) => $view->with('club', Club::current()));
+
         // Livewire's own requests get the same club check as the page.
         Livewire::addPersistentMiddleware([EnsureClubMember::class]);
 

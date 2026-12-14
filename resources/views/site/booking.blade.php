@@ -1,12 +1,7 @@
 @php($d = $details)
 <x-layouts.site :title="'Booking '.$d['code'].' · The Six Pocket'" robots="noindex, nofollow" class="page-booking">
     <div class="shell">
-        <header class="top">
-            <a class="brand" href="{{ url('/') }}" aria-label="The Six Pocket, home">
-                <svg aria-hidden="true"><use href="#flag"/></svg>
-                <span class="word"><small>The</small>Six Pocket</span>
-            </a>
-        </header>
+        @include('site.partials.header')
 
         <main class="ticket-page">
             @if (session('status'))
@@ -17,7 +12,7 @@
             @endif
 
             <p class="eyebrow">Your booking</p>
-            <h1 class="code">{{ $d['code'] }}</h1>
+            <h1 class="ticket-code">{{ $d['code'] }}</h1>
             <p class="status status-{{ $d['status'] }}"><i></i>{{ $d['status_label'] }}</p>
 
             <dl class="ticket">
