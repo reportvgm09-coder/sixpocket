@@ -5,6 +5,7 @@ namespace App\Counter;
 use App\Models\Activity;
 use App\Models\Bill;
 use App\Models\BillLine;
+use App\Models\Booking;
 use App\Models\PlaySession;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,10 @@ final class StopSession
                     'minutes' => $line['minutes'],
                     'tax_category_id' => $line['segment']->tax_category_id,
                 ]);
+            }
+
+            if ($session->booking_id) {
+                Booking::whereKey($session->booking_id)->update(['status' => Booking::COMPLETED]);
             }
 
             Activity::record('session.stopped', $session, $by, [
