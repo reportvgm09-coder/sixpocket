@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\Game;
 use App\Models\Club;
+use App\Models\OpeningHour;
 use App\Models\Rate;
 use App\Models\Station;
 use App\Models\TaxCategory;
@@ -50,6 +51,14 @@ class ClubSetupSeeder extends Seeder
                     'map_x' => $x, 'map_y' => $y, 'map_w' => $w, 'map_h' => $h,
                     'label_side' => $label, 'sort' => $sort + 1,
                 ],
+            );
+        }
+
+        // Placeholder hours until the client confirms them: 11 AM to 1 AM.
+        foreach (range(0, 6) as $weekday) {
+            OpeningHour::firstOrCreate(
+                ['club_id' => $club->id, 'weekday' => $weekday],
+                ['opens_at' => '11:00', 'closes_at' => '01:00', 'closed' => false],
             );
         }
 

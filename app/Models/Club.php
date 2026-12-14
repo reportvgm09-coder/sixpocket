@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'slug', 'legal_name', 'gstin', 'address', 'state', 'state_code', 'invoice_prefix'])]
+#[Fillable(['name', 'slug', 'legal_name', 'gstin', 'address', 'state', 'state_code', 'invoice_prefix', 'phone', 'whatsapp', 'maps_url'])]
 class Club extends Model
 {
     /** @use HasFactory<ClubFactory> */
@@ -39,6 +39,12 @@ class Club extends Model
     public function stations(): HasMany
     {
         return $this->hasMany(Station::class);
+    }
+
+    /** @return HasMany<Booking, $this> */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
     }
 
     /** @return HasMany<MenuItem, $this> */

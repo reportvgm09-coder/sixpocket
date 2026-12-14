@@ -4,6 +4,7 @@ use App\Models\Club;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\Station;
+use Carbon\CarbonImmutable;
 use Database\Seeders\ClubSetupSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -62,4 +63,12 @@ function menuItem(Club $club, string $name, int $rupees, bool $available = true)
         'club_id' => $club->id, 'menu_category_id' => $category->id,
         'name' => $name, 'price_paise' => $rupees * 100, 'available' => $available,
     ]);
+}
+
+/**
+ * A moment in the club's time zone.
+ */
+function ist(string $when): CarbonImmutable
+{
+    return CarbonImmutable::parse($when, 'Asia/Kolkata');
 }

@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\PlayerMode;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
+
+/**
+ * A claim on a station for a time range, made online or by staff for a
+ * caller. It blocks the station until it is checked in, cancelled, or its
+ * start plus the grace period passes with nobody arriving.
+ */
+#[Fillable([
+    'club_id', 'station_id', 'customer_id', 'code', 'access_token', 'source', 'mode',
+    'starts_at', 'ends_at', 'quoted_paise', 'status', 'checked_in_at', 'cancelled_at',
+    'cancel_reason', 'cancelled_by', 'play_session_id', 'created_by', 'created_ip', 'request_token',
+])]
+class Booking extends Model
+{
+    public const BOOKED = 'booked';
+
+    public const CHECKED_IN = 'checked_in';
+
+    public const COMPLETED = 'completed';
+
+    public const CANCELLED = 'cancelled';
+
+    public const NO_SHOW = 'no_show';
+
+    public const ONLINE = 'online';
+
+    public const PHONE = 'phone';
+
+    protected static function booted(): void
+    {
+        static::creating(fn (Booking $booking) => $booking->access_token ??= Str::random(40));
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'mode' => PlayerMode::class,
+            'starts_at' => 'immutable_datetime',
+            'ends_at' => 'immutable_datetime',
+            'checked_in_at' => 'immutable_datetime',
+            'cancelled_at' => 'immutable_datetime',
+            'quoted_paise' => 'integer',
+        ];
+    }
+
+    public function minutes(): int
+    {
+        return (int) round($this->starts_at->diffInMinutes($this->ends_at));
+    }
+
+    /**
+     * The customer's own page for this booking. It needs the token, so the
+     * short code alone can't open someone else's booking.
+     */
+    public function url(): string
+    {
+        return route('booking.show', ['code' => $this->code, 'k' => $this->access_token]);
+    }
+
+    /** @return BelongsTo<Station, $this> */
+    public function station(): BelongsTo
+    {
+        return $this->belongsTo(Station::class);
+    }
+
+    /** @return BelongsTo<Customer, $this> */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    /** @return BelongsTo<PlaySession, $this> */
+    public function session(): BelongsTo
+    {
+        return $this->belongsTo(PlaySession::class, 'play_session_id');
+    }
+
+    /** @return BelongsTo<Club, $this> */
+    public function club(): BelongsTo
+    {
+        return $this->belongsTo(Club::class);
+    }
+}

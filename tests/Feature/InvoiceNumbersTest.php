@@ -2,13 +2,7 @@
 
 use App\Billing\InvoiceNumbers;
 use App\Models\Club;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-
-function ist(string $when): CarbonImmutable
-{
-    return CarbonImmutable::parse($when, 'Asia/Kolkata');
-}
 
 function nextNumber(Club $club, string $when): string
 {

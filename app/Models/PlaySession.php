@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Time on a station, from Start to Stop. Charged on its bill.
  */
-#[Fillable(['club_id', 'station_id', 'bill_id', 'customer_name', 'started_at', 'expected_end_at', 'ended_at', 'started_by', 'ended_by'])]
+#[Fillable(['club_id', 'station_id', 'bill_id', 'booking_id', 'customer_name', 'started_at', 'expected_end_at', 'ended_at', 'started_by', 'ended_by'])]
 class PlaySession extends Model
 {
     protected function casts(): array
@@ -33,6 +33,12 @@ class PlaySession extends Model
     public function bill(): BelongsTo
     {
         return $this->belongsTo(Bill::class);
+    }
+
+    /** @return BelongsTo<Booking, $this> */
+    public function booking(): BelongsTo
+    {
+        return $this->belongsTo(Booking::class);
     }
 
     /** @return HasMany<SessionSegment, $this> */

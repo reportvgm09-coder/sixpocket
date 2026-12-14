@@ -40,6 +40,10 @@ class DemoSeeder extends Seeder
             'address' => 'Demo address, Mumbai 400001',
             'state' => 'Maharashtra',
             'state_code' => '27',
+            // Demo contact details, so Call, WhatsApp and Directions show.
+            'phone' => '+919876543210',
+            'whatsapp' => '919876543210',
+            'maps_url' => 'https://maps.google.com/?q=The+Six+Pocket',
         ]);
         TaxCategory::where('club_id', $club->id)->where('name', 'Table and gaming time')->update(['rate_bp' => 1800, 'hsn_sac' => 'DEMO']);
         $cafe = TaxCategory::where('club_id', $club->id)->where('name', 'Café food and drinks')->first();
