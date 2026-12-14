@@ -91,7 +91,7 @@ it('offers print and WhatsApp on the counter once a bill is paid', function () {
     Livewire\Livewire::actingAs($this->staff)->test(Counter::class)
         ->call('openCafeBill')
         ->call('addItem', $water->id)
-        ->call('pay', 'upi')
+        ->call('pay', 'upi', 2000)
         ->assertSeeHtml('href="'.url('/i/'.Bill::sole()->access_token).'?print=1"')
         ->assertSeeHtml('https://wa.me/?text=');
 });

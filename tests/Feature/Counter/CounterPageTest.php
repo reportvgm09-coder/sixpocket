@@ -1,5 +1,6 @@
 <?php
 
+use App\Counter\AddMenuItem;
 use App\Livewire\Counter;
 use App\Models\Bill;
 use App\Models\Club;
@@ -78,7 +79,7 @@ it('adds a café item and takes cash, then shows the invoice number', function (
         ->assertSet('sheet', 'bill')
         ->call('addItem', $water->id)
         ->call('addItem', $water->id)
-        ->call('pay', 'cash')
+        ->call('pay', 'cash', 4000)
         ->assertSee('SP1/2627/000001');
 
     expect(Bill::sole()->only('status', 'total_paise'))->toBe(['status' => 'paid', 'total_paise' => 4000]);
@@ -124,4 +125,19 @@ it('does not act on another club\'s station', function () {
     $foreign = Station::create(['club_id' => $other->id, 'game' => 'pool', 'number' => 9, 'name' => 'Far Pool', 'map_x' => 0, 'map_y' => 0, 'map_w' => 80, 'map_h' => 140]);
 
     counter()->call('openStart', $foreign->id)->assertNotFound();
+});
+
+it('refuses a one-tap payment when the bill changed after it was shown', function () {
+    $water = menuItem($this->club, 'Water', 20);
+    $page = counter()->call('openCafeBill')->call('addItem', $water->id);
+
+    // Someone at the café adds a second water from another device.
+    app(AddMenuItem::class)->handle(Bill::sole(), $water, $this->staff);
+
+    $page->call('pay', 'cash', 2000)
+        ->assertDispatched('toast', kind: 'error', text: 'Payments add up to ₹20, the bill is ₹40.');
+    expect(Bill::sole()->status)->toBe('open');
+
+    $page->call('pay', 'cash', 4000)->assertSee('SP1/2627/000001');
+    expect(Payment::sole()->amount_paise)->toBe(4000);
 });

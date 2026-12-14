@@ -262,15 +262,17 @@ class Counter extends Component
 
     /**
      * Pays the whole bill one way, or (with no method) as typed in the split
-     * fields.
+     * fields. A one-tap payment carries the total the staff member saw, so a
+     * bill changed from another device in the meantime is refused, not
+     * recorded as paid at the new amount.
      */
-    public function pay(?string $method = null): void
+    public function pay(?string $method = null, int $shownTotal = 0): void
     {
         $bill = $this->bill($this->billId);
 
-        $this->attempt(function () use ($bill, $method) {
+        $this->attempt(function () use ($bill, $method, $shownTotal) {
             if ($method !== null) {
-                $payments = [$method => BillSummary::for($bill)['total_paise']];
+                $payments = [$method => $shownTotal];
             } else {
                 $payments = [];
                 foreach ($this->split as $way => $rupees) {

@@ -130,12 +130,12 @@
         @elseif (! $summary['lines'])
             <button type="button" class="btn btn-ghost btn-lg btn-block" wire:click="discardBill">Discard empty bill</button>
         @elseif ($total === 0)
-            <button type="button" class="btn btn-go btn-lg btn-block" wire:click="pay('cash')" wire:loading.attr="disabled">Close bill · ₹0</button>
+            <button type="button" class="btn btn-go btn-lg btn-block" wire:click="pay('cash', 0)" wire:loading.attr="disabled">Close bill · ₹0</button>
         @else
             <p class="foot-label">Paid in full by</p>
             <div class="pay">
                 @foreach (Payment::METHODS as $method => $name)
-                    <button type="button" class="btn btn-pay" wire:click="pay('{{ $method }}')" wire:loading.attr="disabled">
+                    <button type="button" class="btn btn-pay" wire:click="pay('{{ $method }}', {{ $total }})" wire:loading.attr="disabled">
                         {{ $name }}<small>{{ Money::format($total) }}</small>
                     </button>
                 @endforeach
