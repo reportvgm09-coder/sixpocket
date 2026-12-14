@@ -8,4 +8,10 @@ return [
     */
     'club' => env('SIXPOCKET_CLUB', 'six-pocket'),
 
+    /*
+    | The shortest session that is charged, in minutes. A shorter session
+    | is charged for this long. Moves to the owner's settings later.
+    */
+    'billing_minimum_minutes' => (int) env('SIXPOCKET_BILLING_MINIMUM_MINUTES', 30),
+
 ];

@@ -7,6 +7,7 @@ use App\Enums\PlayerMode;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['club_id', 'game', 'number', 'name', 'active', 'map_x', 'map_y', 'map_w', 'map_h', 'rotation', 'label_side', 'sort'])]
 class Station extends Model
@@ -37,5 +38,43 @@ class Station extends Model
                 ? $q->where('mode', ($mode ?? PlayerMode::Single)->value)
                 : $q->whereNull('mode'))
             ->firstOrFail();
+    }
+
+    /** @return HasMany<PlaySession, $this> */
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(PlaySession::class);
+    }
+
+    /** @return HasMany<StationBlock, $this> */
+    public function blocks(): HasMany
+    {
+        return $this->hasMany(StationBlock::class);
+    }
+
+    /**
+     * The session running on this station now, if any.
+     */
+    public function openSession(): ?PlaySession
+    {
+        return $this->sessions()->whereNull('ended_at')->first();
+    }
+
+    /**
+     * The block in force now, if any. A block with no end lasts until
+     * staff lift it.
+     */
+    public function activeBlock(): ?StationBlock
+    {
+        return $this->blocks()
+            ->where('starts_at', '<=', now())
+            ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+            ->latest('starts_at')
+            ->first();
+    }
+
+    public function isFree(): bool
+    {
+        return $this->active && ! $this->openSession() && ! $this->activeBlock();
     }
 }
