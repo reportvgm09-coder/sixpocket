@@ -4,11 +4,25 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\Site\AvailabilityController;
+use App\Http\Controllers\Site\BookingController;
+use App\Http\Controllers\Site\LiveController;
 use App\Livewire\Counter;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('home');
+});
+
+// The booking site's JSON endpoints and the customer's booking page.
+Route::get('/api/live', LiveController::class)->name('api.live');
+Route::get('/api/availability', AvailabilityController::class)->name('api.availability');
+Route::post('/api/bookings', [BookingController::class, 'store'])->middleware('throttle:bookings')->name('api.bookings');
+
+Route::controller(BookingController::class)->where(['code' => 'SP-[2-9A-HJKMNP-Z]{4}'])->group(function () {
+    Route::get('/b/{code}', 'show')->name('booking.show');
+    Route::post('/b/{code}/cancel', 'cancel')->middleware('throttle:20,1')->name('booking.cancel');
+    Route::get('/b/{code}/calendar.ics', 'calendar')->name('booking.ics');
 });
 
 Route::get('/i/{token}', [InvoiceController::class, 'show'])

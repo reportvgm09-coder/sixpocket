@@ -1,5 +1,6 @@
 <?php
 
+use App\Booking\BookingCode;
 use App\Counter\StartSession;
 use App\Models\Booking;
 use App\Models\Club;
@@ -13,7 +14,6 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\ClubSetupSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -90,7 +90,7 @@ function bookingAt(Station $station, string $start, int $minutes = 60, string $s
 
     return Booking::create([
         'club_id' => $station->club_id, 'station_id' => $station->id, 'customer_id' => $customer->id,
-        'code' => 'SP-'.strtoupper(Str::random(4)), 'source' => 'online',
+        'code' => BookingCode::generate(), 'source' => 'online',
         'starts_at' => $starts, 'ends_at' => $starts->addMinutes($minutes),
         'quoted_paise' => 0, 'status' => $status,
     ]);

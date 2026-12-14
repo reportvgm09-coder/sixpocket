@@ -6,7 +6,11 @@ use App\Enums\Role;
 use App\Http\Middleware\EnsureClubMember;
 use App\Models\Club;
 use App\Models\User;
+use App\Support\IndianMobile;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 
@@ -27,6 +31,21 @@ class AppServiceProvider extends ServiceProvider
     {
         // Livewire's own requests get the same club check as the page.
         Livewire::addPersistentMiddleware([EnsureClubMember::class]);
+
+        // Online bookings: about 10 tries an hour per address, and 6 per
+        // mobile number from any address (design, section 13).
+        RateLimiter::for('bookings', function (Request $request) {
+            $tooMany = fn () => response()->json([
+                'error' => 'throttled',
+                'message' => 'Too many tries. Please wait a few minutes or call us.',
+            ], 429);
+            $phone = IndianMobile::normalize((string) $request->input('phone', ''));
+
+            return array_filter([
+                Limit::perHour(10)->by('booking-ip:'.$request->ip())->response($tooMany),
+                $phone ? Limit::perHour(6)->by('booking-phone:'.$phone)->response($tooMany) : null,
+            ]);
+        });
 
         Gate::define('use-owner-pages', fn (User $user) => $user->roleIn(Club::current()) === Role::Owner);
     }

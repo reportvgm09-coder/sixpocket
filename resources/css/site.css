@@ -1,0 +1,213 @@
+@import './base.css';
+
+/* The customer site. Ported from the approved prototype
+   (docs/design/prototype/mobile-src.html). */
+
+:root {
+    --soon: #ffc247;
+    --wa: #25d366;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+[hidden] {
+    display: none !important;
+}
+
+a {
+    text-decoration: none;
+}
+
+.shell {
+    max-width: 520px;
+    margin: 0 auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: radial-gradient(500px 420px at 70% 20%, #1a0b12, transparent 70%), var(--ink);
+}
+
+/* ---------- top bar ---------- */
+.top {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(14px, env(safe-area-inset-top)) 18px 12px;
+    background: linear-gradient(var(--ink) 60%, rgba(8, 8, 10, 0));
+}
+
+/* ---------- buttons ---------- */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: 14px;
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.btn svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+}
+
+.btn-pink {
+    background: var(--pink);
+    color: #fff;
+    box-shadow: 0 10px 30px -8px var(--pink-glow);
+}
+
+.btn-wa {
+    background: var(--wa);
+    color: #04140a;
+}
+
+.btn-ghost {
+    border: 1px solid var(--line-2);
+    color: var(--text);
+}
+
+.btn-quiet {
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* ---------- booking page ---------- */
+.ticket-page {
+    padding: 18px 18px calc(40px + var(--safe-b));
+}
+
+.eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.code {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 56px;
+    line-height: 0.9;
+    letter-spacing: 0.02em;
+    margin-top: 8px;
+}
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 12px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--muted);
+}
+
+.status i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.status-booked {
+    color: var(--free);
+    background: rgba(46, 229, 157, 0.08);
+}
+
+.status-checked_in,
+.status-completed {
+    color: var(--pink-2);
+    background: rgba(250, 2, 107, 0.1);
+}
+
+.ticket {
+    margin-top: 22px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--ink-2);
+}
+
+.ticket div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+}
+
+.ticket div + div {
+    border-top: 1px solid var(--line);
+}
+
+.ticket dt {
+    color: var(--muted);
+}
+
+.ticket dd {
+    font-weight: 600;
+    text-align: right;
+}
+
+.ticket dd span {
+    color: var(--muted);
+    font-weight: 400;
+}
+
+.held {
+    margin-top: 14px;
+    color: var(--soon);
+    font-size: 14px;
+}
+
+.actions {
+    display: grid;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.cancel {
+    margin-top: 18px;
+    text-align: center;
+}
+
+.again {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 26px;
+    color: var(--pink-2);
+    font-weight: 600;
+}
+
+.again svg {
+    width: 18px;
+    height: 18px;
+}
+
+.flash {
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.flash-ok {
+    background: rgba(46, 229, 157, 0.1);
+    color: var(--free);
+}
+
+.flash-error {
+    background: rgba(250, 2, 107, 0.12);
+    color: var(--pink-2);
+}
