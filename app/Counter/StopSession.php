@@ -2,13 +2,10 @@
 
 namespace App\Counter;
 
-use App\Billing\Segment;
-use App\Billing\TimeCharge;
 use App\Models\Activity;
 use App\Models\Bill;
 use App\Models\BillLine;
 use App\Models\PlaySession;
-use App\Models\SessionSegment;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -27,36 +24,24 @@ final class StopSession
             $session->segments()->whereNull('ended_at')->update(['ended_at' => $now]);
             $session->update(['ended_at' => $now, 'ended_by' => $by->id]);
 
-            $segments = $session->segments()->with('station')->get();
-            $charges = TimeCharge::lines(
-                $segments->map(fn (SessionSegment $s) => new Segment(
-                    $s->rate_paise_per_hour, $s->started_at, $s->ended_at, $s->label(),
-                ))->all(),
-                (int) config('sixpocket.billing_minimum_minutes'),
-            );
-
-            foreach ($segments as $i => $segment) {
-                $charge = $charges[$i];
-                if ($charge['minutes'] === 0) {
-                    continue; // a switch or move in the last half minute
-                }
-
+            $lines = SessionCharges::lines($session, $now);
+            foreach ($lines as $line) {
                 BillLine::create([
                     'bill_id' => $session->bill_id,
                     'type' => BillLine::TIME,
-                    'description' => "{$charge['label']} · {$charge['minutes']} min",
-                    'session_segment_id' => $segment->id,
+                    'description' => $line['description'],
+                    'session_segment_id' => $line['segment']->id,
                     'qty' => 1,
-                    'unit_paise' => $charge['amount_paise'],
-                    'total_paise' => $charge['amount_paise'],
-                    'minutes' => $charge['minutes'],
-                    'tax_category_id' => $segment->tax_category_id,
+                    'unit_paise' => $line['amount_paise'],
+                    'total_paise' => $line['amount_paise'],
+                    'minutes' => $line['minutes'],
+                    'tax_category_id' => $line['segment']->tax_category_id,
                 ]);
             }
 
             Activity::record('session.stopped', $session, $by, [
-                'minutes' => array_sum(array_column($charges, 'minutes')),
-                'amount_paise' => array_sum(array_column($charges, 'amount_paise')),
+                'minutes' => array_sum(array_column($lines, 'minutes')),
+                'amount_paise' => array_sum(array_column($lines, 'amount_paise')),
             ]);
 
             return $session->bill()->with('lines')->firstOrFail();

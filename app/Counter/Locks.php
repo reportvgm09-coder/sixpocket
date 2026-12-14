@@ -2,6 +2,7 @@
 
 namespace App\Counter;
 
+use App\Models\Bill;
 use App\Models\PlaySession;
 use App\Models\Station;
 
@@ -41,6 +42,20 @@ final class Locks
 
         if (! $locked->isRunning()) {
             throw new CounterException('This session has already been stopped.');
+        }
+
+        return $locked;
+    }
+
+    /**
+     * Locks a bill that must still be open.
+     */
+    public static function openBill(Bill $bill): Bill
+    {
+        $locked = Bill::whereKey($bill->id)->lockForUpdate()->firstOrFail();
+
+        if (! $locked->isOpen()) {
+            throw new CounterException('This bill has already been paid.');
         }
 
         return $locked;

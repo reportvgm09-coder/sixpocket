@@ -30,6 +30,12 @@ class SessionSegment extends Model
         return $this->belongsTo(Station::class);
     }
 
+    /** @return BelongsTo<TaxCategory, $this> */
+    public function taxCategory(): BelongsTo
+    {
+        return $this->belongsTo(TaxCategory::class);
+    }
+
     public function label(): string
     {
         return $this->mode ? "{$this->station->name} · {$this->mode->label()}" : $this->station->name;
