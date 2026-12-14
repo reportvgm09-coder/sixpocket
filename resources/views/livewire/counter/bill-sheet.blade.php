@@ -99,7 +99,7 @@
         @endif
 
         @if ($summary['lines'])
-            <details class="more">
+            <details wire:ignore.self class="more">
                 <summary>Discount</summary>
                 <div class="more-body">
                     <div class="seg">
@@ -112,7 +112,7 @@
                 </div>
             </details>
 
-            <details class="more" @if ($buyerGstin) open @endif>
+            <details wire:ignore.self class="more" @if ($buyerGstin) open @endif>
                 <summary>Business GST bill</summary>
                 <div class="more-body">
                     <input class="inp" wire:model="buyerGstin" maxlength="15" autocapitalize="characters" placeholder="Buyer GSTIN" aria-label="Buyer GSTIN">
@@ -140,7 +140,7 @@
                     </button>
                 @endforeach
             </div>
-            <details class="more split">
+            <details wire:ignore.self class="more split">
                 <summary>Split between two</summary>
                 <div class="more-body split-body">
                     @foreach (Payment::METHODS as $method => $name)
