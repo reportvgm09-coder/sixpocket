@@ -54,6 +54,7 @@ final class HomeController extends Controller
             'cards' => $cards,
             'free' => $cards->where('state', 'free')->count(),
             'games' => $this->games($cards),
+            'rates' => $rates,
             'prices' => $this->prices($active, $rates),
             'tapes' => $this->tapes($rates),
             'from' => Money::format(min(array_map(fn ($r) => is_array($r) ? min($r) : $r, $rates))),

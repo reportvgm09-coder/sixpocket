@@ -190,6 +190,9 @@ a { text-decoration: none; }
 /* filters: fade everything that isn't the chosen game */
 .st.dim .top, .st.dim .bx i, .st.dim .ball::after, .st.dim .tv, .st.dim .shadow, .st.dim .lamp i, .st.dim .lamp b, .st.dim .lamp s { opacity: 0.16; }
 .st.dim.lit .cone, .st.dim.lit .glow { opacity: 0.1; }
+/* a table out of use (blocked or switched off) */
+.st.off .top, .st.off .bx i, .st.off .ball::after, .st.off .tv, .st.off .lamp i, .st.off .lamp b, .st.off .lamp s { opacity: 0.3; }
+.st.off .hit { cursor: default; }
 .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
 .dot.free { background: var(--free); box-shadow: 0 0 8px var(--free); }
 .dot.busy { background: var(--pink); box-shadow: 0 0 8px var(--pink); }
@@ -357,6 +360,7 @@ body.sheet-open .sheet { transform: none; }
 .sh-foot .sum b { font-family: var(--display); font-weight: 800; font-size: 28px; }
 .sh-foot .sum small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .sh-foot .btn { padding: 0 26px; }
+.sh-foot .btn.wide { flex: 1; }
 .chg { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 13px; font-weight: 600; color: var(--pink-2); margin-bottom: 4px; }
 .recap { border-radius: 18px; border: 1px solid var(--line); background: var(--ink-3); padding: 4px 16px; }
 .recap div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; font-size: 14px; border-bottom: 1px solid var(--line); }
@@ -376,6 +380,9 @@ body.sheet-open .sheet { transform: none; }
 .note { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; padding: 12px 14px; border-radius: 14px; background: rgba(46, 229, 157, 0.06); border: 1px solid rgba(46, 229, 157, 0.18); font-size: 13px; color: #bfeed8; line-height: 1.45; }
 .note.warn { background: rgba(255, 194, 71, 0.07); border-color: rgba(255, 194, 71, 0.25); color: #f3dca6; }
 .note.bad { background: rgba(250, 2, 107, 0.08); border-color: rgba(250, 2, 107, 0.3); color: #ffc2da; }
+.note svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.note a { color: inherit; text-decoration: underline; font-weight: 600; }
+.times .note.bad, #notice { margin: 0 0 10px; }
 .agree { margin-top: 14px; font-size: 12px; color: var(--muted); }
 .agree a { color: var(--pink-2); text-decoration: underline; }
 .done { text-align: center; padding-top: 6px; }
@@ -390,6 +397,8 @@ body.sheet-open .sheet { transform: none; }
 .done-acts { display: grid; gap: 8px; margin-top: 16px; }
 .done-acts .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .done-acts .btn { width: 100%; }
+.done-acts .row.one { grid-template-columns: 1fr; }
+.done .again { margin-top: 6px; font-size: 14px; }
 
 /* ---------- the customer's booking page (/b/{code}) ---------- */
 .ticket-page { padding: 18px 18px calc(40px + var(--safe-b)); }

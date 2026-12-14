@@ -5,6 +5,7 @@
     <x-slot:head>
         <script type="application/ld+json">{!! $jsonLd !!}</script>
         <noscript><style>.map, .filters { display: none; }</style></noscript>
+        @vite('resources/js/site.js')
     </x-slot:head>
 
     <div class="shell home">
@@ -57,6 +58,8 @@
             <a class="btn btn-pink" id="dockBtn" href="#visit">Book a table <svg width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         </div>
     </div>
+
+    @include('site.partials.sheet')
 
     <script type="application/json" id="sp-data">{!! $data !!}</script>
 </x-layouts.site>
