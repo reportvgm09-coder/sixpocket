@@ -1,12 +1,19 @@
 <?php
 
+use App\Counter\StartSession;
+use App\Models\Booking;
 use App\Models\Club;
+use App\Models\Customer;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
+use App\Models\PlaySession;
 use App\Models\Station;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\ClubSetupSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -71,4 +78,34 @@ function menuItem(Club $club, string $name, int $rupees, bool $available = true)
 function ist(string $when): CarbonImmutable
 {
     return CarbonImmutable::parse($when, 'Asia/Kolkata');
+}
+
+/**
+ * A booking made straight in the database, for setting up a scene.
+ */
+function bookingAt(Station $station, string $start, int $minutes = 60, string $status = 'booked', string $phone = '+919800000001'): Booking
+{
+    $customer = Customer::firstOrCreate(['phone' => $phone], ['name' => 'Amit']);
+    $starts = ist($start);
+
+    return Booking::create([
+        'club_id' => $station->club_id, 'station_id' => $station->id, 'customer_id' => $customer->id,
+        'code' => 'SP-'.strtoupper(Str::random(4)), 'source' => 'online',
+        'starts_at' => $starts, 'ends_at' => $starts->addMinutes($minutes),
+        'quoted_paise' => 0, 'status' => $status,
+    ]);
+}
+
+/**
+ * A walk-in started at a given time, optionally with an expected end.
+ */
+function walkInAt(Station $station, string $start, ?string $expectedEnd = null): PlaySession
+{
+    $now = Carbon::getTestNow();
+    Carbon::setTestNow(ist($start));
+    $staff = User::factory()->staff(Club::current())->create();
+    $session = app(StartSession::class)->handle($station, $staff, null, $expectedEnd ? ist($expectedEnd) : null);
+    Carbon::setTestNow($now);
+
+    return $session;
 }
