@@ -1,0 +1,20 @@
+@use('App\Support\Money')
+@include('livewire.counter.sheet-head', ['eyebrow' => 'Bills', 'heading' => 'Open bills'])
+
+<div class="sheet-body">
+    @forelse ($board['open_bills'] as $open)
+        <button type="button" class="bill-row" wire:click="openBill({{ $open['id'] }})" wire:key="open-{{ $open['id'] }}">
+            <span class="bill-row-name">{{ $open['label'] }}</span>
+            <span class="tag {{ $open['running'] ? 'tag-live' : 'tag-due' }}">{{ $open['running'] ? 'playing' : 'to pay' }}</span>
+            <strong>{{ Money::format($open['total_paise']) }}</strong>
+        </button>
+    @empty
+        <p class="empty">No open bills. Every table is settled.</p>
+    @endforelse
+</div>
+
+<footer class="sheet-foot">
+    <button type="button" class="btn btn-ghost btn-lg btn-block" wire:click="openCafeBill">
+        <svg aria-hidden="true"><use href="#i-cup"/></svg>New café bill
+    </button>
+</footer>

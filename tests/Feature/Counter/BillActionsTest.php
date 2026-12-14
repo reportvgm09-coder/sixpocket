@@ -5,6 +5,7 @@ use App\Billing\Discount;
 use App\Counter\AddMenuItem;
 use App\Counter\ApplyDiscount;
 use App\Counter\CounterException;
+use App\Counter\DiscardBill;
 use App\Counter\OpenCafeBill;
 use App\Counter\PayBill;
 use App\Counter\RemoveOneItem;
@@ -264,4 +265,24 @@ it('refuses payment while a tax category has no SAC code', function () {
     $bill = snookerBill();
 
     expect(fn () => pay($bill, ['cash' => 43200]))->toThrow(CounterException::class, 'Set a SAC/HSN code for Table and gaming time first.');
+});
+
+it('discards an empty café bill opened by mistake', function () {
+    $bill = cafeBill();
+    app(DiscardBill::class)->handle($bill, $this->staff);
+
+    expect(Bill::count())->toBe(0)
+        ->and(Activity::where('action', 'bill.discarded')->count())->toBe(1);
+});
+
+it('refuses to discard a bill with items or table time on it', function () {
+    $withItem = cafeBill();
+    add($withItem, 'Water', 20);
+    $withTime = app(StartSession::class)->handle(station('Pool 1'), $this->staff)->bill;
+
+    expect(fn () => app(DiscardBill::class)->handle($withItem, $this->staff))
+        ->toThrow(CounterException::class, 'Only an empty bill can be discarded.')
+        ->and(fn () => app(DiscardBill::class)->handle($withTime, $this->staff))
+        ->toThrow(CounterException::class, 'Only an empty bill can be discarded.')
+        ->and(Bill::count())->toBe(2);
 });

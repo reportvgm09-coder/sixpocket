@@ -1,0 +1,441 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Billing\BillSummary;
+use App\Billing\Discount;
+use App\Counter\AddMenuItem;
+use App\Counter\ApplyDiscount;
+use App\Counter\BlockStation;
+use App\Counter\CounterBoard;
+use App\Counter\CounterException;
+use App\Counter\DiscardBill;
+use App\Counter\MoveSession;
+use App\Counter\OpenCafeBill;
+use App\Counter\PayBill;
+use App\Counter\RemoveOneItem;
+use App\Counter\SetExpectedEnd;
+use App\Counter\StartSession;
+use App\Counter\StopSession;
+use App\Counter\SwitchPlayers;
+use App\Counter\UnblockStation;
+use App\Enums\Game;
+use App\Enums\PlayerMode;
+use App\Models\Bill;
+use App\Models\BillLine;
+use App\Models\Club;
+use App\Models\MenuCategory;
+use App\Models\MenuItem;
+use App\Models\PlaySession;
+use App\Models\Station;
+use App\Models\User;
+use App\Support\Money;
+use Closure;
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+
+/**
+ * The counter screen: every station at a glance, and the sheets staff use
+ * to start, stop, bill and block. The board re-reads every 5 seconds.
+ */
+#[Layout('components.layouts.staff')]
+#[Title('Counter')]
+class Counter extends Component
+{
+    /** Which sheet is open: start, manage, bill, block or bills. */
+    #[Locked]
+    public ?string $sheet = null;
+
+    #[Locked]
+    public ?int $stationId = null;
+
+    #[Locked]
+    public ?int $billId = null;
+
+    // Start sheet
+    public string $customerName = '';
+
+    public string $mode = 'single';
+
+    /** Minutes from now the group expects to play; empty means open. */
+    public int|string $expectedMinutes = '';
+
+    // Block sheet
+    public string $blockReason = '';
+
+    public int|string $blockMinutes = '';
+
+    // Bill sheet
+    public string $discountType = 'amount';
+
+    public string $discountValue = '';
+
+    public string $discountReason = '';
+
+    /** @var array{cash: string, upi: string, card: string} rupees, as typed */
+    public array $split = ['cash' => '', 'upi' => '', 'card' => ''];
+
+    public string $buyerGstin = '';
+
+    public string $buyerName = '';
+
+    public function boot(): void
+    {
+        abort_unless($this->user()->active && $this->user()->roleIn($this->club()), 403);
+    }
+
+    // ---------- sheets ----------
+
+    public function openStart(int $stationId): void
+    {
+        $this->open('start', station: $this->station($stationId));
+        $this->reset('customerName', 'mode', 'expectedMinutes');
+    }
+
+    public function openManage(int $stationId): void
+    {
+        $this->open('manage', station: $this->station($stationId));
+    }
+
+    public function openBlock(int $stationId): void
+    {
+        $this->open('block', station: $this->station($stationId));
+        $this->reset('blockReason', 'blockMinutes');
+    }
+
+    public function openBill(int $billId): void
+    {
+        $this->open('bill', bill: $this->bill($billId));
+        $this->reset('discountType', 'discountValue', 'discountReason', 'split', 'buyerGstin', 'buyerName');
+    }
+
+    public function openBills(): void
+    {
+        $this->open('bills');
+    }
+
+    public function closeSheet(): void
+    {
+        $this->open(null);
+    }
+
+    // ---------- sessions ----------
+
+    public function start(): void
+    {
+        $station = $this->station($this->stationId);
+
+        $this->attempt(function () use ($station) {
+            app(StartSession::class)->handle(
+                $station,
+                $this->user(),
+                $this->customerName,
+                $this->minutesFromNow($this->expectedMinutes),
+                $station->game === Game::Ps5 ? PlayerMode::tryFrom($this->mode) : null,
+            );
+            $this->closeSheet();
+            $this->toast("{$station->name} started.");
+        });
+    }
+
+    public function stop(int $sessionId): void
+    {
+        $session = $this->session($sessionId);
+
+        $this->attempt(function () use ($session) {
+            $bill = app(StopSession::class)->handle($session, $this->user());
+            $this->openBill($bill->id);
+            $this->toast("{$session->station->name} stopped.");
+        });
+    }
+
+    public function switchPlayers(int $sessionId, string $mode): void
+    {
+        $session = $this->session($sessionId);
+
+        $this->attempt(function () use ($session, $mode) {
+            $mode = PlayerMode::from($mode);
+            app(SwitchPlayers::class)->handle($session, $mode, $this->user());
+            $this->toast("{$session->station->name} is on {$mode->label()} now.");
+        });
+    }
+
+    public function move(int $sessionId, int $toStationId): void
+    {
+        $session = $this->session($sessionId);
+        $to = $this->station($toStationId);
+
+        $this->attempt(function () use ($session, $to) {
+            app(MoveSession::class)->handle($session, $to, $this->user());
+            $this->open('manage', station: $to);
+            $this->toast("Moved to {$to->name}.");
+        });
+    }
+
+    public function setEnd(int $sessionId, ?int $minutes = null): void
+    {
+        $session = $this->session($sessionId);
+
+        $this->attempt(function () use ($session, $minutes) {
+            $until = $this->minutesFromNow($minutes);
+            app(SetExpectedEnd::class)->handle($session, $until, $this->user());
+            $this->toast($until ? 'Playing till '.$until->format('g:i A').'.' : 'Open-ended.');
+        });
+    }
+
+    // ---------- blocks ----------
+
+    public function block(): void
+    {
+        $station = $this->station($this->stationId);
+
+        $this->attempt(function () use ($station) {
+            app(BlockStation::class)->handle($station, $this->user(), $this->blockReason, $this->minutesFromNow($this->blockMinutes));
+            $this->closeSheet();
+            $this->toast("{$station->name} blocked.");
+        });
+    }
+
+    public function unblock(int $stationId): void
+    {
+        $station = $this->station($stationId);
+
+        $this->attempt(function () use ($station) {
+            app(UnblockStation::class)->handle($station, $this->user());
+            $this->toast("{$station->name} is free.");
+        });
+    }
+
+    // ---------- bills ----------
+
+    public function openCafeBill(): void
+    {
+        $bill = app(OpenCafeBill::class)->handle($this->club(), $this->user());
+        $this->openBill($bill->id);
+    }
+
+    public function addItem(int $menuItemId): void
+    {
+        $item = MenuItem::where('club_id', $this->club()->id)->findOrFail($menuItemId);
+        $bill = $this->bill($this->billId);
+
+        $this->attempt(fn () => app(AddMenuItem::class)->handle($bill, $item, $this->user()));
+    }
+
+    public function removeItem(int $lineId): void
+    {
+        $line = BillLine::whereKey($lineId)->whereHas('bill', fn ($q) => $q->where('club_id', $this->club()->id))->firstOrFail();
+
+        $this->attempt(fn () => app(RemoveOneItem::class)->handle($line, $this->user()));
+    }
+
+    public function discount(): void
+    {
+        $bill = $this->bill($this->billId);
+
+        $this->attempt(function () use ($bill) {
+            $value = trim($this->discountValue);
+            $discount = match (true) {
+                $this->discountType === 'percent' && ctype_digit($value) && (int) $value >= 1 && (int) $value <= 100 => Discount::percent((int) $value),
+                $this->discountType === 'amount' && ($paise = self::paise($value)) > 0 => Discount::amount($paise),
+                default => throw new CounterException($this->discountType === 'percent'
+                    ? 'Enter a percentage from 1 to 100.'
+                    : 'Enter the discount in rupees.'),
+            };
+
+            app(ApplyDiscount::class)->handle($bill, $discount, $this->discountReason, $this->user());
+            $this->reset('discountValue', 'discountReason');
+            $this->toast('Discount added.');
+        });
+    }
+
+    public function clearDiscount(): void
+    {
+        $bill = $this->bill($this->billId);
+
+        $this->attempt(fn () => app(ApplyDiscount::class)->handle($bill, null, null, $this->user()));
+    }
+
+    /**
+     * Pays the whole bill one way, or (with no method) as typed in the split
+     * fields.
+     */
+    public function pay(?string $method = null): void
+    {
+        $bill = $this->bill($this->billId);
+
+        $this->attempt(function () use ($bill, $method) {
+            if ($method !== null) {
+                $payments = [$method => BillSummary::for($bill)['total_paise']];
+            } else {
+                $payments = [];
+                foreach ($this->split as $way => $rupees) {
+                    if (trim((string) $rupees) === '') {
+                        continue;
+                    }
+                    $paise = self::paise((string) $rupees);
+                    if ($paise < 0) {
+                        throw new CounterException('Enter amounts in rupees, like 250 or 99.50.');
+                    }
+                    $payments[$way] = $paise;
+                }
+            }
+
+            $paid = app(PayBill::class)->handle($bill, $payments, $this->user(), $this->buyerGstin, $this->buyerName);
+            $this->toast("Paid · {$paid->invoice_number}");
+        });
+    }
+
+    public function discardBill(): void
+    {
+        $bill = $this->bill($this->billId);
+
+        $this->attempt(function () use ($bill) {
+            app(DiscardBill::class)->handle($bill, $this->user());
+            $this->closeSheet();
+            $this->toast('Bill discarded.');
+        });
+    }
+
+    // ---------- view ----------
+
+    public function render(): View
+    {
+        $now = now();
+        $board = CounterBoard::for($this->club(), $now);
+
+        return view('livewire.counter', [
+            'board' => $board,
+            'now' => $now,
+            'waiting' => count(array_filter($board['open_bills'], fn ($b) => ! $b['running'])),
+        ] + $this->sheetData($board, $now));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function sheetData(array $board, $now): array
+    {
+        return match ($this->sheet) {
+            'start', 'block' => ['station' => $this->station($this->stationId)],
+            'manage' => $this->manageData($board),
+            'bill' => $this->billData($now),
+            default => [],
+        };
+    }
+
+    private function manageData(array $board): array
+    {
+        $station = $this->station($this->stationId);
+        $session = $station->openSession()?->load('segments');
+        if (! $session) {
+            $this->sheet = null;
+
+            return [];
+        }
+
+        return [
+            'station' => $station,
+            'session' => $session,
+            'mode' => $session->segments->last()?->mode,
+            'freeStations' => array_values(array_filter($board['stations'], fn ($s) => $s['state'] === 'free')),
+        ];
+    }
+
+    private function billData($now): array
+    {
+        $bill = Bill::with('payments', 'sessions.station')->where('club_id', $this->club()->id)->find($this->billId);
+        if (! $bill) {
+            $this->sheet = null;
+
+            return [];
+        }
+
+        return [
+            'bill' => $bill,
+            'label' => CounterBoard::label($bill),
+            'summary' => BillSummary::for($bill, $now),
+            'runningSession' => $bill->sessions->firstWhere('ended_at', null),
+            'menu' => $bill->isOpen()
+                ? MenuCategory::where('club_id', $this->club()->id)->orderBy('sort')
+                    ->with(['items' => fn ($q) => $q->where('available', true)->orderBy('sort')->orderBy('name')])
+                    ->get()->filter(fn ($c) => $c->items->isNotEmpty())
+                : collect(),
+        ];
+    }
+
+    // ---------- helpers ----------
+
+    #[Computed]
+    public function club(): Club
+    {
+        return Club::current();
+    }
+
+    private function user(): User
+    {
+        return auth()->user();
+    }
+
+    private function open(?string $sheet, ?Station $station = null, ?Bill $bill = null): void
+    {
+        $this->sheet = $sheet;
+        $this->stationId = $station?->id;
+        $this->billId = $bill?->id;
+    }
+
+    private function station(?int $id): Station
+    {
+        return $this->club()->stations()->findOrFail($id);
+    }
+
+    private function bill(?int $id): Bill
+    {
+        return Bill::where('club_id', $this->club()->id)->findOrFail($id);
+    }
+
+    private function session(int $id): PlaySession
+    {
+        return PlaySession::where('club_id', $this->club()->id)->with('station')->findOrFail($id);
+    }
+
+    private function minutesFromNow(int|string|null $minutes)
+    {
+        return ctype_digit((string) $minutes) && (int) $minutes > 0 ? now()->addMinutes((int) $minutes) : null;
+    }
+
+    /**
+     * Rupees as typed ("250", "99.50") in paise; -1 when it isn't a number.
+     */
+    private static function paise(string $rupees): int
+    {
+        if (! preg_match('/^(\d{1,7})(?:\.(\d{1,2}))?$/', trim($rupees), $m)) {
+            return -1;
+        }
+
+        return (int) $m[1] * 100 + (int) str_pad($m[2] ?? '0', 2, '0');
+    }
+
+    private function attempt(Closure $action): void
+    {
+        try {
+            $action();
+        } catch (CounterException $e) {
+            $this->toast($e->getMessage(), 'error');
+        }
+    }
+
+    private function toast(string $text, string $kind = 'ok'): void
+    {
+        $this->dispatch('toast', kind: $kind, text: $text);
+    }
+
+    public static function money(int $paise): string
+    {
+        return Money::format($paise);
+    }
+}

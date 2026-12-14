@@ -1,62 +1,5 @@
-@import '@fontsource/saira-condensed/latin-800.css';
-@import '@fontsource/saira/latin-400.css';
-@import '@fontsource/saira/latin-600.css';
-@import '@fontsource/saira/latin-700.css';
+@import './base.css';
 
-/* ---------- tokens (from the approved prototype) ---------- */
-:root {
-    --pink: #fa026b;
-    --pink-2: #ff4d94;
-    --pink-glow: rgba(250, 2, 107, 0.55);
-    --ink: #08080a;
-    --ink-2: #111115;
-    --ink-3: #18181d;
-    --line: rgba(255, 255, 255, 0.09);
-    --line-2: rgba(255, 255, 255, 0.14);
-    --text: #f5f5f7;
-    --muted: #9c9ca8;
-    --free: #2ee59d;
-    --display: 'Saira Condensed', Impact, 'Arial Narrow', sans-serif;
-    --ui: 'Saira', system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
-
-*,
-*::before,
-*::after {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    -webkit-tap-highlight-color: transparent;
-}
-
-html,
-body {
-    background: var(--ink);
-    color: var(--text);
-    font-family: var(--ui);
-    -webkit-font-smoothing: antialiased;
-}
-
-a {
-    color: inherit;
-}
-
-button,
-input {
-    font: inherit;
-    color: inherit;
-    background: none;
-    border: 0;
-}
-
-button {
-    cursor: pointer;
-}
-
-:focus-visible {
-    outline: 2px solid var(--pink-2);
-    outline-offset: 3px;
-}
 
 /* ---------- page shell ---------- */
 .auth {
@@ -79,32 +22,6 @@ button {
     height: 44px;
 }
 
-.brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-decoration: none;
-}
-
-.brand svg {
-    width: 44px;
-    height: 20px;
-    color: var(--pink);
-}
-
-.word {
-    font-family: var(--display);
-    font-weight: 800;
-    line-height: 0.8;
-    font-size: 20px;
-    text-transform: uppercase;
-}
-
-.word small {
-    display: block;
-    font-size: 10px;
-    letter-spacing: 0.06em;
-}
 
 .chip {
     display: inline-flex;

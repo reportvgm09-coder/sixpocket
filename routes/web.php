@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Livewire\Counter;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -24,7 +25,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::middleware('club.member')->group(function () {
-        Route::view('/counter', 'counter.index')->name('counter');
+        Route::get('/counter', Counter::class)->name('counter');
         Route::view('/admin', 'admin.index')->middleware('can:use-owner-pages')->name('admin');
     });
 });

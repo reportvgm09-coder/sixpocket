@@ -1,0 +1,127 @@
+<?php
+
+use App\Livewire\Counter;
+use App\Models\Bill;
+use App\Models\Club;
+use App\Models\Payment;
+use App\Models\PlaySession;
+use App\Models\Station;
+use App\Models\User;
+use Illuminate\Support\Carbon;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    $this->club = readyClub();
+    $this->staff = User::factory()->staff($this->club)->create();
+    Carbon::setTestNow(Carbon::parse('2026-12-10 19:00', 'Asia/Kolkata'));
+});
+
+function counter(): Testable
+{
+    return Livewire::actingAs(test()->staff)->test(Counter::class);
+}
+
+it('sends a guest to the sign-in page', function () {
+    $this->get('/counter')->assertRedirect('/login');
+});
+
+it('shows staff all six stations', function () {
+    $this->actingAs($this->staff)->get('/counter')
+        ->assertOk()
+        ->assertSeeLivewire(Counter::class)
+        ->assertSeeInOrder(['Snooker 1', 'Snooker 2', 'Pool 1', 'Pool 2', 'PS5 1', 'PS5 2']);
+});
+
+it('refuses a signed-in user who has no role at this club', function () {
+    $outsider = User::factory()->create();
+
+    Livewire::actingAs($outsider)->test(Counter::class)->assertForbidden();
+});
+
+it('starts a table in two taps, then stops it onto a bill', function () {
+    $page = counter()->call('openStart', station('Snooker 1')->id)
+        ->assertSet('sheet', 'start')
+        ->call('start');
+
+    $session = PlaySession::sole();
+    expect($session->station->name)->toBe('Snooker 1');
+
+    $this->travel(72)->minutes();
+    $page->call('openBill', $session->bill_id)
+        ->call('stop', $session->id)
+        ->assertSet('sheet', 'bill')
+        ->assertSee('Snooker 1 · 72 min')
+        ->assertSee('₹432');
+
+    expect($session->fresh()->ended_at)->not->toBeNull()
+        ->and($session->bill->status)->toBe('open');
+});
+
+it('starts a PS5 for two players with a name and an expected end', function () {
+    counter()->call('openStart', station('PS5 1')->id)
+        ->set('customerName', 'Kabir')
+        ->set('mode', 'double')
+        ->set('expectedMinutes', 90)
+        ->call('start');
+
+    $session = PlaySession::sole();
+    expect($session->customer_name)->toBe('Kabir')
+        ->and($session->segments->first()->mode->value)->toBe('double')
+        ->and($session->expected_end_at->equalTo(now()->addMinutes(90)))->toBeTrue();
+});
+
+it('adds a café item and takes cash, then shows the invoice number', function () {
+    $water = menuItem($this->club, 'Water', 20);
+
+    counter()->call('openCafeBill')
+        ->assertSet('sheet', 'bill')
+        ->call('addItem', $water->id)
+        ->call('addItem', $water->id)
+        ->call('pay', 'cash')
+        ->assertSee('SP1/2627/000001');
+
+    expect(Bill::sole()->only('status', 'total_paise'))->toBe(['status' => 'paid', 'total_paise' => 4000]);
+});
+
+it('takes a split payment from the rupee fields', function () {
+    $fries = menuItem($this->club, 'Fries', 100);
+
+    counter()->call('openCafeBill')
+        ->call('addItem', $fries->id)
+        ->call('addItem', $fries->id)
+        ->set('split', ['cash' => '150', 'upi' => '50', 'card' => ''])
+        ->call('pay')
+        ->assertSee('SP1/2627/000001');
+
+    expect(Payment::pluck('amount_paise', 'method')->all())->toBe(['cash' => 15000, 'upi' => 5000]);
+});
+
+it('shows a refused action as a toast and keeps working', function () {
+    $page = counter()->call('openStart', station('Snooker 1')->id)->call('start')
+        ->call('openStart', station('Snooker 1')->id)->call('start')
+        ->assertDispatched('toast', kind: 'error', text: 'Snooker 1 is already in use.')
+        ->assertOk();
+
+    $page->call('openStart', station('Snooker 2')->id)->call('start');
+    expect(PlaySession::count())->toBe(2);
+});
+
+it('blocks and unblocks a station', function () {
+    $page = counter()->call('openBlock', station('Pool 2')->id)
+        ->set('blockReason', 'Cushion repair')
+        ->call('block')
+        ->assertSee('Cushion repair');
+
+    expect(station('Pool 2')->activeBlock()?->reason)->toBe('Cushion repair');
+
+    $page->call('unblock', station('Pool 2')->id);
+    expect(station('Pool 2')->isFree())->toBeTrue();
+});
+
+it('does not act on another club\'s station', function () {
+    $other = Club::factory()->create();
+    $foreign = Station::create(['club_id' => $other->id, 'game' => 'pool', 'number' => 9, 'name' => 'Far Pool', 'map_x' => 0, 'map_y' => 0, 'map_w' => 80, 'map_h' => 140]);
+
+    counter()->call('openStart', $foreign->id)->assertNotFound();
+});
