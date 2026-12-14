@@ -153,6 +153,12 @@
     </footer>
 @else
     <footer class="sheet-foot">
-        <button type="button" class="btn btn-ghost btn-lg btn-block" wire:click="closeSheet">Done</button>
+        <div class="sheet-foot-2">
+            <a class="btn btn-ghost btn-lg" href="{{ $bill->invoiceUrl() }}?print=1" target="_blank" rel="noopener">
+                <svg aria-hidden="true"><use href="#i-receipt"/></svg>Print
+            </a>
+            <a class="btn btn-wa btn-lg" href="{{ $bill->whatsappUrl() }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        </div>
+        <button type="button" class="btn btn-go btn-lg btn-block" wire:click="closeSheet">Done</button>
     </footer>
 @endif

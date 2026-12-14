@@ -359,6 +359,16 @@ body.staff {
     border: 1px solid var(--line-2);
 }
 
+.btn-wa {
+    background: #1fa855;
+    color: #fff;
+    text-decoration: none;
+}
+
+a.btn {
+    text-decoration: none;
+}
+
 .btn-sq {
     width: 52px;
     padding: 0;
@@ -512,7 +522,9 @@ body.staff {
 }
 
 .sheet-foot-2 {
+    display: flex;
     flex-direction: row;
+    gap: 10px;
 }
 
 .sheet-foot-2 .btn {

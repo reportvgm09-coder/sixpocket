@@ -1,0 +1,243 @@
+/* The customer's tax invoice: a receipt on screen, and an 80 mm roll on a
+   thermal printer. Black on white, system fonts, nothing to download. */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #ececef;
+    color: #111;
+    font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    padding: 24px 12px 96px;
+}
+
+.receipt {
+    max-width: 380px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 24px 20px;
+    border-radius: 6px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+
+.num,
+dd {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.seller {
+    text-align: center;
+    padding-bottom: 14px;
+    border-bottom: 1px dashed #999;
+}
+
+.trade {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.legal {
+    font-weight: 600;
+}
+
+.meta {
+    padding: 14px 0;
+    border-bottom: 1px dashed #999;
+}
+
+.meta h1 {
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+dt small {
+    color: #555;
+    margin-left: 4px;
+}
+
+.buyer {
+    margin-top: 10px;
+}
+
+.label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #555;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 5px 0;
+    vertical-align: top;
+    text-align: left;
+    font-weight: inherit;
+}
+
+thead th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #555;
+    border-bottom: 1px solid #ccc;
+}
+
+th.num,
+thead .num {
+    text-align: right;
+}
+
+.items {
+    margin-top: 10px;
+}
+
+.items td small {
+    display: block;
+    color: #555;
+    font-size: 11px;
+}
+
+.items td.num {
+    padding-left: 10px;
+}
+
+.sums {
+    padding: 8px 0;
+    border-top: 1px dashed #999;
+}
+
+.tax {
+    margin: 4px 0 8px;
+    font-size: 12px;
+}
+
+.tax caption {
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #555;
+    padding: 8px 0 2px;
+    border-top: 1px dashed #999;
+}
+
+.tax .rate th,
+.tax .rate td {
+    font-weight: 600;
+    padding-top: 6px;
+}
+
+.tax .split td {
+    padding: 0 0 0 12px;
+    color: #444;
+}
+
+.tax .split td.num {
+    padding-left: 0;
+}
+
+.total {
+    font-size: 20px;
+    font-weight: 800;
+    padding: 6px 0;
+}
+
+.paid {
+    color: #444;
+}
+
+.thanks {
+    text-align: center;
+    color: #555;
+    margin-top: 14px;
+    font-size: 12px;
+}
+
+.actions {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    padding: 12px;
+    background: #fff;
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
+}
+
+.actions button,
+.actions a {
+    min-height: 48px;
+    padding: 0 20px;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 12px;
+    border: 1px solid #ccc;
+    background: #fff;
+    color: #111;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.actions a {
+    background: #1fa855;
+    border-color: #1fa855;
+    color: #fff;
+}
+
+@media print {
+    @page {
+        size: 80mm auto;
+        margin: 3mm;
+    }
+
+    body {
+        background: #fff;
+        padding: 0;
+        font-size: 11px;
+    }
+
+    .receipt {
+        width: 74mm;
+        max-width: none;
+        padding: 0;
+        box-shadow: none;
+        border-radius: 0;
+    }
+
+    .trade {
+        font-size: 16px;
+    }
+
+    .total {
+        font-size: 15px;
+    }
+
+    .actions {
+        display: none;
+    }
+}

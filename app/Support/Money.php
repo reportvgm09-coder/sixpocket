@@ -22,4 +22,15 @@ final class Money
 
         return "{$sign}₹{$rupees}{$fraction}";
     }
+
+    /**
+     * A rate in basis points as a percentage: 1800 is 18%, 250 is 2.5%.
+     */
+    public static function rate(int $basisPoints): string
+    {
+        $whole = intdiv($basisPoints, 100);
+        $fraction = rtrim(sprintf('%02d', $basisPoints % 100), '0');
+
+        return $whole.($fraction === '' ? '' : '.'.$fraction).'%';
+    }
 }

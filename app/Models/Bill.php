@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Billing\Discount;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -44,6 +45,24 @@ class Bill extends Model
     public function discount(): ?Discount
     {
         return Discount::from($this->discount_type, $this->discount_value);
+    }
+
+    /**
+     * The customer's link to this bill's invoice, once it is paid.
+     */
+    public function invoiceUrl(): string
+    {
+        return route('invoice', $this->access_token);
+    }
+
+    /**
+     * A WhatsApp share link with the invoice number, total and link.
+     */
+    public function whatsappUrl(): string
+    {
+        $text = "{$this->club->name} · Invoice {$this->invoice_number} · ".Money::format($this->total_paise).' · '.$this->invoiceUrl();
+
+        return 'https://wa.me/?text='.rawurlencode($text);
     }
 
     /** @return BelongsTo<Club, $this> */
