@@ -698,7 +698,10 @@ If spam shows up, Cloudflare Turnstile or an OTP can be added later.
 - The owner can block a number from booking online.
 
 **Staff and owner logins:**
+- Sign in with a mobile number or an email, so staff don't need an email address.
 - Laravel auth with hashed passwords.
+- After 5 wrong passwords, that number or email is locked for a minute.
+- "Keep me signed in on this device" is ticked by default, for the counter device.
 - Login attempts are throttled.
 - HTTPS only, with secure cookies.
 
