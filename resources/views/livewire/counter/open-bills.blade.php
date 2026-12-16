@@ -3,7 +3,7 @@
 
 <div class="sheet-body">
     @forelse ($board['open_bills'] as $open)
-        <button type="button" class="bill-row" wire:click="openBill({{ $open['id'] }})" wire:key="open-{{ $open['id'] }}">
+        <button type="button" class="bill-row" wire:click="openBill('{{ $open['id'] }}')" wire:key="open-{{ $open['id'] }}">
             <span class="bill-row-name">{{ $open['label'] }}</span>
             <span class="tag {{ $open['running'] ? 'tag-live' : 'tag-due' }}">{{ $open['running'] ? 'playing' : 'to pay' }}</span>
             <strong>{{ Money::format($open['total_paise']) }}</strong>

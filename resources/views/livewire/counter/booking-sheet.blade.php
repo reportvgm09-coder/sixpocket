@@ -60,13 +60,13 @@
     <footer class="sheet-foot {{ $booking->status === 'booked' && $booking->starts_at->isPast() ? 'sheet-foot-2' : '' }}">
         @if ($booking->status === 'booked')
             @if ($booking->starts_at->isPast())
-                <button type="button" class="btn btn-ghost btn-lg" wire:click="noShow({{ $booking->id }})" wire:confirm="Mark {{ $row['customer'] ?? $booking->code }} as a no-show?">No-show</button>
+                <button type="button" class="btn btn-ghost btn-lg" wire:click="noShow('{{ $booking->id }}')" wire:confirm="Mark {{ $row['customer'] ?? $booking->code }} as a no-show?">No-show</button>
             @endif
-            <button type="button" class="btn btn-go btn-lg" wire:click="checkIn({{ $booking->id }})" wire:loading.attr="disabled">
+            <button type="button" class="btn btn-go btn-lg" wire:click="checkIn('{{ $booking->id }}')" wire:loading.attr="disabled">
                 <svg aria-hidden="true"><use href="#i-ok"/></svg>Check in
             </button>
         @else
-            <button type="button" class="btn btn-go btn-lg" wire:click="checkIn({{ $booking->id }}, true)" wire:confirm="Mark this no-show as arrived?">
+            <button type="button" class="btn btn-go btn-lg" wire:click="checkIn('{{ $booking->id }}', true)" wire:confirm="Mark this no-show as arrived?">
                 <svg aria-hidden="true"><use href="#i-ok"/></svg>They've arrived
             </button>
         @endif

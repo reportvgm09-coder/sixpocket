@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['club_id', 'station_id', 'bill_id', 'booking_id', 'customer_name', 'started_at', 'expected_end_at', 'ended_at', 'started_by', 'ended_by'])]
 class PlaySession extends Model
 {
+    use HasUlids;
+
     protected function casts(): array
     {
         return ['started_at' => 'immutable_datetime', 'expected_end_at' => 'immutable_datetime', 'ended_at' => 'immutable_datetime'];

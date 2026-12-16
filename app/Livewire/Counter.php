@@ -70,10 +70,10 @@ class Counter extends Component
     public ?int $stationId = null;
 
     #[Locked]
-    public ?int $billId = null;
+    public ?string $billId = null;
 
     #[Locked]
-    public ?int $bookingId = null;
+    public ?string $bookingId = null;
 
     // Start sheet
     public string $customerName = '';
@@ -159,7 +159,7 @@ class Counter extends Component
         $this->reset('blockReason', 'blockMinutes');
     }
 
-    public function openBill(int $billId): void
+    public function openBill(string $billId): void
     {
         $this->open('bill', bill: $this->bill($billId));
         $this->reset('discountType', 'discountValue', 'discountReason', 'split', 'buyerGstin', 'buyerName');
@@ -206,7 +206,7 @@ class Counter extends Component
         $this->phoneTime = '';
     }
 
-    public function openBooking(int $bookingId): void
+    public function openBooking(string $bookingId): void
     {
         $this->open('booking', booking: $this->booking($bookingId));
         $this->reset('cancelReason');
@@ -223,7 +223,7 @@ class Counter extends Component
      * One tap on a booked card. A no-show is checked in only with
      * $confirm, which the button asks for first.
      */
-    public function checkIn(int $bookingId, bool $confirm = false): void
+    public function checkIn(string $bookingId, bool $confirm = false): void
     {
         $booking = $this->booking($bookingId);
 
@@ -234,7 +234,7 @@ class Counter extends Component
         });
     }
 
-    public function noShow(int $bookingId): void
+    public function noShow(string $bookingId): void
     {
         $booking = $this->booking($bookingId);
 
@@ -363,7 +363,7 @@ class Counter extends Component
         });
     }
 
-    public function stop(int $sessionId): void
+    public function stop(string $sessionId): void
     {
         $session = $this->session($sessionId);
 
@@ -374,7 +374,7 @@ class Counter extends Component
         });
     }
 
-    public function switchPlayers(int $sessionId, string $mode): void
+    public function switchPlayers(string $sessionId, string $mode): void
     {
         $session = $this->session($sessionId);
 
@@ -385,7 +385,7 @@ class Counter extends Component
         });
     }
 
-    public function move(int $sessionId, int $toStationId): void
+    public function move(string $sessionId, int $toStationId): void
     {
         $session = $this->session($sessionId);
         $to = $this->station($toStationId);
@@ -397,7 +397,7 @@ class Counter extends Component
         });
     }
 
-    public function setEnd(int $sessionId, ?int $minutes = null): void
+    public function setEnd(string $sessionId, ?int $minutes = null): void
     {
         $session = $this->session($sessionId);
 
@@ -447,7 +447,7 @@ class Counter extends Component
         $this->attempt(fn () => app(AddMenuItem::class)->handle($bill, $item, $this->user()));
     }
 
-    public function removeItem(int $lineId): void
+    public function removeItem(string $lineId): void
     {
         $line = BillLine::whereKey($lineId)->whereHas('bill', fn ($q) => $q->where('club_id', $this->club()->id))->firstOrFail();
 
@@ -681,12 +681,12 @@ class Counter extends Component
         return $this->club()->stations()->findOrFail($id);
     }
 
-    private function bill(?int $id): Bill
+    private function bill(?string $id): Bill
     {
         return Bill::where('club_id', $this->club()->id)->findOrFail($id);
     }
 
-    private function booking(?int $id): Booking
+    private function booking(?string $id): Booking
     {
         return Booking::where('club_id', $this->club()->id)->with('station', 'customer')->findOrFail($id);
     }
@@ -698,7 +698,7 @@ class Counter extends Component
         return $this->booking($this->clash['booking_id']);
     }
 
-    private function session(int $id): PlaySession
+    private function session(string $id): PlaySession
     {
         return PlaySession::where('club_id', $this->club()->id)->with('station')->findOrFail($id);
     }

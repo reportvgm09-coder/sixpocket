@@ -39,7 +39,7 @@ Alpine.data('toasts', () => ({
 }));
 
 // New online bookings: a short two-note chime and a toast, once per
-// booking, when the newest online booking id rises above the one this
+// booking, when the newest online booking id (a ULID, so it sorts by time) rises above the one this
 // device has already announced. Browsers only allow sound after the first
 // tap, so the audio is unlocked on the first touch of the screen.
 const SEEN = 'sixpocket.counter.latestOnline';
@@ -73,10 +73,11 @@ Alpine.data('chime', () => ({
         new MutationObserver(() => this.check()).observe(this.$el, { attributes: true, attributeFilter: ['data-latest'] });
     },
     check() {
-        const latest = Number(this.$el.dataset.latest || 0);
-        const seen = Number(localStorage.getItem(SEEN) || 0);
-        if (latest <= seen) return;
-        localStorage.setItem(SEEN, String(latest));
+        // ULIDs: same length, and they sort by the time they were made.
+        const latest = this.$el.dataset.latest || '';
+        const seen = localStorage.getItem(SEEN) || '';
+        if (!latest || latest <= seen) return;
+        localStorage.setItem(SEEN, latest);
         if (!seen) return; // first visit on this device: nothing is new yet
         chime();
         window.dispatchEvent(new CustomEvent('toast', { detail: { kind: 'ok', text: `New online booking. ${this.$el.dataset.text}` } }));

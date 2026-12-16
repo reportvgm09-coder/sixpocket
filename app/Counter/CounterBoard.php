@@ -34,7 +34,7 @@ final class CounterBoard
      *     stations: list<array{id: int, name: string, game: string, state: 'free'|'booked'|'in_use'|'blocked'|'off', next: ?array, booking?: array, session?: array, overrun?: bool, block?: array}>,
      *     open_bills: list<array{id: int, label: string, total_paise: int, running: bool}>,
      *     bookings: list<array<string, mixed>>,
-     *     latest_online_id: int,
+     *     latest_online_id: ?string,
      *     latest_online_text: ?string
      * }
      */
@@ -58,7 +58,7 @@ final class CounterBoard
             'stations' => $stations->map(fn (Station $station) => self::station($station, $running->get($station->id), $next->get($station->id), $now))->all(),
             'open_bills' => self::openBills($club, $now),
             'bookings' => $bookings->map(fn (Booking $b) => self::bookingRow($b))->values()->all(),
-            'latest_online_id' => (int) $latest?->id,
+            'latest_online_id' => $latest?->id,
             'latest_online_text' => $latest ? ($latest->customer?->name ?? 'Someone').' booked '.$latest->station->name.' for '.$latest->starts_at->format('D g:i A').'.' : null,
         ];
     }

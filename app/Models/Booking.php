@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PlayerMode;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -20,6 +21,8 @@ use Illuminate\Support\Str;
 ])]
 class Booking extends Model
 {
+    use HasUlids;
+
     public const BOOKED = 'booked';
 
     public const CHECKED_IN = 'checked_in';

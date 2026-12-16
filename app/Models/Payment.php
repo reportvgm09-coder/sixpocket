@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 
 #[Fillable(['bill_id', 'method', 'amount_paise', 'user_id'])]
 class Payment extends Model
 {
+    use HasUlids;
+
     public const METHODS = ['cash' => 'Cash', 'upi' => 'UPI', 'card' => 'Card'];
 
     protected function casts(): array

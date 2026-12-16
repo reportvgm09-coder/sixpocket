@@ -14,7 +14,7 @@
                 <p class="running-name">{{ $runningSession->station->name }} is still playing</p>
                 <p class="running-time" x-data x-text="$store.clock.since({{ $runningSession->started_at->getTimestampMs() }})"></p>
             </div>
-            <button type="button" class="btn btn-stop btn-lg" wire:click="stop({{ $runningSession->id }})" wire:loading.attr="disabled">
+            <button type="button" class="btn btn-stop btn-lg" wire:click="stop('{{ $runningSession->id }}')" wire:loading.attr="disabled">
                 <svg aria-hidden="true"><use href="#i-stop"/></svg>Stop the clock
             </button>
         </div>
@@ -49,7 +49,7 @@
                     @endif
                 </span>
                 @if ($open && $line['type'] === 'cafe')
-                    <button type="button" class="icon-btn" wire:click="removeItem({{ $line['id'] }})" aria-label="Remove one {{ $line['description'] }}">
+                    <button type="button" class="icon-btn" wire:click="removeItem('{{ $line['id'] }}')" aria-label="Remove one {{ $line['description'] }}">
                         <svg aria-hidden="true"><use href="#i-minus"/></svg>
                     </button>
                 @endif

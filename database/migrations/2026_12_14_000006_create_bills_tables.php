@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('bills', function (Blueprint $table) {
-            $table->id();
+            $table->ulid('id')->primary();
             $table->foreignId('club_id')->constrained();
             $table->string('access_token', 40)->unique();
             $table->string('customer_name')->nullable();
@@ -34,10 +34,10 @@ return new class extends Migration
         });
 
         Schema::create('play_sessions', function (Blueprint $table) {
-            $table->id();
+            $table->ulid('id')->primary();
             $table->foreignId('club_id')->constrained();
             $table->foreignId('station_id')->constrained();
-            $table->foreignId('bill_id')->constrained();
+            $table->foreignUlid('bill_id')->constrained();
             $table->string('customer_name')->nullable();
             $table->timestamp('started_at');
             $table->timestamp('expected_end_at')->nullable();
@@ -49,8 +49,8 @@ return new class extends Migration
         });
 
         Schema::create('session_segments', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('play_session_id')->constrained()->cascadeOnDelete();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('play_session_id')->constrained()->cascadeOnDelete();
             $table->foreignId('station_id')->constrained();
             $table->string('mode', 10)->nullable();
             $table->unsignedInteger('rate_paise_per_hour');
@@ -61,11 +61,11 @@ return new class extends Migration
         });
 
         Schema::create('bill_lines', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('bill_id')->constrained()->cascadeOnDelete();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('bill_id')->constrained()->cascadeOnDelete();
             $table->string('type', 10); // time, cafe
             $table->string('description');
-            $table->foreignId('session_segment_id')->nullable()->constrained();
+            $table->foreignUlid('session_segment_id')->nullable()->constrained();
             $table->foreignId('menu_item_id')->nullable()->constrained();
             $table->unsignedSmallInteger('qty')->default(1);
             $table->unsignedInteger('unit_paise');
@@ -83,8 +83,8 @@ return new class extends Migration
         });
 
         Schema::create('payments', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('bill_id')->constrained()->cascadeOnDelete();
+            $table->ulid('id')->primary();
+            $table->foreignUlid('bill_id')->constrained()->cascadeOnDelete();
             $table->string('method', 10); // cash, upi, card
             $table->unsignedInteger('amount_paise');
             $table->foreignId('user_id')->constrained();
@@ -101,7 +101,7 @@ return new class extends Migration
         });
 
         Schema::create('station_blocks', function (Blueprint $table) {
-            $table->id();
+            $table->ulid('id')->primary();
             $table->foreignId('station_id')->constrained()->cascadeOnDelete();
             $table->timestamp('starts_at');
             $table->timestamp('ends_at')->nullable(); // empty = until unblocked
@@ -111,12 +111,12 @@ return new class extends Migration
         });
 
         Schema::create('activity_log', function (Blueprint $table) {
-            $table->id();
+            $table->ulid('id')->primary();
             $table->foreignId('club_id')->constrained();
             $table->foreignId('user_id')->nullable()->constrained();
             $table->string('action', 40);
             $table->string('subject_type');
-            $table->unsignedBigInteger('subject_id');
+            $table->string('subject_id', 26);
             $table->json('data')->nullable();
             $table->timestamp('created_at');
             $table->index(['subject_type', 'subject_id']);

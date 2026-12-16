@@ -8,7 +8,7 @@
             $at = Carbon::parse($b['starts_at']);
             $minutes = (int) round($at->diffInMinutes(Carbon::parse($b['ends_at'])));
         @endphp
-        <button type="button" class="bk-row is-{{ $b['status'] }}" wire:click="openBooking({{ $b['id'] }})" wire:key="bk-{{ $b['id'] }}">
+        <button type="button" class="bk-row is-{{ $b['status'] }}" wire:click="openBooking('{{ $b['id'] }}')" wire:key="bk-{{ $b['id'] }}">
             <span class="bk-time">{{ $at->format('g:i') }}<small>{{ $at->format('A') }}</small></span>
             <span class="bk-main">
                 <strong>{{ $b['station'] }}</strong>

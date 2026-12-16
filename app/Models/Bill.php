@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Billing\Discount;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,6 +19,8 @@ use Illuminate\Support\Str;
 ])]
 class Bill extends Model
 {
+    use HasUlids;
+
     public const OPEN = 'open';
 
     public const PAID = 'paid';

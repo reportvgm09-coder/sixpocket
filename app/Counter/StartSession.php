@@ -84,7 +84,7 @@ final class StartSession
         ?CarbonInterface $expectedEnd,
         ?PlayerMode $mode,
         CarbonInterface $now,
-        ?int $bookingId = null,
+        ?string $bookingId = null,
     ): PlaySession {
         $mode = $station->game === Game::Ps5 ? ($mode ?? PlayerMode::Single) : null;
         $rate = $station->rateFor($mode);

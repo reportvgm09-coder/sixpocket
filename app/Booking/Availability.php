@@ -28,7 +28,7 @@ final class Availability
     /**
      * @return list<array{0: CarbonImmutable, 1: CarbonImmutable}>
      */
-    public static function busy(Station $station, CarbonInterface $from, CarbonInterface $to, CarbonInterface $now, ?int $ignoreBookingId = null): array
+    public static function busy(Station $station, CarbonInterface $from, CarbonInterface $to, CarbonInterface $now, ?string $ignoreBookingId = null): array
     {
         return self::busyByStation(collect([$station]), $from, $to, $now, $ignoreBookingId)[$station->id];
     }
@@ -76,7 +76,7 @@ final class Availability
      * lowest-numbered active station of the game, provided it is free for
      * the whole range and the range sits inside that business day's hours.
      */
-    public static function freeStation(Club $club, Game $game, ?Station $station, CarbonInterface $start, CarbonInterface $end, CarbonInterface $now, ?int $ignoreBookingId = null): ?Station
+    public static function freeStation(Club $club, Game $game, ?Station $station, CarbonInterface $start, CarbonInterface $end, CarbonInterface $now, ?string $ignoreBookingId = null): ?Station
     {
         $hours = OpeningHours::forDate($club, OpeningHours::businessDate($club, $start));
         if (! $hours || $start->lessThan($hours['opens']) || $end->greaterThan($hours['closes'])) {
@@ -144,7 +144,7 @@ final class Availability
      * @param  Collection<int, Station>  $stations
      * @return array<int, list<array{0: CarbonImmutable, 1: CarbonImmutable}>>
      */
-    private static function busyByStation(Collection $stations, CarbonInterface $from, CarbonInterface $to, CarbonInterface $now, ?int $ignoreBookingId = null): array
+    private static function busyByStation(Collection $stations, CarbonInterface $from, CarbonInterface $to, CarbonInterface $now, ?string $ignoreBookingId = null): array
     {
         $rules = BookingRules::current();
         $from = CarbonImmutable::instance($from);

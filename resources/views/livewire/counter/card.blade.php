@@ -31,14 +31,14 @@
             <span class="{{ $late ? 'late' : '' }}">{{ $until ? ($late ? 'over since '.$until->format('g:i A') : 'till '.$until->format('g:i A')) : 'open' }}</span>
         </p>
         @if ($s['overrun'])
-            <button type="button" class="card-warn" wire:click="openBooking({{ $next['id'] }})">
+            <button type="button" class="card-warn" wire:click="openBooking('{{ $next['id'] }}')">
                 <svg aria-hidden="true"><use href="#i-alert"/></svg>{{ $next['customer'] ?? 'A booking' }} booked {{ $nextAt->format('g:i A') }}
             </button>
         @elseif ($next)
             <p class="card-next">Next: {{ $next['customer'] ?? 'booking' }} · {{ $nextAt->format('g:i A') }}</p>
         @endif
         <div class="card-actions">
-            <button type="button" class="btn btn-stop" wire:click="openBill({{ $session['bill_id'] }})">
+            <button type="button" class="btn btn-stop" wire:click="openBill('{{ $session['bill_id'] }}')">
                 <svg aria-hidden="true"><use href="#i-stop"/></svg>Stop &amp; bill
             </button>
             <button type="button" class="btn btn-ghost btn-sq" wire:click="openManage({{ $s['id'] }})" aria-label="More for {{ $s['name'] }}">
@@ -61,10 +61,10 @@
             <p class="flag"><svg aria-hidden="true"><use href="#i-alert"/></svg>{{ $next['no_shows'] }} no-shows on this number</p>
         @endif
         <div class="card-actions">
-            <button type="button" class="btn btn-go" wire:click="checkIn({{ $next['id'] }})" wire:loading.attr="disabled">
+            <button type="button" class="btn btn-go" wire:click="checkIn('{{ $next['id'] }}')" wire:loading.attr="disabled">
                 <svg aria-hidden="true"><use href="#i-ok"/></svg>Check in
             </button>
-            <button type="button" class="btn btn-ghost btn-sq" wire:click="openBooking({{ $next['id'] }})" aria-label="Booking {{ $next['code'] }}">
+            <button type="button" class="btn btn-ghost btn-sq" wire:click="openBooking('{{ $next['id'] }}')" aria-label="Booking {{ $next['code'] }}">
                 <svg aria-hidden="true"><use href="#i-dots"/></svg>
             </button>
         </div>

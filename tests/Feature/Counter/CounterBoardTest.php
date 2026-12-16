@@ -122,7 +122,7 @@ it("lists today's bookings by start time with their status, and the newest onlin
     $late = bookingAt(station('Pool 1'), '2026-12-10 22:00');
     $missed = bookingAt(station('Pool 2'), '2026-12-10 17:00', 60, 'no_show');
     $night = bookingAt(station('PS5 1'), '2026-12-11 00:30');
-    bookingAt(station('Pool 1'), '2026-12-11 19:00');
+    $newestOnline = bookingAt(station('Pool 1'), '2026-12-11 19:00');
     $phone = bookingAt(station('Snooker 1'), '2026-12-10 20:00');
     $phone->update(['source' => 'phone']);
 
@@ -130,5 +130,5 @@ it("lists today's bookings by start time with their status, and the newest onlin
 
     expect(array_column($board['bookings'], 'id'))->toBe([$missed->id, $phone->id, $late->id, $night->id])
         ->and($board['bookings'][0])->toMatchArray(['status' => 'no_show', 'station' => 'Pool 2'])
-        ->and($board['latest_online_id'])->toBe($phone->id - 1);
+        ->and($board['latest_online_id'])->toBe($newestOnline->id);
 });

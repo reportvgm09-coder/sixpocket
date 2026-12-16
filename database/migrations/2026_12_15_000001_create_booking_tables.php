@@ -17,7 +17,7 @@ return new class extends Migration
         });
 
         Schema::create('bookings', function (Blueprint $table) {
-            $table->id();
+            $table->ulid('id')->primary();
             $table->foreignId('club_id')->constrained();
             $table->foreignId('station_id')->constrained();
             $table->foreignId('customer_id')->constrained();
@@ -33,7 +33,7 @@ return new class extends Migration
             $table->timestamp('cancelled_at')->nullable();
             $table->string('cancel_reason')->nullable();
             $table->foreignId('cancelled_by')->nullable()->constrained('users');
-            $table->foreignId('play_session_id')->nullable()->constrained();
+            $table->foreignUlid('play_session_id')->nullable()->constrained();
             $table->foreignId('created_by')->nullable()->constrained('users');
             $table->string('created_ip', 45)->nullable();
             $table->string('request_token', 64)->nullable()->unique();
@@ -43,7 +43,7 @@ return new class extends Migration
         });
 
         Schema::table('play_sessions', function (Blueprint $table) {
-            $table->foreignId('booking_id')->nullable()->after('bill_id')->constrained();
+            $table->foreignUlid('booking_id')->nullable()->after('bill_id')->constrained();
         });
 
         Schema::create('opening_hours', function (Blueprint $table) {

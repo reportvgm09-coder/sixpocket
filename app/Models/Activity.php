@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['club_id', 'user_id', 'action', 'subject_type', 'subject_id', 'data', 'created_at'])]
 class Activity extends Model
 {
+    use HasUlids;
+
     public const UPDATED_AT = null;
 
     protected $table = 'activity_log';
