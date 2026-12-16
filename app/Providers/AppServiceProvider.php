@@ -51,6 +51,11 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
+        // The club PC: pairing tries per address, and every signed-in request
+        // per PC (local hub design, security).
+        RateLimiter::for('hub-pair', fn (Request $request) => Limit::perMinute(10)->by('hub-pair:'.$request->ip()));
+        RateLimiter::for('hub', fn (Request $request) => Limit::perMinute(120)->by('hub:'.$request->attributes->get('hub')?->id));
+
         Gate::define('use-owner-pages', fn (User $user) => $user->roleIn(Club::current()) === Role::Owner);
     }
 }

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['name', 'slug', 'legal_name', 'gstin', 'address', 'state', 'state_code', 'invoice_prefix', 'phone', 'whatsapp', 'maps_url'])]
 class Club extends Model
@@ -57,6 +58,21 @@ class Club extends Model
     public function taxCategories(): HasMany
     {
         return $this->hasMany(TaxCategory::class);
+    }
+
+    /**
+     * The club PC that runs the counter, if one is paired.
+     *
+     * @return HasOne<Hub, $this>
+     */
+    public function hub(): HasOne
+    {
+        return $this->hasOne(Hub::class)->whereNull('revoked_at')->latestOfMany();
+    }
+
+    public function hasHub(): bool
+    {
+        return $this->hub()->exists();
     }
 
     /**

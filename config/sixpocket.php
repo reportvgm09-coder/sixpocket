@@ -9,6 +9,31 @@ return [
     'club' => env('SIXPOCKET_CLUB', 'six-pocket'),
 
     /*
+    | Where this copy runs. "cloud" is the website on Hostinger; "hub" is the
+    | counter app on the club PC, which syncs with the website.
+    */
+    'mode' => env('SIXPOCKET_MODE', 'cloud'),
+
+    /*
+    | The club PC and the website (local hub design). Times are in seconds
+    | unless the name says otherwise.
+    */
+    'hub' => [
+        'website' => env('SIXPOCKET_WEBSITE', 'https://www.sixpocket.in'),
+        'min_pc_version' => env('SIXPOCKET_MIN_PC_VERSION', '1.0.0'),
+        'sync_seconds' => 5,             // the PC syncs this often
+        'offline_banner_seconds' => 15,  // the counter shows "No internet" after this
+        'website_pause_seconds' => 60,   // the website pauses today after this
+        'clock_warning_seconds' => 120,  // the counter warns when the PC clock is further off
+        'full_refresh_minutes' => 10,    // the PC re-downloads what it keeps
+        'keep_days' => 90,               // floor records the PC keeps
+        'pairing_code_minutes' => 15,    // a pairing code is valid this long
+        'answer_timeout_seconds' => 5,   // a phone booking waits this long for the website
+        'batch' => 100,                  // outbox entries per sync request
+        'pull_overlap' => 50,            // change-log entries fetched again each pull
+    ],
+
+    /*
     | The shortest session that is charged, in minutes. A shorter session
     | is charged for this long. Moves to the owner's settings later.
     */
