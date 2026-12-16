@@ -141,3 +141,50 @@ it('refuses a one-tap payment when the bill changed after it was shown', functio
     $page->call('pay', 'cash', 4000)->assertSee('SP1/2627/000001');
     expect(Payment::sole()->amount_paise)->toBe(4000);
 });
+
+it('shows a due booking with a one-tap Check in that starts the timer', function () {
+    $booking = bookingAt(station('Snooker 2'), '2026-12-10 19:15', 90);
+
+    counter()->assertSee('Bookings')
+        ->assertSeeInOrder(['Snooker 2', 'Amit', 'Check in'])
+        ->call('checkIn', $booking->id)
+        ->assertDispatched('toast', kind: 'ok', text: 'Snooker 2 started · Amit checked in.');
+
+    expect(PlaySession::sole()->booking_id)->toBe($booking->id)
+        ->and($booking->fresh()->status)->toBe('checked_in');
+});
+
+it("lists today's bookings and flags a number with two no-shows", function () {
+    bookingAt(station('Pool 1'), '2026-12-03 19:00', 60, 'no_show');
+    bookingAt(station('Pool 1'), '2026-12-05 19:00', 60, 'no_show');
+    bookingAt(station('Pool 2'), '2026-12-10 21:00');
+
+    counter()->call('openBookings')
+        ->assertSet('sheet', 'bookings')
+        ->assertSeeInOrder(["Today's bookings", '9:00', 'Pool 2', 'Amit', '2 no-shows']);
+});
+
+it('cancels a booking with a reason from its sheet', function () {
+    $booking = bookingAt(station('Pool 2'), '2026-12-10 21:00');
+
+    counter()->call('openBooking', $booking->id)
+        ->assertSet('sheet', 'booking')
+        ->call('cancelBooking')
+        ->assertDispatched('toast', kind: 'error', text: 'Say why the booking is cancelled.')
+        ->set('cancelReason', 'Customer called to cancel')
+        ->call('cancelBooking')
+        ->assertDispatched('toast', kind: 'ok', text: 'Booking '.$booking->code.' cancelled.');
+
+    expect($booking->fresh())->status->toBe('cancelled')->cancel_reason->toBe('Customer called to cancel');
+});
+
+it('marks a no-show and checks in a no-show only when confirmed', function () {
+    $booking = bookingAt(station('Pool 1'), '2026-12-10 18:50');
+
+    counter()->call('noShow', $booking->id)
+        ->call('checkIn', $booking->id)
+        ->assertDispatched('toast', kind: 'error', text: 'Mark this no-show as arrived?')
+        ->call('checkIn', $booking->id, true);
+
+    expect($booking->fresh()->status)->toBe('checked_in');
+});

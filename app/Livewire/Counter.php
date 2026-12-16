@@ -4,12 +4,16 @@ namespace App\Livewire;
 
 use App\Billing\BillSummary;
 use App\Billing\Discount;
+use App\Booking\BookingException;
+use App\Booking\CancelBooking;
 use App\Counter\AddMenuItem;
 use App\Counter\ApplyDiscount;
 use App\Counter\BlockStation;
+use App\Counter\CheckInBooking;
 use App\Counter\CounterBoard;
 use App\Counter\CounterException;
 use App\Counter\DiscardBill;
+use App\Counter\MarkNoShow;
 use App\Counter\MoveSession;
 use App\Counter\OpenCafeBill;
 use App\Counter\PayBill;
@@ -23,6 +27,7 @@ use App\Enums\Game;
 use App\Enums\PlayerMode;
 use App\Models\Bill;
 use App\Models\BillLine;
+use App\Models\Booking;
 use App\Models\Club;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
@@ -39,14 +44,15 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * The counter screen: every station at a glance, and the sheets staff use
- * to start, stop, bill and block. The board re-reads every 5 seconds.
+ * The counter screen: every station at a glance, today's bookings, and the
+ * sheets staff use to check in, start, stop, bill and block. The board
+ * re-reads every 5 seconds.
  */
 #[Layout('components.layouts.staff')]
 #[Title('Counter')]
 class Counter extends Component
 {
-    /** Which sheet is open: start, manage, bill, block or bills. */
+    /** Which sheet is open: start, manage, bill, block, bills, bookings or booking. */
     #[Locked]
     public ?string $sheet = null;
 
@@ -55,6 +61,9 @@ class Counter extends Component
 
     #[Locked]
     public ?int $billId = null;
+
+    #[Locked]
+    public ?int $bookingId = null;
 
     // Start sheet
     public string $customerName = '';
@@ -68,6 +77,9 @@ class Counter extends Component
     public string $blockReason = '';
 
     public int|string $blockMinutes = '';
+
+    // Booking sheet
+    public string $cancelReason = '';
 
     // Bill sheet
     public string $discountType = 'amount';
@@ -118,9 +130,61 @@ class Counter extends Component
         $this->open('bills');
     }
 
+    public function openBookings(): void
+    {
+        $this->open('bookings');
+    }
+
+    public function openBooking(int $bookingId): void
+    {
+        $this->open('booking', booking: $this->booking($bookingId));
+        $this->reset('cancelReason');
+    }
+
     public function closeSheet(): void
     {
         $this->open(null);
+    }
+
+    // ---------- bookings ----------
+
+    /**
+     * One tap on a booked card. A no-show is checked in only with
+     * $confirm, which the button asks for first.
+     */
+    public function checkIn(int $bookingId, bool $confirm = false): void
+    {
+        $booking = $this->booking($bookingId);
+
+        $this->attempt(function () use ($booking, $confirm) {
+            $session = app(CheckInBooking::class)->handle($booking, $this->user(), now(), $confirm);
+            $this->closeSheet();
+            $this->toast("{$booking->station->name} started · ".($session->customer_name ?? $booking->code).' checked in.');
+        });
+    }
+
+    public function noShow(int $bookingId): void
+    {
+        $booking = $this->booking($bookingId);
+
+        $this->attempt(function () use ($booking) {
+            app(MarkNoShow::class)->handle($booking, $this->user());
+            $this->toast("{$booking->code} marked as a no-show.");
+        });
+    }
+
+    public function cancelBooking(): void
+    {
+        $booking = $this->booking($this->bookingId);
+
+        $this->attempt(function () use ($booking) {
+            if (blank($this->cancelReason)) {
+                throw new CounterException('Say why the booking is cancelled.');
+            }
+            app(CancelBooking::class)->handle($booking, now(), $this->user(), $this->cancelReason);
+            $this->open('bookings');
+            $this->toast("Booking {$booking->code} cancelled.");
+        });
     }
 
     // ---------- sessions ----------
@@ -324,6 +388,7 @@ class Counter extends Component
     {
         return match ($this->sheet) {
             'start', 'block' => ['station' => $this->station($this->stationId)],
+            'booking' => $this->bookingData(),
             'manage' => $this->manageData($board),
             'bill' => $this->billData($now),
             default => [],
@@ -346,6 +411,18 @@ class Counter extends Component
             'mode' => $session->segments->last()?->mode,
             'freeStations' => array_values(array_filter($board['stations'], fn ($s) => $s['state'] === 'free')),
         ];
+    }
+
+    private function bookingData(): array
+    {
+        $booking = Booking::where('club_id', $this->club()->id)->find($this->bookingId);
+        if (! $booking) {
+            $this->sheet = null;
+
+            return [];
+        }
+
+        return ['booking' => $booking, 'row' => CounterBoard::bookingRow($booking)];
     }
 
     private function billData($now): array
@@ -383,11 +460,12 @@ class Counter extends Component
         return auth()->user();
     }
 
-    private function open(?string $sheet, ?Station $station = null, ?Bill $bill = null): void
+    private function open(?string $sheet, ?Station $station = null, ?Bill $bill = null, ?Booking $booking = null): void
     {
         $this->sheet = $sheet;
         $this->stationId = $station?->id;
         $this->billId = $bill?->id;
+        $this->bookingId = $booking?->id;
     }
 
     private function station(?int $id): Station
@@ -398,6 +476,11 @@ class Counter extends Component
     private function bill(?int $id): Bill
     {
         return Bill::where('club_id', $this->club()->id)->findOrFail($id);
+    }
+
+    private function booking(?int $id): Booking
+    {
+        return Booking::where('club_id', $this->club()->id)->with('station', 'customer')->findOrFail($id);
     }
 
     private function session(int $id): PlaySession
@@ -426,7 +509,7 @@ class Counter extends Component
     {
         try {
             $action();
-        } catch (CounterException $e) {
+        } catch (CounterException|BookingException $e) {
             $this->toast($e->getMessage(), 'error');
         }
     }

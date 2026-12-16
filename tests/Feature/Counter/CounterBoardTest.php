@@ -75,3 +75,60 @@ it('lists open bills with their totals, playing or waiting to pay', function () 
         ['id' => $cafe->id, 'label' => 'Café bill', 'total_paise' => 2000, 'running' => false],
     ]);
 });
+
+it('shows a station as booked 30 minutes before the start, and not 31', function () {
+    $due = bookingAt(station('Snooker 2'), '2026-12-10 19:30', 120);
+    bookingAt(station('Pool 1'), '2026-12-10 19:31');
+
+    expect(boardStation('Snooker 2'))->toMatchArray(['state' => 'booked'])
+        ->and(boardStation('Snooker 2')['booking'])->toMatchArray([
+            'id' => $due->id, 'code' => $due->code, 'customer' => 'Amit', 'phone' => '+91 98000 00001',
+            'starts_at' => '2026-12-10T19:30:00+05:30', 'ends_at' => '2026-12-10T21:30:00+05:30',
+            'mode' => null, 'source' => 'online', 'no_shows' => 0,
+        ])
+        ->and(boardStation('Pool 1')['state'])->toBe('free')
+        ->and(boardStation('Pool 1')['next'])->toMatchArray(['starts_at' => '2026-12-10T19:31:00+05:30']);
+});
+
+it('keeps a booking on the board through its grace period, then lets the station go', function () {
+    bookingAt(station('Pool 2'), '2026-12-10 18:50');
+
+    expect(boardStation('Pool 2')['state'])->toBe('booked');
+
+    $this->travel(5)->minutes();
+    expect(boardStation('Pool 2')['state'])->toBe('free');
+});
+
+it('counts a number’s earlier no-shows on its booking', function () {
+    bookingAt(station('Pool 1'), '2026-12-03 19:00', 60, 'no_show');
+    bookingAt(station('Pool 1'), '2026-12-05 19:00', 60, 'no_show');
+    bookingAt(station('Pool 1'), '2026-12-10 19:15');
+
+    expect(boardStation('Pool 1')['booking']['no_shows'])->toBe(2);
+});
+
+it('warns when a booking is due on a station still in use', function () {
+    app(StartSession::class)->handle(station('Snooker 1'), $this->staff);
+    $soon = bookingAt(station('Snooker 1'), '2026-12-10 19:30');
+    app(StartSession::class)->handle(station('Snooker 2'), $this->staff);
+    bookingAt(station('Snooker 2'), '2026-12-10 20:00');
+
+    expect(boardStation('Snooker 1'))->toMatchArray(['state' => 'in_use', 'overrun' => true])
+        ->and(boardStation('Snooker 1')['next']['id'])->toBe($soon->id)
+        ->and(boardStation('Snooker 2'))->toMatchArray(['state' => 'in_use', 'overrun' => false]);
+});
+
+it("lists today's bookings by start time with their status, and the newest online booking", function () {
+    $late = bookingAt(station('Pool 1'), '2026-12-10 22:00');
+    $missed = bookingAt(station('Pool 2'), '2026-12-10 17:00', 60, 'no_show');
+    $night = bookingAt(station('PS5 1'), '2026-12-11 00:30');
+    bookingAt(station('Pool 1'), '2026-12-11 19:00');
+    $phone = bookingAt(station('Snooker 1'), '2026-12-10 20:00');
+    $phone->update(['source' => 'phone']);
+
+    $board = CounterBoard::for($this->club, now());
+
+    expect(array_column($board['bookings'], 'id'))->toBe([$missed->id, $phone->id, $late->id, $night->id])
+        ->and($board['bookings'][0])->toMatchArray(['status' => 'no_show', 'station' => 'Pool 2'])
+        ->and($board['latest_online_id'])->toBe($phone->id - 1);
+});

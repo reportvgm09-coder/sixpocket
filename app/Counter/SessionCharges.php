@@ -15,6 +15,7 @@ use Carbon\CarbonInterface;
 final class SessionCharges
 {
     /**
+     * A session that plays a booking is charged at least the booked time.
      * Parts that come to no minutes (a switch or move in the last half
      * minute) are left out.
      *
@@ -27,7 +28,7 @@ final class SessionCharges
             $segments->map(fn (SessionSegment $s) => new Segment(
                 $s->rate_paise_per_hour, $s->started_at, $s->ended_at ?? $until, $s->label(),
             ))->all(),
-            (int) config('sixpocket.billing_minimum_minutes'),
+            max((int) config('sixpocket.billing_minimum_minutes'), $session->booking?->minutes() ?? 0),
         );
 
         $lines = [];

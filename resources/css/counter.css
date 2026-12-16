@@ -123,6 +123,7 @@ body.staff {
 .st-in_use i { background: var(--pink); box-shadow: 0 0 10px var(--pink-glow); }
 .st-free i { background: var(--free); }
 .st-blocked i { background: #f5a623; }
+.st-booked i { background: var(--soon); }
 
 /* ---------- station cards ---------- */
 .ctr-grid {
@@ -171,6 +172,13 @@ body.staff {
 
 .card.is-in_use .lamp {
     opacity: 1;
+}
+
+/* Booked: the customer is due within 30 minutes, or still in their grace
+   period. Amber, like "soon" on the website's map. */
+.card.is-booked {
+    border-color: rgba(255, 194, 71, 0.5);
+    box-shadow: 0 0 0 1px rgba(255, 194, 71, 0.18);
 }
 
 .card.is-blocked,
@@ -236,6 +244,11 @@ body.staff {
     color: #f5a623;
 }
 
+.is-booked .pill {
+    background: rgba(255, 194, 71, 0.13);
+    color: var(--soon);
+}
+
 .is-off .pill {
     background: var(--line);
     color: var(--muted);
@@ -298,6 +311,60 @@ body.staff {
     width: 18px;
     height: 18px;
     flex: none;
+}
+
+.card-booked {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+}
+
+.card-booked strong {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.card-booked span {
+    color: var(--muted);
+    font-size: 15px;
+}
+
+.card-next {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.card-warn,
+.flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--soon);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.card-warn {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: rgba(255, 194, 71, 0.1);
+    border: 1px solid rgba(255, 194, 71, 0.3);
+    text-align: left;
+}
+
+.card-warn svg,
+.flag svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+}
+
+.flag-block {
+    margin-bottom: 18px;
 }
 
 .card-actions {
@@ -918,9 +985,98 @@ a.btn {
     color: var(--pink-2);
 }
 
-.tag-due {
+.tag-due,
+.tag-booked {
     background: rgba(245, 166, 35, 0.14);
     color: #f5a623;
+}
+
+.tag-checked_in,
+.tag-completed {
+    background: rgba(46, 229, 157, 0.12);
+    color: var(--free);
+}
+
+.tag-cancelled,
+.tag-no_show {
+    background: var(--line);
+    color: var(--muted);
+}
+
+/* ---------- bookings ---------- */
+.bk-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 64px;
+    padding: 8px 14px;
+    margin-bottom: 8px;
+    border-radius: 14px;
+    background: var(--ink);
+    border: 1px solid var(--line-2);
+    text-align: left;
+}
+
+.bk-row.is-cancelled,
+.bk-row.is-no_show,
+.bk-row.is-completed {
+    opacity: 0.55;
+}
+
+.bk-time {
+    width: 64px;
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+}
+
+.bk-time small {
+    margin-left: 3px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.bk-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.bk-main span {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.bk-row .flag {
+    font-size: 12px;
+}
+
+.facts {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.facts div {
+    display: flex;
+    gap: 14px;
+}
+
+.facts dt {
+    width: 72px;
+    flex: none;
+    color: var(--muted);
+}
+
+.facts dd {
+    font-weight: 600;
+}
+
+.group .btn-block {
+    margin-top: 10px;
 }
 
 /* ---------- toasts ---------- */
@@ -968,8 +1124,20 @@ a.btn {
 
 @media (max-width: 639px) {
     .ctr-top {
+        position: relative;
         flex-wrap: wrap;
         gap: 10px;
+    }
+
+    /* Sign out sits beside the clock, so the three buttons share the row. */
+    .ctr-nav .tb-quiet {
+        position: absolute;
+        top: 8px;
+        right: 0;
+    }
+
+    .ctr-nav .tb > svg {
+        display: none;
     }
 
     .ctr-nav {

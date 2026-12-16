@@ -1,0 +1,58 @@
+@use('App\Booking\BookingDetails')
+@use('App\Counter\CounterBoard')
+@php
+    $waiting = in_array($booking->status, ['booked', 'no_show'], true);
+@endphp
+@include('livewire.counter.sheet-head', ['eyebrow' => 'Booking '.$booking->code, 'heading' => $row['customer'] ?? $booking->code])
+
+<div class="sheet-body">
+    <dl class="facts">
+        <div><dt>Table</dt><dd>{{ $row['station'] }}</dd></div>
+        <div><dt>Time</dt><dd>{{ $booking->starts_at->format('D j M') }} · {{ BookingDetails::timeRange($booking->starts_at, $booking->ends_at) }} ({{ BookingDetails::duration($booking->minutes()) }})</dd></div>
+        @if ($row['mode'])
+            <div><dt>Players</dt><dd>{{ $row['mode'] === 'double' ? '2 players' : '1 player' }}</dd></div>
+        @endif
+        @if ($row['phone'])
+            <div><dt>Mobile</dt><dd><a class="link" href="tel:{{ str_replace(' ', '', $row['phone']) }}">{{ $row['phone'] }}</a></dd></div>
+        @endif
+        <div><dt>Booked</dt><dd>{{ $row['source'] === 'phone' ? 'By phone' : 'Online' }} · {{ App\Support\Money::format($booking->quoted_paise) }}</dd></div>
+        <div><dt>Status</dt><dd><span class="tag tag-{{ $row['status'] }}">{{ CounterBoard::STATUS[$row['status']] }}</span></dd></div>
+        @if ($booking->cancel_reason)
+            <div><dt>Why</dt><dd>{{ $booking->cancel_reason }}</dd></div>
+        @endif
+    </dl>
+
+    @if ($row['no_shows'] >= 2)
+        <p class="flag flag-block"><svg aria-hidden="true"><use href="#i-alert"/></svg>This number has missed {{ $row['no_shows'] }} bookings.</p>
+    @endif
+
+    @if ($waiting)
+        <fieldset class="group">
+            <legend>Cancel this booking</legend>
+            <div class="seg seg-wrap">
+                @foreach (['Customer called to cancel', 'Booked by mistake', 'Club closed early'] as $reason)
+                    <button type="button" class="seg-btn" aria-pressed="{{ $cancelReason === $reason ? 'true' : 'false' }}" wire:click="$set('cancelReason', '{{ $reason }}')">{{ $reason }}</button>
+                @endforeach
+            </div>
+            <input class="inp" wire:model="cancelReason" maxlength="120" placeholder="Or type why" aria-label="Why it's cancelled">
+            <button type="button" class="btn btn-ghost btn-block" wire:click="cancelBooking" wire:loading.attr="disabled">Cancel booking</button>
+        </fieldset>
+    @endif
+</div>
+
+@if ($waiting)
+    <footer class="sheet-foot {{ $booking->status === 'booked' && $booking->starts_at->isPast() ? 'sheet-foot-2' : '' }}">
+        @if ($booking->status === 'booked')
+            @if ($booking->starts_at->isPast())
+                <button type="button" class="btn btn-ghost btn-lg" wire:click="noShow({{ $booking->id }})" wire:confirm="Mark {{ $row['customer'] ?? $booking->code }} as a no-show?">No-show</button>
+            @endif
+            <button type="button" class="btn btn-go btn-lg" wire:click="checkIn({{ $booking->id }})" wire:loading.attr="disabled">
+                <svg aria-hidden="true"><use href="#i-ok"/></svg>Check in
+            </button>
+        @else
+            <button type="button" class="btn btn-go btn-lg" wire:click="checkIn({{ $booking->id }}, true)" wire:confirm="Mark this no-show as arrived?">
+                <svg aria-hidden="true"><use href="#i-ok"/></svg>They've arrived
+            </button>
+        @endif
+    </footer>
+@endif

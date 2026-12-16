@@ -38,4 +38,49 @@ Alpine.data('toasts', () => ({
     },
 }));
 
+// New online bookings: a short two-note chime and a toast, once per
+// booking, when the newest online booking id rises above the one this
+// device has already announced. Browsers only allow sound after the first
+// tap, so the audio is unlocked on the first touch of the screen.
+const SEEN = 'sixpocket.counter.latestOnline';
+let audio = null;
+
+window.addEventListener('pointerdown', () => {
+    audio ??= new AudioContext();
+    if (audio.state === 'suspended') audio.resume();
+}, { passive: true });
+
+function chime() {
+    if (!audio || audio.state !== 'running') return;
+    const t = audio.currentTime;
+    [[880, 0], [1320, 0.16]].forEach(([freq, at]) => {
+        const osc = audio.createOscillator();
+        const gain = audio.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, t + at);
+        gain.gain.exponentialRampToValueAtTime(0.25, t + at + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + at + 0.45);
+        osc.connect(gain).connect(audio.destination);
+        osc.start(t + at);
+        osc.stop(t + at + 0.5);
+    });
+}
+
+Alpine.data('chime', () => ({
+    init() {
+        this.check();
+        new MutationObserver(() => this.check()).observe(this.$el, { attributes: true, attributeFilter: ['data-latest'] });
+    },
+    check() {
+        const latest = Number(this.$el.dataset.latest || 0);
+        const seen = Number(localStorage.getItem(SEEN) || 0);
+        if (latest <= seen) return;
+        localStorage.setItem(SEEN, String(latest));
+        if (!seen) return; // first visit on this device: nothing is new yet
+        chime();
+        window.dispatchEvent(new CustomEvent('toast', { detail: { kind: 'ok', text: `New online booking. ${this.$el.dataset.text}` } }));
+    },
+}));
+
 Livewire.start();

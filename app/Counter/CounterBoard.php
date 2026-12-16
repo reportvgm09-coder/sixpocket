@@ -3,23 +3,39 @@
 namespace App\Counter;
 
 use App\Billing\BillSummary;
+use App\Booking\OpeningHours;
 use App\Models\Bill;
 use App\Models\BillLine;
+use App\Models\Booking;
 use App\Models\Club;
 use App\Models\PlaySession;
 use App\Models\Station;
+use App\Support\IndianMobile;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 
 /**
- * What the counter screen shows: every station's state, and the bills
- * still open.
+ * What the counter screen shows: every station's state, today's bookings,
+ * and the bills still open.
  */
 final class CounterBoard
 {
+    /** Booking statuses as counter staff read them. */
+    public const STATUS = [
+        Booking::BOOKED => 'Booked',
+        Booking::CHECKED_IN => 'Arrived',
+        Booking::COMPLETED => 'Played',
+        Booking::CANCELLED => 'Cancelled',
+        Booking::NO_SHOW => 'No-show',
+    ];
+
     /**
      * @return array{
-     *     stations: list<array{id: int, name: string, game: string, state: 'free'|'in_use'|'blocked'|'off', session?: array, block?: array}>,
-     *     open_bills: list<array{id: int, label: string, total_paise: int, running: bool}>
+     *     stations: list<array{id: int, name: string, game: string, state: 'free'|'booked'|'in_use'|'blocked'|'off', next: ?array, booking?: array, session?: array, overrun?: bool, block?: array}>,
+     *     open_bills: list<array{id: int, label: string, total_paise: int, running: bool}>,
+     *     bookings: list<array<string, mixed>>,
+     *     latest_online_id: int,
+     *     latest_online_text: ?string
      * }
      */
     public static function for(Club $club, CarbonInterface $now): array
@@ -27,16 +43,77 @@ final class CounterBoard
         $stations = $club->stations()->orderBy('sort')->orderBy('id')->get();
         $running = PlaySession::where('club_id', $club->id)->whereNull('ended_at')
             ->with('segments')->get()->keyBy('station_id');
+        $bookings = self::todaysBookings($club, $now);
+
+        // A booking waits for its customer until its start plus the grace
+        // period; the earliest one waiting on each station comes next.
+        $grace = (int) config('sixpocket.booking.grace_minutes');
+        $next = $bookings
+            ->filter(fn (Booking $b) => $b->status === Booking::BOOKED && $b->starts_at->addMinutes($grace)->greaterThan($now))
+            ->groupBy('station_id')->map->first();
+
+        $latest = Booking::where('club_id', $club->id)->where('source', Booking::ONLINE)->latest('id')->with('station', 'customer')->first();
 
         return [
-            'stations' => $stations->map(fn (Station $station) => self::station($station, $running->get($station->id), $now))->all(),
+            'stations' => $stations->map(fn (Station $station) => self::station($station, $running->get($station->id), $next->get($station->id), $now))->all(),
             'open_bills' => self::openBills($club, $now),
+            'bookings' => $bookings->map(fn (Booking $b) => self::bookingRow($b))->values()->all(),
+            'latest_online_id' => (int) $latest?->id,
+            'latest_online_text' => $latest ? ($latest->customer?->name ?? 'Someone').' booked '.$latest->station->name.' for '.$latest->starts_at->format('D g:i A').'.' : null,
         ];
     }
 
-    private static function station(Station $station, ?PlaySession $session, CarbonInterface $now): array
+    /**
+     * A booking as the counter shows it. The phone number is shown in full:
+     * staff call customers who are running late.
+     *
+     * @return array<string, mixed>
+     */
+    public static function bookingRow(Booking $booking): array
     {
-        $row = ['id' => $station->id, 'name' => $station->name, 'game' => $station->game->value];
+        $booking->loadMissing('station', 'customer');
+        $phone = $booking->customer?->phone;
+
+        return [
+            'id' => $booking->id,
+            'code' => $booking->code,
+            'customer' => $booking->customer?->name,
+            'phone' => $phone ? IndianMobile::display($phone) : null,
+            'station_id' => $booking->station_id,
+            'station' => $booking->station->name,
+            'starts_at' => $booking->starts_at->toIso8601String(),
+            'ends_at' => $booking->ends_at->toIso8601String(),
+            'mode' => $booking->mode?->value,
+            'source' => $booking->source,
+            'status' => $booking->status,
+            'no_shows' => (int) ($booking->customer?->no_shows
+                ?? ($booking->customer ? $booking->customer->bookings()->where('status', Booking::NO_SHOW)->count() : 0)),
+        ];
+    }
+
+    /**
+     * Bookings that start in today's business day (opening to closing,
+     * past midnight), in start order, whatever their status.
+     *
+     * @return Collection<int, Booking>
+     */
+    private static function todaysBookings(Club $club, CarbonInterface $now): Collection
+    {
+        $day = OpeningHours::businessDate($club, $now);
+        $hours = OpeningHours::forDate($club, $day);
+        [$from, $to] = $hours ? [$hours['opens'], $hours['closes']] : [$day, $day->addDay()];
+
+        return Booking::where('club_id', $club->id)
+            ->where('starts_at', '>=', $from)->where('starts_at', '<', $to)
+            ->with(['station', 'customer' => fn ($q) => $q->withCount(['bookings as no_shows' => fn ($q) => $q->where('status', Booking::NO_SHOW)])])
+            ->orderBy('starts_at')->orderBy('id')
+            ->get();
+    }
+
+    private static function station(Station $station, ?PlaySession $session, ?Booking $next, CarbonInterface $now): array
+    {
+        $row = ['id' => $station->id, 'name' => $station->name, 'game' => $station->game->value, 'next' => $next ? self::bookingRow($next) : null];
+        $due = $next && $next->starts_at->subMinutes((int) config('sixpocket.booking.counter_due_minutes'))->lessThanOrEqualTo($now);
 
         if ($session) {
             $time = array_sum(array_column(SessionCharges::lines($session, $now), 'amount_paise'));
@@ -51,7 +128,7 @@ final class CounterBoard
                 'time_paise' => $time,
                 'cafe_paise' => (int) BillLine::where('bill_id', $session->bill_id)->where('type', BillLine::CAFE)->sum('total_paise'),
                 'bill_id' => $session->bill_id,
-            ]];
+            ], 'overrun' => $due];
         }
 
         if (! $station->active) {
@@ -63,6 +140,10 @@ final class CounterBoard
                 'reason' => $block->reason,
                 'until' => $block->ends_at?->toIso8601String(),
             ]];
+        }
+
+        if ($due) {
+            return $row + ['state' => 'booked', 'booking' => $row['next']];
         }
 
         return $row + ['state' => 'free'];

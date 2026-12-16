@@ -28,4 +28,12 @@ final class IndianMobile
 
         return preg_match('/^[6-9]\d{9}$/', $digits) ? '+91'.$digits : null;
     }
+
+    /**
+     * "+919800000001" as staff read it: "+91 98000 00001".
+     */
+    public static function display(string $stored): string
+    {
+        return preg_match('/^\+91(\d{5})(\d{5})$/', $stored, $m) ? "+91 {$m[1]} {$m[2]}" : $stored;
+    }
 }
