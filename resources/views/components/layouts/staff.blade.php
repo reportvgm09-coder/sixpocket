@@ -5,11 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#08080A">
     <meta name="robots" content="noindex">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Counter' }} · The Six Pocket</title>
     @vite(['resources/css/counter.css', 'resources/js/counter.js'])
     @livewireStyles
 </head>
-<body class="staff">
+<body class="staff" @if (App\Support\Mode::isHub()) data-hub @endif>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <symbol id="flag" viewBox="0 0 128 56"><g transform="translate(18 0) skewX(-18)" fill="currentColor"><rect x="27" y="0" width="27" height="18.6"/><rect x="81" y="0" width="27" height="18.6"/><rect x="0" y="18.6" width="27" height="18.8"/><rect x="54" y="18.6" width="27" height="18.8"/><rect x="27" y="37.4" width="27" height="18.6"/><rect x="81" y="37.4" width="27" height="18.6"/></g></symbol>
         <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></symbol>

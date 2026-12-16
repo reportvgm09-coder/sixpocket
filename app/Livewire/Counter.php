@@ -50,6 +50,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -567,6 +568,7 @@ class Counter extends Component
             'board' => $board,
             'now' => $now,
             'hub' => $hub,
+            'owner' => Gate::allows('use-owner-pages'),
             'waiting' => count(array_filter($board['open_bills'], fn ($b) => ! $b['running'])),
         ] + $this->sheetData($board, $now));
     }

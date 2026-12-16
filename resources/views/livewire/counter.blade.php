@@ -40,6 +40,9 @@
                 @csrf
                 <button class="tb tb-quiet">Sign out</button>
             </form>
+            @if ($hub && $owner)
+                <button type="button" class="tb tb-quiet" data-quit>Close app</button>
+            @endif
         </nav>
     </header>
 

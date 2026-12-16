@@ -41,7 +41,9 @@ return [
             'busy_timeout' => null,
             'journal_mode' => null,
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // On the club PC the counter and the sync write at once: take the
+            // write lock when a transaction starts, not halfway through it.
+            'transaction_mode' => env('SIXPOCKET_MODE') === 'hub' ? 'IMMEDIATE' : 'DEFERRED',
         ],
 
         'mysql' => [

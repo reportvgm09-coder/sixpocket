@@ -32,6 +32,7 @@ return [
         'answer_timeout_seconds' => 5,   // a phone booking waits this long for the website
         'batch' => 100,                  // outbox entries per sync request
         'pull_overlap' => 50,            // change-log entries fetched again each pull
+        'user_data_path' => env('NATIVEPHP_USER_DATA_PATH'), // the desktop app's own folder on the PC
     ],
 
     /*

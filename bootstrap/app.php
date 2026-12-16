@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AuthenticateHub;
+use App\Http\Middleware\CloseNativeRoutes;
 use App\Http\Middleware\EnsureClubMember;
 use App\Http\Middleware\EnsureHubReady;
 use App\Http\Middleware\OnlyInMode;
@@ -25,6 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'hub.auth' => AuthenticateHub::class,
             'mode' => OnlyInMode::class,
         ]);
+        // The desktop app's internal routes stay shut outside the app.
+        $middleware->prepend(CloseNativeRoutes::class);
         // On the club PC, pairing comes before signing in.
         $middleware->web(append: [EnsureHubReady::class]);
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: EnsureHubReady::class);

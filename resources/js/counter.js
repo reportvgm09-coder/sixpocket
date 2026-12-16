@@ -84,4 +84,28 @@ Alpine.data('chime', () => ({
     },
 }));
 
+// In the desktop app on the club PC the window never leaves the counter:
+// WhatsApp, Maps and invoice links open in the PC's browser instead.
+if (document.body.hasAttribute('data-hub')) {
+    const token = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+    const ask = (path, body = {}) =>
+        fetch(path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token },
+            body: JSON.stringify(body),
+        });
+
+    document.addEventListener('click', (e) => {
+        const link = e.target.closest('a[href^="http"]');
+        if (link && new URL(link.href).origin !== location.origin) {
+            e.preventDefault();
+            ask('/hub/open', { url: link.href });
+            return;
+        }
+        if (e.target.closest('[data-quit]') && confirm('Close the counter app? Staff will need you to open it again.')) {
+            ask('/hub/quit');
+        }
+    });
+}
+
 Livewire.start();

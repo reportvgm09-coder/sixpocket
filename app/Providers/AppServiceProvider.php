@@ -7,12 +7,16 @@ use App\Http\Middleware\EnsureClubMember;
 use App\Hub\HttpHubTransport;
 use App\Hub\HubTransport;
 use App\Hub\LaravelSecretBox;
+use App\Hub\LocalAppKey;
+use App\Hub\NativeSecretBox;
 use App\Hub\SecretBox;
 use App\Models\Club;
 use App\Models\User;
 use App\Support\IndianMobile;
+use App\Support\Mode;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
@@ -28,6 +32,16 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(HubTransport::class, HttpHubTransport::class);
         $this->app->bind(SecretBox::class, LaravelSecretBox::class);
+
+        // The desktop app on the club PC: its own app key, made on first run,
+        // and the counter token locked by Windows.
+        if (config('nativephp-internal.running')) {
+            if (blank(config('app.key'))) {
+                $dir = config('sixpocket.hub.user_data_path') ?: storage_path('app');
+                config(['app.key' => LocalAppKey::ensure($dir)]);
+            }
+            $this->app->bind(SecretBox::class, NativeSecretBox::class);
+        }
     }
 
     /**
@@ -35,6 +49,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if (Mode::isHub()) {
+            $this->sqliteForTheClubPc();
+        }
+
         // The privacy notice is a plain view route; it names the club.
         View::composer('site.privacy', fn ($view) => $view->with('club', Club::current()));
 
@@ -62,5 +80,31 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('hub', fn (Request $request) => Limit::perMinute(120)->by('hub:'.$request->attributes->get('hub')?->id));
 
         Gate::define('use-owner-pages', fn (User $user) => $user->roleIn(Club::current()) === Role::Owner);
+    }
+
+    /**
+     * On the club PC the counter window and the sync write to one SQLite file
+     * at once: each transaction takes the write lock as it starts, and a
+     * writer waits up to 5 seconds for the other instead of failing. The
+     * desktop app's own connection is made before this runs, so it is
+     * reconnected with these settings (never mid-transaction).
+     */
+    private function sqliteForTheClubPc(): void
+    {
+        foreach (config('database.connections') as $name => $connection) {
+            if (($connection['driver'] ?? null) !== 'sqlite') {
+                continue;
+            }
+
+            config([
+                "database.connections.{$name}.transaction_mode" => 'IMMEDIATE',
+                "database.connections.{$name}.busy_timeout" => 5000,
+                "database.connections.{$name}.journal_mode" => ($connection['database'] ?? '') === ':memory:' ? null : 'wal',
+            ]);
+
+            if (array_key_exists($name, DB::getConnections()) && DB::connection($name)->transactionLevel() === 0) {
+                DB::purge($name);
+            }
+        }
     }
 }

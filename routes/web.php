@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\Hub\DesktopController;
 use App\Http\Controllers\Hub\SetupController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\Site\AvailabilityController;
@@ -55,6 +56,12 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    // The counter window asks the club PC to open a link, or to close the app.
+    Route::middleware(['mode:hub', 'club.member'])->prefix('hub')->controller(DesktopController::class)->group(function () {
+        Route::post('/open', 'open')->middleware('throttle:30,1')->name('hub.open');
+        Route::post('/quit', 'quit')->middleware('can:use-owner-pages')->name('hub.quit');
+    });
 
     Route::middleware('club.member')->group(function () {
         Route::get('/counter', Counter::class)->name('counter');
