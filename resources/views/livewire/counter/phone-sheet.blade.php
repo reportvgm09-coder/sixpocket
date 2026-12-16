@@ -42,9 +42,12 @@
         <legend>Day</legend>
         <div class="seg seg-wrap">
             <button type="button" class="seg-btn" aria-pressed="{{ $phoneDate === $dates[0]->toDateString() ? 'true' : 'false' }}" wire:click="$set('phoneDate', '{{ $dates[0]->toDateString() }}')">Today</button>
-            <button type="button" class="seg-btn" aria-pressed="{{ $phoneDate === $tomorrow ? 'true' : 'false' }}" wire:click="$set('phoneDate', '{{ $tomorrow }}')">Tomorrow</button>
-            <input class="inp inp-date" type="date" wire:model.live="phoneDate" min="{{ $dates[0]->toDateString() }}" max="{{ end($dates)->toDateString() }}" aria-label="Or pick a day">
+            <button type="button" class="seg-btn" aria-pressed="{{ $phoneDate === $tomorrow ? 'true' : 'false' }}" wire:click="$set('phoneDate', '{{ $tomorrow }}')" @disabled($offline)>Tomorrow</button>
+            <input class="inp inp-date" type="date" wire:model.live="phoneDate" min="{{ $dates[0]->toDateString() }}" max="{{ end($dates)->toDateString() }}" aria-label="Or pick a day" @disabled($offline)>
         </div>
+        @if ($offline)
+            <p class="muted-line">Later days need the internet</p>
+        @endif
     </fieldset>
 
     <fieldset class="group">

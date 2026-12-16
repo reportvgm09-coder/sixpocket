@@ -20,6 +20,7 @@ use Illuminate\Support\Str;
     'club_id', 'station_id', 'customer_id', 'code', 'access_token', 'source', 'mode',
     'starts_at', 'ends_at', 'quoted_paise', 'status', 'checked_in_at', 'cancelled_at',
     'cancel_reason', 'cancelled_by', 'play_session_id', 'created_by', 'created_ip', 'request_token',
+    'made_offline',
 ])]
 class Booking extends Model
 {
@@ -53,6 +54,7 @@ class Booking extends Model
             'checked_in_at' => 'immutable_datetime',
             'cancelled_at' => 'immutable_datetime',
             'quoted_paise' => 'integer',
+            'made_offline' => 'boolean',
         ];
     }
 

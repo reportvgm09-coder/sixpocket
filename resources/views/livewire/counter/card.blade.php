@@ -18,6 +18,12 @@
         <span class="pill"><i class="dot"></i>{{ $mode ? ($state === 'booked' ? $label.' · ' : '').($mode === 'double' ? '2 players' : '1 player') : $label }}</span>
     </header>
 
+    @if ($next && $next['clash'])
+        <button type="button" class="card-warn" wire:click="openBooking('{{ $next['id'] }}')">
+            <svg aria-hidden="true"><use href="#i-alert"/></svg>Double-booked with {{ $next['clash'] }}
+        </button>
+    @endif
+
     @if ($state === 'in_use')
         <p class="card-timer" x-data x-text="$store.clock.since({{ Carbon::parse($session['started_at'])->getTimestampMs() }})">{{ intdiv($session['minutes'], 60) }}:{{ sprintf('%02d', $session['minutes'] % 60) }}:00</p>
         <p class="card-money">

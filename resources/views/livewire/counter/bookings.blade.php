@@ -14,6 +14,9 @@
                 <strong>{{ $b['station'] }}</strong>
                 <span>{{ $b['customer'] ?? $b['code'] }} · {{ BookingDetails::duration($minutes) }}{{ $b['source'] === 'phone' ? ' · by phone' : '' }}</span>
             </span>
+            @if ($b['clash'])
+                <span class="flag">Double-booked</span>
+            @endif
             @if ($b['no_shows'] >= 2)
                 <span class="flag">{{ $b['no_shows'] }} no-shows</span>
             @endif

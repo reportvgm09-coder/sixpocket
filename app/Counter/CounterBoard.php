@@ -57,9 +57,9 @@ final class CounterBoard
         $latest = Booking::where('club_id', $club->id)->where('source', Booking::ONLINE)->latest('id')->with('station', 'customer')->first();
 
         return [
-            'stations' => $stations->map(fn (Station $station) => self::station($station, $running->get($station->id), $next->get($station->id), $now))->all(),
+            'stations' => $stations->map(fn (Station $station) => self::station($station, $running->get($station->id), $next->get($station->id), $now, $bookings))->all(),
             'open_bills' => self::openBills($club, $now),
-            'bookings' => $bookings->map(fn (Booking $b) => self::bookingRow($b))->values()->all(),
+            'bookings' => $bookings->map(fn (Booking $b) => self::bookingRow($b, $bookings))->values()->all(),
             'latest_online_id' => $latest?->id,
             'latest_online_text' => $latest ? ($latest->customer?->name ?? 'Someone').' booked '.$latest->station->name.' for '.$latest->starts_at->format('D g:i A').'.' : null,
         ];
@@ -71,7 +71,7 @@ final class CounterBoard
      *
      * @return array<string, mixed>
      */
-    public static function bookingRow(Booking $booking): array
+    public static function bookingRow(Booking $booking, ?Collection $sameDay = null): array
     {
         $booking->loadMissing('station', 'customer');
         $phone = $booking->customer?->phone;
@@ -89,7 +89,36 @@ final class CounterBoard
             'source' => $booking->source,
             'status' => $booking->status,
             'no_shows' => self::noShows($booking->customer),
+            'clash' => self::clash($booking, $sameDay),
         ];
+    }
+
+    /**
+     * The code of another live booking on the same table at an overlapping
+     * time. Locks stop this on one database; it happens when the website takes
+     * a booking in the seconds before it hears about the club PC's own.
+     *
+     * @param  Collection<int, Booking>|null  $sameDay  the day's bookings, when already loaded
+     */
+    private static function clash(Booking $booking, ?Collection $sameDay): ?string
+    {
+        $live = [Booking::BOOKED, Booking::CHECKED_IN];
+        if (! in_array($booking->status, $live, true)) {
+            return null;
+        }
+
+        if ($sameDay !== null) {
+            return $sameDay->first(fn (Booking $other) => $other->id !== $booking->id
+                && $other->station_id === $booking->station_id
+                && in_array($other->status, $live, true)
+                && $other->starts_at->lessThan($booking->ends_at)
+                && $other->ends_at->greaterThan($booking->starts_at))?->code;
+        }
+
+        return Booking::where('station_id', $booking->station_id)->whereKeyNot($booking->id)
+            ->whereIn('status', $live)
+            ->where('starts_at', '<', $booking->ends_at)->where('ends_at', '>', $booking->starts_at)
+            ->orderBy('starts_at')->value('code');
     }
 
     /**
@@ -127,9 +156,9 @@ final class CounterBoard
             ->get();
     }
 
-    private static function station(Station $station, ?PlaySession $session, ?Booking $next, CarbonInterface $now): array
+    private static function station(Station $station, ?PlaySession $session, ?Booking $next, CarbonInterface $now, Collection $bookings): array
     {
-        $row = ['id' => $station->id, 'name' => $station->name, 'game' => $station->game->value, 'next' => $next ? self::bookingRow($next) : null];
+        $row = ['id' => $station->id, 'name' => $station->name, 'game' => $station->game->value, 'next' => $next ? self::bookingRow($next, $bookings) : null];
         $due = $next && $next->starts_at->subMinutes((int) config('sixpocket.booking.counter_due_minutes'))->lessThanOrEqualTo($now);
 
         if ($session) {

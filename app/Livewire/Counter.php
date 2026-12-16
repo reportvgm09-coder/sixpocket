@@ -31,7 +31,10 @@ use App\Counter\SwitchPlayers;
 use App\Counter\UnblockStation;
 use App\Enums\Game;
 use App\Enums\PlayerMode;
+use App\Hub\HubState;
 use App\Hub\HubStatus;
+use App\Hub\OfflineLimits;
+use App\Hub\PhoneBookings;
 use App\Models\Bill;
 use App\Models\BillLine;
 use App\Models\Booking;
@@ -41,6 +44,7 @@ use App\Models\MenuItem;
 use App\Models\PlaySession;
 use App\Models\Station;
 use App\Models\User;
+use App\Support\Mode;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -275,7 +279,7 @@ class Counter extends Component
             }
 
             try {
-                $booking = app(CreateBooking::class)->handle($this->club(), new BookingRequest(
+                $request = new BookingRequest(
                     game: $game,
                     stationId: ctype_digit($this->phoneStation) ? (int) $this->phoneStation : null,
                     mode: $game === Game::Ps5 ? PlayerMode::tryFrom($this->phoneMode) : null,
@@ -287,7 +291,11 @@ class Counter extends Component
                     source: Booking::PHONE,
                     by: $this->user(),
                     requestToken: $this->phoneToken,
-                ), now());
+                );
+                // On the club PC the website decides while it can be reached.
+                $booking = Mode::isHub()
+                    ? app(PhoneBookings::class)->create($this->club(), $request, now())
+                    : app(CreateBooking::class)->handle($this->club(), $request, now());
             } catch (BookingException $e) {
                 // The booking rules speak to customers; say it to staff.
                 throw new CounterException(match ($e->field) {
@@ -420,9 +428,17 @@ class Counter extends Component
         $station = $this->station($this->stationId);
 
         $this->attempt(function () use ($station) {
-            app(BlockStation::class)->handle($station, $this->user(), $this->blockReason, $this->minutesFromNow($this->blockMinutes));
+            $until = $this->minutesFromNow($this->blockMinutes);
+            $clamped = false;
+            if ($this->offline(now())) {
+                ['until' => $until, 'clamped' => $clamped] = OfflineLimits::blockUntil($this->club(), $until, now());
+            }
+
+            app(BlockStation::class)->handle($station, $this->user(), $this->blockReason, $until);
             $this->closeSheet();
-            $this->toast("{$station->name} blocked.");
+            $this->toast($clamped
+                ? 'Blocked until closing ('.$until->format('g:i A').'). Longer blocks need the internet.'
+                : "{$station->name} blocked.");
         });
     }
 
@@ -642,6 +658,7 @@ class Counter extends Component
             'chosen' => $chosen,
             'durations' => $chosen ? Availability::durationsFor($chosen['max_minutes']) : [],
             'rate' => $stations->first()?->rateFor($mode),
+            'offline' => $this->offline($now),
         ];
     }
 
@@ -714,6 +731,14 @@ class Counter extends Component
     private function session(string $id): PlaySession
     {
         return PlaySession::where('club_id', $this->club()->id)->with('station')->findOrFail($id);
+    }
+
+    /**
+     * Whether this counter is the club PC and can't reach the website now.
+     */
+    private function offline($now): bool
+    {
+        return Mode::isHub() && ! HubState::load()->isOnline($now);
     }
 
     private function minutesFromNow(int|string|null $minutes)

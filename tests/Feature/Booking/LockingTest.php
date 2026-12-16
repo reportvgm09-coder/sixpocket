@@ -53,6 +53,7 @@ it('makes a second booking wait for the first one to finish, then tells it the t
     $other->table('stations')->where('id', $snooker2->id)->lockForUpdate()->first();
     $customer = $other->table('customers')->insertGetId(['phone' => '+919800000009', 'name' => 'Rahul', 'created_at' => now(), 'updated_at' => now()]);
     $other->table('bookings')->insert([
+        'id' => strtolower((string) Str::ulid()),
         'club_id' => $this->club->id, 'station_id' => $snooker2->id, 'customer_id' => $customer,
         'code' => 'SP-LOCK', 'access_token' => Str::random(40), 'source' => 'online',
         'starts_at' => '2026-12-10 21:00:00', 'ends_at' => '2026-12-10 22:00:00',

@@ -5,6 +5,7 @@ namespace App\Booking;
 use App\Models\Activity;
 use App\Models\Booking;
 use App\Models\Club;
+use App\Sync\SyncRecorder;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -32,6 +33,8 @@ final class MarkNoShows
                 $changed = Booking::whereKey($booking->id)->where('status', Booking::BOOKED)->update(['status' => Booking::NO_SHOW]);
                 if ($changed) {
                     $marked++;
+                    // a query-builder update skips the model events, so record the change for the sync
+                    SyncRecorder::resend($booking->refresh());
                     Activity::record('booking.no_show', $booking, null, ['code' => $booking->code]);
                 }
             });

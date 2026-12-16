@@ -120,6 +120,7 @@ final class CreateBooking
                 'created_by' => $r->by?->id,
                 'created_ip' => $r->ip,
                 'request_token' => $r->requestToken,
+                'made_offline' => $r->madeOffline,
             ]);
             if ($r->id) {
                 $booking->id = $r->id;

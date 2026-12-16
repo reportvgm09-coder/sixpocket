@@ -23,6 +23,10 @@
         @endif
     </dl>
 
+    @if ($row['clash'])
+        <p class="flag flag-block"><svg aria-hidden="true"><use href="#i-alert"/></svg>Double-booked with {{ $row['clash'] }}</p>
+    @endif
+
     @if ($row['no_shows'] >= 2)
         <p class="flag flag-block"><svg aria-hidden="true"><use href="#i-alert"/></svg>This number has missed {{ $row['no_shows'] }} bookings.</p>
     @endif

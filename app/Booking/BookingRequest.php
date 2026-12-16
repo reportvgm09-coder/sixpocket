@@ -29,5 +29,6 @@ final readonly class BookingRequest
         public ?string $id = null,          // chosen by the club PC, so a resend is the same booking
         public ?string $code = null,        // chosen by the club PC; a taken code is replaced
         public ?string $accessToken = null, // chosen by the club PC, for the booking's link
+        public bool $madeOffline = false,   // saved on the club PC while the website couldn't be reached
     ) {}
 }
