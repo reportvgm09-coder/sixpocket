@@ -57,6 +57,18 @@ it('says so when the website cannot be reached', function () {
     });
 });
 
+it('only pairs over https, apart from a website on this machine', function () {
+    // the pairing code, the PC's token and the staff logins travel on this link
+    onHub(function () {
+        $this->post('/setup', ['website' => 'http://www.sixpocket.in', 'code' => 'WXYZ-2345'])->assertRedirect('/setup');
+        $this->get('/setup')->assertSee('Enter the website address, starting with https://');
+        expect(HubState::load()->isPaired())->toBeFalse();
+    });
+
+    $code = app(IssuePairingCode::class)->handle($this->club, now());
+    onHub(fn () => $this->post('/setup', ['website' => 'http://127.0.0.1:8000', 'code' => $code])->assertRedirect('/login'));
+});
+
 it('sends every page to setup until the PC is paired', function () {
     onHub(function () {
         $this->get('/counter')->assertRedirect('/setup');

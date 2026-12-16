@@ -7,6 +7,7 @@ use App\Hub\HubRefused;
 use App\Hub\HubState;
 use App\Hub\HubUnreachable;
 use App\Hub\PairWithWebsite;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -42,7 +43,14 @@ class SetupController extends Controller
     private function pair(Request $request, PairWithWebsite $pair): void
     {
         $data = $request->validate([
-            'website' => ['required', 'url:https,http', 'max:200'],
+            'website' => ['required', 'url:https,http', 'max:200', function (string $attribute, mixed $value, Closure $fail) {
+                // the pairing code, the PC's token and staff logins travel on this link:
+                // plain http only for a website on this machine, when testing
+                $local = in_array(parse_url((string) $value, PHP_URL_HOST), ['127.0.0.1', 'localhost', '[::1]'], true);
+                if (parse_url((string) $value, PHP_URL_SCHEME) !== 'https' && ! $local) {
+                    $fail('Enter the website address, starting with https://');
+                }
+            }],
             'code' => ['required', 'string', 'max:20'],
         ], [
             'website.required' => 'Enter the website address.',
