@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Game;
 use App\Enums\PlayerMode;
+use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['club_id', 'game', 'number', 'name', 'active', 'map_x', 'map_y', 'map_w', 'map_h', 'rotation', 'label_side', 'sort'])]
 class Station extends Model
 {
+    use RecordsSync;
+
     protected function casts(): array
     {
         return [

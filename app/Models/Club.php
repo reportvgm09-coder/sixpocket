@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Sync\RecordsSync;
 use Database\Factories\ClubFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Club extends Model
 {
     /** @use HasFactory<ClubFactory> */
-    use HasFactory;
+    use HasFactory, RecordsSync;
 
     /**
      * The club this site serves (config: sixpocket.club).

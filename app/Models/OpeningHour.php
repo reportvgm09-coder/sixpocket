@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['club_id', 'weekday', 'opens_at', 'closes_at', 'closed'])]
 class OpeningHour extends Model
 {
+    use RecordsSync;
+
     protected function casts(): array
     {
         return ['weekday' => 'integer', 'closed' => 'boolean'];

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class BillLine extends Model
 {
-    use HasUlids;
+    use HasUlids, RecordsSync;
 
     public const TIME = 'time';
 

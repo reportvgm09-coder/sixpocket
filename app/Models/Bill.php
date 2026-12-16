@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Billing\Discount;
 use App\Support\Money;
+use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -19,7 +20,7 @@ use Illuminate\Support\Str;
 ])]
 class Bill extends Model
 {
-    use HasUlids;
+    use HasUlids, RecordsSync;
 
     public const OPEN = 'open';
 

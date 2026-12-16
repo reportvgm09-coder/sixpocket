@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PlayerMode;
+use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['play_session_id', 'station_id', 'mode', 'rate_paise_per_hour', 'tax_category_id', 'started_at', 'ended_at'])]
 class SessionSegment extends Model
 {
-    use HasUlids;
+    use HasUlids, RecordsSync;
 
     protected function casts(): array
     {

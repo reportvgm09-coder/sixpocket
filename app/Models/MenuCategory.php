@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['club_id', 'name', 'sort', 'tax_category_id'])]
 class MenuCategory extends Model
 {
+    use RecordsSync;
+
     /** @return BelongsTo<TaxCategory, $this> */
     public function taxCategory(): BelongsTo
     {

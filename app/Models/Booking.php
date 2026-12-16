@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PlayerMode;
+use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +22,7 @@ use Illuminate\Support\Str;
 ])]
 class Booking extends Model
 {
-    use HasUlids;
+    use HasUlids, RecordsSync;
 
     public const BOOKED = 'booked';
 

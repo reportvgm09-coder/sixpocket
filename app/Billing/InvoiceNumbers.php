@@ -3,6 +3,7 @@
 namespace App\Billing;
 
 use App\Models\Club;
+use App\Sync\SyncRecorder;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -42,6 +43,7 @@ class InvoiceNumbers
 
         $number = $counter->last_number + 1;
         DB::table('invoice_counters')->where('id', $counter->id)->update(['last_number' => $number, 'updated_at' => $now]);
+        SyncRecorder::invoiceCounter($club->id, $year);
 
         return [
             'number' => sprintf('%s/%s/%06d', $club->invoice_prefix, $year, $number),
