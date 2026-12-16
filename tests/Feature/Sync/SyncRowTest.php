@@ -172,3 +172,20 @@ it('never overwrites a different booking that shares a code', function () {
             ->and(Booking::count())->toBe(1);
     });
 });
+
+it('takes a booking whose play session and staff login the PC never had', function () {
+    $booking = onCloud(function () {
+        $session = walkInAt(station('Pool 1'), '2026-12-10 13:00');
+        $gone = User::factory()->create(); // not a member of the club, so never copied down
+        $booking = bookingAt(station('Pool 1'), '2026-12-10 13:00', status: 'completed');
+        $booking->update(['play_session_id' => $session->id, 'created_by' => $gone->id, 'checked_in_at' => now()]);
+
+        return $booking;
+    });
+    $snap = onCloud(fn () => SyncRow::snapshot('bookings', $booking->fresh()));
+
+    $stored = onHub(fn () => SyncRow::apply('bookings', $snap, false));
+
+    expect($stored)->toMatchArray(['status' => 'completed', 'play_session_id' => null, 'created_by' => null])
+        ->and($stored['checked_in_at'])->not->toBeNull();
+});

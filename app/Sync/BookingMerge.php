@@ -49,6 +49,24 @@ final class BookingMerge
         return $merged;
     }
 
+    /**
+     * Whether the booking as stored came out different from what arrived,
+     * so the side that sent it needs to hear the result.
+     *
+     * @param  array<string, mixed>  $stored
+     * @param  array<string, mixed>  $incoming
+     */
+    public static function differs(array $stored, array $incoming): bool
+    {
+        foreach (['status', 'station_id', 'starts_at', 'ends_at'] as $column) {
+            if ((string) ($stored[$column] ?? '') !== (string) ($incoming[$column] ?? '')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static function rank(?string $status): int
     {
         return self::RANK[$status] ?? -1;

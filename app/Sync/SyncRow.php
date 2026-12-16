@@ -80,8 +80,33 @@ final class SyncRow
         $local = $local ? (array) $local : null;
 
         $row['customer_id'] = self::findOrCreateCustomer($customer, $local['customer_id'] ?? null, $fromHub);
+        $merged = BookingMerge::merge($local, $row, $fromHub);
 
-        return self::upsert('bookings', BookingMerge::merge($local, $row, $fromHub));
+        if (! $fromHub) {
+            $merged = self::withoutMissingLinks($merged);
+        }
+
+        return self::upsert('bookings', $merged);
+    }
+
+    /**
+     * The PC holds only its own play sessions and the club's current staff.
+     * A booking from the website may point at a session played before the PC
+     * was paired, or at someone who has left: the PC keeps the booking and
+     * drops the link it can't hold.
+     *
+     * @param  array<string, mixed>  $booking
+     * @return array<string, mixed>
+     */
+    private static function withoutMissingLinks(array $booking): array
+    {
+        foreach (['play_session_id' => 'play_sessions', 'cancelled_by' => 'users', 'created_by' => 'users'] as $column => $table) {
+            if (($booking[$column] ?? null) !== null && ! DB::table($table)->where('id', $booking[$column])->exists()) {
+                $booking[$column] = null;
+            }
+        }
+
+        return $booking;
     }
 
     /**

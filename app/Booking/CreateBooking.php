@@ -29,7 +29,7 @@ final class CreateBooking
         $now = CarbonImmutable::instance($now);
         $rules = BookingRules::current();
 
-        if ($r->requestToken && ($repeat = Booking::where('request_token', $r->requestToken)->first())) {
+        if ($repeat = $this->repeat($club, $r)) {
             return $repeat;
         }
 
@@ -78,7 +78,7 @@ final class CreateBooking
 
             // Read again under the lock: a double submit that waited on the
             // first one gets the first one's booking back.
-            if ($r->requestToken && ($repeat = Booking::where('request_token', $r->requestToken)->first())) {
+            if ($repeat = $this->repeat($club, $r)) {
                 return $repeat;
             }
 
@@ -105,11 +105,12 @@ final class CreateBooking
             $customer->update(['name' => $name]);
             $rate = $station->rateFor($mode);
 
-            $booking = Booking::create([
+            $booking = new Booking([
                 'club_id' => $club->id,
                 'station_id' => $station->id,
                 'customer_id' => $customer->id,
-                'code' => $this->freshCode(),
+                'code' => $r->code && ! Booking::where('code', $r->code)->exists() ? $r->code : $this->freshCode(),
+                'access_token' => $r->accessToken,
                 'source' => $online ? Booking::ONLINE : Booking::PHONE,
                 'mode' => $mode,
                 'starts_at' => $start,
@@ -120,6 +121,10 @@ final class CreateBooking
                 'created_ip' => $r->ip,
                 'request_token' => $r->requestToken,
             ]);
+            if ($r->id) {
+                $booking->id = $r->id;
+            }
+            $booking->save();
 
             Activity::record('booking.created', $booking, $r->by, [
                 'code' => $booking->code, 'station' => $station->name, 'source' => $booking->source,
@@ -128,6 +133,22 @@ final class CreateBooking
 
             return $booking;
         });
+    }
+
+    /**
+     * The booking this request already made: a double submit, or the club PC
+     * asking again after its answer was lost.
+     */
+    private function repeat(Club $club, BookingRequest $r): ?Booking
+    {
+        $repeat = ($r->id ? Booking::find($r->id) : null)
+            ?? ($r->requestToken ? Booking::where('request_token', $r->requestToken)->first() : null);
+
+        if ($repeat && $repeat->club_id !== $club->id) {
+            throw new BookingException('invalid', 'Please try again.');
+        }
+
+        return $repeat;
     }
 
     private function freshCode(): string

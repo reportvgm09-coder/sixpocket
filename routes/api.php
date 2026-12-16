@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Hub\PairController;
+use App\Http\Controllers\Hub\PhoneBookingController;
+use App\Http\Controllers\Hub\SnapshotController;
+use App\Http\Controllers\Hub\SyncController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -13,5 +16,8 @@ Route::middleware('mode:cloud')->prefix('hub')->group(function () {
 
     Route::middleware(['hub.auth', 'throttle:hub'])->group(function () {
         Route::get('ping', [PairController::class, 'ping']);
+        Route::get('snapshot', SnapshotController::class);
+        Route::post('sync', SyncController::class);
+        Route::post('bookings', PhoneBookingController::class);
     });
 });
