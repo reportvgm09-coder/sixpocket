@@ -1257,3 +1257,25 @@ a.btn {
     min-width: 150px;
     color-scheme: dark;
 }
+
+/* The website's counter for a club whose counter is the club PC. */
+.elsewhere {
+    max-width: 460px;
+    margin: 12vh auto 0;
+    text-align: center;
+    color: var(--muted);
+}
+
+.elsewhere svg {
+    width: 34px;
+    height: 34px;
+    color: var(--soon);
+}
+
+.elsewhere h1 {
+    margin: 14px 0 8px;
+    font-family: var(--display);
+    font-size: 26px;
+    line-height: 1.2;
+    color: #fff;
+}

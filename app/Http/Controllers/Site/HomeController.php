@@ -7,6 +7,7 @@ use App\Booking\LiveFloor;
 use App\Booking\OpeningHours;
 use App\Enums\Game;
 use App\Http\Controllers\Controller;
+use App\Hub\TodayPause;
 use App\Models\Club;
 use App\Models\MenuItem;
 use App\Models\Rate;
@@ -26,7 +27,7 @@ use Illuminate\View\View;
  */
 final class HomeController extends Controller
 {
-    private const DOTS = ['in_use' => 'busy', 'soon' => 'soon', 'free' => 'free', 'off' => 'off'];
+    private const DOTS = ['in_use' => 'busy', 'soon' => 'soon', 'free' => 'free', 'off' => 'off', 'unknown' => 'off'];
 
     public function __invoke(): View|RedirectResponse
     {
@@ -56,8 +57,9 @@ final class HomeController extends Controller
 
         return view('site.home', [
             'club' => $club,
-            'status' => $live['open']['label'],
+            'status' => $live['paused'] ? 'Live view paused' : $live['open']['label'],
             'open' => $live['open']['open'],
+            'paused' => $live['paused'],
             'cards' => $cards,
             'free' => $cards->where('state', 'free')->count(),
             'games' => $this->games($cards),
@@ -207,6 +209,8 @@ final class HomeController extends Controller
      */
     private function dates(Club $club, CarbonImmutable $now, int $days): array
     {
+        $paused = TodayPause::active($club, $now);
+
         return collect(OpeningHours::bookableDates($club, $now, $days))->map(fn (CarbonImmutable $date, int $i) => [
             'date' => $date->toDateString(),
             'top' => match ($i) {
@@ -217,6 +221,7 @@ final class HomeController extends Controller
             'day' => $date->format('j'),
             'month' => $date->format('M'),
             'label' => $date->format('D j M'),
+            'paused' => $paused && $i === 0, // the first bookable date is the business date
         ])->all();
     }
 

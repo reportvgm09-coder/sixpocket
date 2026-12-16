@@ -87,7 +87,7 @@ function start(data) {
         const free = (game) => active.filter((s) => (!game || s.game === game) && stateOf(s.id).state === 'free').length;
         $$('#filters button').forEach((b) => {
             let count = b.querySelector('span');
-            if (!live.open.open) {
+            if (!live.open.open || live.paused) {
                 count?.remove();
                 return;
             }
@@ -98,12 +98,14 @@ function start(data) {
             count.textContent = `${free(b.dataset.f === 'all' ? null : b.dataset.f)} free`;
         });
         const pill = $('.hero .live');
-        pill.classList.toggle('shut', !live.open.open);
-        pill.innerHTML = live.open.open ? `<i></i>Live · <b>${free(null)} of ${active.length}</b> free` : '<i></i>Closed now · book ahead';
+        pill.classList.toggle('shut', !live.open.open || live.paused);
+        pill.innerHTML = live.paused
+            ? '<i></i>Live view paused · call to check'
+            : live.open.open ? `<i></i>Live · <b>${free(null)} of ${active.length}</b> free` : '<i></i>Closed now · book ahead';
         const status = $('.topbar .open');
         if (status) {
-            status.classList.toggle('shut', !live.open.open);
-            status.innerHTML = `<i></i>${escape(live.open.label)}`;
+            status.classList.toggle('shut', !live.open.open || live.paused);
+            status.innerHTML = `<i></i>${escape(live.paused ? 'Live view paused' : live.open.label)}`;
         }
         sheet.refresh();
     }

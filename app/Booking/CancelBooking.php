@@ -2,6 +2,7 @@
 
 namespace App\Booking;
 
+use App\Hub\TodayPause;
 use App\Models\Activity;
 use App\Models\Booking;
 use App\Models\User;
@@ -29,6 +30,10 @@ final class CancelBooking
             if (! $by && ($booking->status !== Booking::BOOKED || $now->greaterThanOrEqualTo($booking->starts_at))) {
                 throw BookingException::invalid(null, "This booking has started, so it can't be cancelled here. Please call us.");
             }
+            // The club PC may already be holding the table for it: staff decide.
+            if (! $by && self::pausedFor($booking, $now)) {
+                throw BookingException::invalid(null, TodayPause::CANCEL);
+            }
 
             $reason = filled($reason) ? trim($reason) : null;
             $booking->update([
@@ -44,5 +49,15 @@ final class CancelBooking
 
             return $booking;
         });
+    }
+
+    /**
+     * Whether a customer's cancel of this booking waits for the club PC.
+     */
+    public static function pausedFor(Booking $booking, CarbonInterface $now): bool
+    {
+        $club = $booking->club;
+
+        return TodayPause::covers($club, OpeningHours::businessDate($club, $booking->starts_at), $now);
     }
 }

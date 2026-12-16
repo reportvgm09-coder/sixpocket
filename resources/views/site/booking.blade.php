@@ -47,6 +47,8 @@
                     <input type="hidden" name="k" value="{{ $booking->access_token }}">
                     <button class="btn btn-quiet" type="submit">Cancel booking</button>
                 </form>
+            @elseif ($cancelNote)
+                <p class="cancel-note">{{ $cancelNote }}</p>
             @endif
 
             <a class="again" href="{{ url('/') }}">Book another table <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>

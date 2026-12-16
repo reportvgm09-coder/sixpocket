@@ -11,6 +11,7 @@ use App\Booking\CreateBooking;
 use App\Enums\Game;
 use App\Enums\PlayerMode;
 use App\Http\Controllers\Controller;
+use App\Hub\TodayPause;
 use App\Models\Booking;
 use App\Models\Club;
 use Carbon\CarbonImmutable;
@@ -74,7 +75,10 @@ class BookingController extends Controller
                 'booking' => $booking,
                 'details' => BookingDetails::for($booking),
                 'heldMinutes' => BookingRules::current()->graceMinutes,
-                'canCancel' => $booking->status === Booking::BOOKED && now()->lessThan($booking->starts_at),
+                'canCancel' => $canCancel = $booking->status === Booking::BOOKED && now()->lessThan($booking->starts_at)
+                    && ! CancelBooking::pausedFor($booking, now()),
+                'cancelNote' => ! $canCancel && $booking->status === Booking::BOOKED && now()->lessThan($booking->starts_at)
+                    ? TodayPause::CANCEL : null,
             ])
             ->header('X-Robots-Tag', 'noindex, nofollow')
             ->header('Referrer-Policy', 'no-referrer');

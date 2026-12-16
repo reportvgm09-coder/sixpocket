@@ -13,7 +13,9 @@
 
         <main>
             <section class="hero">
-                @if ($open)
+                @if ($paused)
+                    <p class="live shut"><i></i>Live view paused · call to check</p>
+                @elseif ($open)
                     <p class="live"><i></i>Live · <b>{{ $free }} of {{ $cards->count() }}</b> free</p>
                 @else
                     <p class="live shut"><i></i>Closed now · book ahead</p>
@@ -22,9 +24,9 @@
             </section>
 
             <div class="filters" id="filters" role="group" aria-label="Show on the map">
-                <button type="button" class="on" data-f="all" aria-pressed="true">All @if ($open)<span>{{ $free }} free</span>@endif</button>
+                <button type="button" class="on" data-f="all" aria-pressed="true">All @if ($open && ! $paused)<span>{{ $free }} free</span>@endif</button>
                 @foreach ($games as $game)
-                    <button type="button" data-f="{{ $game['game'] }}" aria-pressed="false">{{ $game['label'] }} @if ($open)<span>{{ $game['free'] }} free</span>@endif</button>
+                    <button type="button" data-f="{{ $game['game'] }}" aria-pressed="false">{{ $game['label'] }} @if ($open && ! $paused)<span>{{ $game['free'] }} free</span>@endif</button>
                 @endforeach
             </div>
 

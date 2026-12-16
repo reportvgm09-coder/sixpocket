@@ -343,6 +343,8 @@ body.sheet-open .sheet { transform: none; }
 .dates button { height: 64px; border-radius: 14px; border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .dates button b { font-family: var(--display); font-size: 24px; color: #fff; line-height: 1; margin-top: 3px; letter-spacing: 0; }
 .dates button.on { background: var(--pink); border-color: var(--pink); color: #ffd3e5; }
+.dates button.paused b { font-family: inherit; font-size: 12px; font-weight: 700; color: var(--soon); text-transform: none; letter-spacing: 0; margin-top: 6px; }
+.dates button.paused.on b { color: #fff; }
 .times { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
 .times button { height: 46px; border-radius: 12px; border: 1px solid var(--line); font-size: 14px; font-weight: 600; }
 .times button small { font-size: 10px; color: var(--muted); margin-left: 1px; }
@@ -418,6 +420,11 @@ body.sheet-open .sheet { transform: none; }
 .actions { display: grid; gap: 10px; margin-top: 22px; }
 .cancel { margin-top: 18px; text-align: center; }
 .cancel .btn-quiet { min-height: 44px; }
+.cancel-note { margin-top: 18px; text-align: center; color: var(--muted); font-size: 14px; }
+.times .none.paused { color: var(--text, #fff); }
+.times .none.paused p { margin: 0 0 12px; }
+.times .none.paused .calls { display: flex; gap: 10px; justify-content: center; }
+.times .none.paused .btn { min-height: 44px; padding: 0 18px; }
 .again { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 26px; color: var(--pink-2); font-weight: 600; }
 .again svg { width: 18px; height: 18px; }
 .flash { margin-bottom: 16px; padding: 12px 14px; border-radius: 12px; font-weight: 600; }

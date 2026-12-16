@@ -5,7 +5,8 @@
 import { MAN, PPC, TIP, mount, place, unmount } from './actors.js';
 
 export const KIND = { snooker: 'snk', pool: 'pool', ps5: 'ps' };
-export const DOT = { in_use: 'busy', soon: 'soon', free: 'free', off: 'off' };
+// 'unknown': the website can't see the floor right now; unlit but still tappable
+export const DOT = { in_use: 'busy', soon: 'soon', free: 'free', off: 'off', unknown: 'off' };
 const HEIGHT = { snk: 49, pool: 43, ps: 4 }; // table height on the map, in px
 
 /* ---- balls: a sprite sheet baked from the models' ball textures ---- */

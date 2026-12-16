@@ -4,6 +4,7 @@ namespace App\Booking;
 
 use App\Enums\Game;
 use App\Enums\PlayerMode;
+use App\Hub\TodayPause;
 use App\Models\Activity;
 use App\Models\Booking;
 use App\Models\Club;
@@ -57,6 +58,10 @@ final class CreateBooking
         $date = $r->date->startOfDay();
         if ($date->lessThan($dates[0]) || $date->greaterThan(end($dates))) {
             throw BookingException::invalid('date', "Bookings open {$window} days ahead.");
+        }
+
+        if ($online && TodayPause::covers($club, $date, $now)) {
+            throw new BookingException('paused', TodayPause::MESSAGE, 'date');
         }
 
         $hours = OpeningHours::forDate($club, $date)

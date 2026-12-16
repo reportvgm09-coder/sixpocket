@@ -549,6 +549,10 @@ class Counter extends Component
 
     public function render(): View
     {
+        if ($this->runsOnPc()) {
+            return view('livewire.counter-on-pc', ['club' => $this->club()]);
+        }
+
         $now = now();
         $board = CounterBoard::for($this->club(), $now);
         $hub = HubStatus::forCounter($now);
@@ -692,6 +696,15 @@ class Counter extends Component
         return Club::current();
     }
 
+    /**
+     * Whether this is the website's counter for a club whose counter is the
+     * club PC: floor changes made here would never reach the PC.
+     */
+    private function runsOnPc(): bool
+    {
+        return Mode::isCloud() && $this->club()->hasHub();
+    }
+
     private function user(): User
     {
         return auth()->user();
@@ -760,6 +773,14 @@ class Counter extends Component
 
     private function attempt(Closure $action): void
     {
+        // A counter left open from before the pairing changes nothing.
+        if ($this->runsOnPc()) {
+            $this->sheet = null;
+            $this->toast("The counter for {$this->club()->name} runs on the club PC.", 'error');
+
+            return;
+        }
+
         try {
             $action();
         } catch (CounterException|BookingException $e) {

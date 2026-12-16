@@ -2,6 +2,7 @@
 
 namespace App\Booking;
 
+use App\Hub\TodayPause;
 use App\Models\Booking;
 use App\Models\Club;
 use App\Models\PlaySession;
@@ -18,7 +19,8 @@ final class LiveFloor
     /**
      * @return array{
      *     open: array{open: bool, label: string},
-     *     stations: list<array{id: int, state: 'in_use'|'soon'|'free'|'off', note: string, mode: ?string}>
+     *     paused: bool,
+     *     stations: list<array{id: int, state: 'in_use'|'soon'|'free'|'off'|'unknown', note: string, mode: ?string}>
      * }
      */
     public static function for(Club $club, CarbonInterface $now): array
@@ -26,6 +28,8 @@ final class LiveFloor
         $now = CarbonImmutable::instance($now);
         $rules = BookingRules::current();
         $open = OpeningHours::isOpen($club, $now);
+        // The website can't see the floor while the club PC is out of touch.
+        $paused = TodayPause::active($club, $now);
 
         $stations = $club->stations()->orderBy('sort')->orderBy('id')->get();
         $sessions = PlaySession::where('club_id', $club->id)->whereNull('ended_at')->with('segments')->get()->keyBy('station_id');
@@ -40,9 +44,11 @@ final class LiveFloor
 
         return [
             'open' => ['open' => $open, 'label' => OpeningHours::statusLabel($club, $now)],
-            'stations' => $stations->map(fn (Station $station) => self::station(
-                $station, $sessions->get($station->id), $soon->get($station->id), $open, $now,
-            ))->values()->all(),
+            'paused' => $paused,
+            'stations' => $stations->map(fn (Station $station) => $paused && $station->active
+                ? ['id' => $station->id, 'state' => 'unknown', 'note' => 'Call to check', 'mode' => null]
+                : self::station($station, $sessions->get($station->id), $soon->get($station->id), $open, $now),
+            )->values()->all(),
         ];
     }
 

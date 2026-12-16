@@ -7,6 +7,7 @@ use App\Booking\BookingRules;
 use App\Booking\OpeningHours;
 use App\Enums\Game;
 use App\Http\Controllers\Controller;
+use App\Hub\TodayPause;
 use App\Models\Club;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -47,6 +48,16 @@ class AvailabilityController extends Controller
             return self::invalid("Bookings open {$rules->windowDays} days ahead.");
         }
 
+        if (TodayPause::covers($club, $date, $now)) {
+            return response()->json([
+                'date' => $date->toDateString(),
+                'times' => [],
+                'durations' => Availability::durationsFor(PHP_INT_MAX),
+                'paused' => true,
+                'message' => TodayPause::MESSAGE,
+            ])->header('Cache-Control', 'no-store, private');
+        }
+
         $closed = OpeningHours::forDate($club, $date) === null;
         $times = array_map(fn (array $slot) => [
             'at' => $slot['at']->format('Y-m-d H:i'),
@@ -59,6 +70,7 @@ class AvailabilityController extends Controller
             'date' => $date->toDateString(),
             'times' => $times,
             'durations' => Availability::durationsFor(PHP_INT_MAX),
+            'paused' => false,
             'message' => $closed ? "We're closed that day." : null,
         ])->header('Cache-Control', 'no-store, private');
     }

@@ -131,12 +131,14 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
             }
             st.times = res.times;
             st.message = res.message;
+            st.paused = !!res.paused;
         } catch (e) {
             if (mine !== seq) {
                 return;
             }
             st.times = [];
             st.message = e.message;
+            st.paused = false;
         }
         st.loaded = true;
         if (!slot()) {
@@ -180,7 +182,7 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
             })
             .join('') + `<button type="button" data-t="any" class="${st.station === 'any' ? 'on' : ''}" aria-pressed="${st.station === 'any'}">Any</button>`;
         $('#dates').innerHTML = data.dates
-            .map((d) => `<button type="button" data-d="${d.date}" class="${d.date === st.date ? 'on' : ''}" aria-pressed="${d.date === st.date}">${escape(d.top)}<b>${escape(d.day)} ${escape(d.month)}</b></button>`)
+            .map((d) => `<button type="button" data-d="${d.date}" class="${[d.date === st.date && 'on', d.paused && 'paused'].filter(Boolean).join(' ')}" aria-pressed="${d.date === st.date}">${escape(d.top)}<b>${d.paused ? 'Call to book' : `${escape(d.day)} ${escape(d.month)}`}</b></button>`)
             .join('');
 
         const notice = $('#notice');
@@ -190,6 +192,10 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
         let html;
         if (!st.loaded) {
             html = '<p class="wait">Finding free times…</p>';
+        } else if (st.paused) {
+            // the website can't see the floor today: send them to the club
+            const links = [contact.phone && `<a class="btn btn-ghost" href="tel:${escape(contact.phone)}">Call</a>`, contact.whatsapp && `<a class="btn btn-wa" href="https://wa.me/${escape(contact.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>`].filter(Boolean).join('');
+            html = `<div class="none paused"><p>${escape(st.message)}</p>${links ? `<div class="calls">${links}</div>` : ''}</div>`;
         } else if (!st.times.length) {
             html = `<p class="none">${escape(st.message || NOTHING_FREE)}</p>`;
         } else {
@@ -320,6 +326,9 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
             cap = `<i class="dot free"></i>${on} for you · ${escape(st.booking?.date ?? '')} ${escape(st.booking?.time ?? '')}`;
         } else if (live) {
             cap = `<i class="dot busy"></i>${on} · ${state.note.startsWith('Free at ') ? 'in use till ' + escape(state.note.slice(8)) : 'in use'}`;
+        } else if (st.station === 'any' ? forGame(st.game).some((x) => stateOf(x.id).state === 'unknown') : state.state === 'unknown') {
+            // the website can't see the floor: don't guess whether it's lit
+            cap = '<i class="dot off"></i>Live view paused · call to check';
         } else if (st.station === 'any') {
             cap = `<i class="dot free"></i>${off} · we'll give you a free one`;
         } else if (state.state === 'off') {
