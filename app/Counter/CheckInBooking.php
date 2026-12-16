@@ -2,6 +2,7 @@
 
 namespace App\Counter;
 
+use App\Booking\OpeningHours;
 use App\Models\Activity;
 use App\Models\Booking;
 use App\Models\PlaySession;
@@ -12,7 +13,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * The customer has arrived: starts the timer on the booked station, named
  * after them and at the booked rate. The expected end is the booked length
- * from now, so a late arrival still gets their full time.
+ * from now, so a late arrival still gets their full time. Only a booking
+ * for today's business day can be checked in.
  */
 final class CheckInBooking
 {
@@ -20,7 +22,7 @@ final class CheckInBooking
     {
         return DB::transaction(function () use ($booking, $by, $now, $confirmNoShow) {
             $station = Locks::freeStation($booking->station);
-            $booking = Booking::whereKey($booking->id)->lockForUpdate()->with('customer')->firstOrFail();
+            $booking = Booking::whereKey($booking->id)->lockForUpdate()->with('customer', 'club')->firstOrFail();
 
             match ($booking->status) {
                 Booking::BOOKED => null,
@@ -28,6 +30,9 @@ final class CheckInBooking
                 Booking::CANCELLED => throw new CounterException('This booking was cancelled.'),
                 default => throw new CounterException('This booking is already checked in.'),
             };
+            if (! self::isToday($booking, $now)) {
+                throw new CounterException("This booking is for {$booking->starts_at->format('D j M \a\t g:i A')}. Check it in on the day.");
+            }
 
             $session = StartSession::begin(
                 $station, $by, $booking->customer?->name, $now->copy()->addMinutes($booking->minutes()), $booking->mode, $now, $booking->id,
@@ -41,5 +46,16 @@ final class CheckInBooking
 
             return $session;
         });
+    }
+
+    /**
+     * Whether the booking falls in the business day in progress (a 12:30 AM
+     * booking belongs to the night before).
+     */
+    public static function isToday(Booking $booking, CarbonInterface $now): bool
+    {
+        $club = $booking->club;
+
+        return OpeningHours::businessDate($club, $booking->starts_at)->equalTo(OpeningHours::businessDate($club, $now));
     }
 }

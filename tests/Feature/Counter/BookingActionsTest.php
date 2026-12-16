@@ -121,3 +121,23 @@ it('frees the slot for online booking once staff cancel with a reason', function
 
     expect($times())->toContain('20:00');
 });
+
+it('refuses to check in a booking for another day', function () {
+    $tomorrow = bookingAt(station('Pool 1'), '2026-12-11 19:00');
+    $lastNight = bookingAt(station('Pool 2'), '2026-12-10 00:30', 60, 'no_show');
+
+    expect(fn () => app(CheckInBooking::class)->handle($tomorrow, $this->staff, now()))
+        ->toThrow(CounterException::class, 'This booking is for Fri 11 Dec at 7:00 PM. Check it in on the day.');
+    expect(fn () => app(CheckInBooking::class)->handle($lastNight, $this->staff, now(), confirmNoShow: true))
+        ->toThrow(CounterException::class, 'This booking is for Thu 10 Dec at 12:30 AM. Check it in on the day.');
+    expect(PlaySession::count())->toBe(0);
+});
+
+it('checks in after midnight a booking that belongs to the night in progress', function () {
+    $this->travelTo(ist('2026-12-11 00:20'));
+    $booking = bookingAt(station('Pool 1'), '2026-12-11 00:30');
+
+    app(CheckInBooking::class)->handle($booking, $this->staff, now());
+
+    expect($booking->fresh()->status)->toBe(Booking::CHECKED_IN);
+});

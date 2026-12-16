@@ -249,3 +249,11 @@ it('takes a phone booking past the 2-per-number limit and lists it today', funct
         ->and($booking->ends_at->format('H:i'))->toBe('22:30')
         ->and(collect(CounterBoard::for($this->club, now())['bookings'])->pluck('id'))->toContain($booking->id);
 });
+
+it('offers no Check in on the sheet of a booking for a later day', function () {
+    $booking = bookingAt(station('Pool 1'), '2026-12-12 19:00');
+
+    counter()->call('openBooking', $booking->id)
+        ->assertSee('Cancel booking')
+        ->assertDontSee('Check in');
+});

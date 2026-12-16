@@ -2,6 +2,7 @@
 @use('App\Counter\CounterBoard')
 @php
     $waiting = in_array($booking->status, ['booked', 'no_show'], true);
+    $today = $waiting && App\Counter\CheckInBooking::isToday($booking, now());
 @endphp
 @include('livewire.counter.sheet-head', ['eyebrow' => 'Booking '.$booking->code, 'heading' => $row['customer'] ?? $booking->code])
 
@@ -55,7 +56,7 @@
     @endif
 </div>
 
-@if ($waiting)
+@if ($today)
     <footer class="sheet-foot {{ $booking->status === 'booked' && $booking->starts_at->isPast() ? 'sheet-foot-2' : '' }}">
         @if ($booking->status === 'booked')
             @if ($booking->starts_at->isPast())
