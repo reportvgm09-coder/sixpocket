@@ -33,7 +33,7 @@ final class HubStatus
             'stopped' => $state->stopped === null ? null
                 : 'Sync stopped: '.rtrim($state->stopped, '. ').'. The counter still works. Call the developer.',
             'update_needed' => $state->updateNeeded,
-            'back_online' => self::backOnline($state, $now),
+            'back_online' => $online ? self::backOnline($state, $now) : null,
             'back_online_at' => $state->backOnlineAt?->format('Y-m-d H:i:s'),
         ];
     }

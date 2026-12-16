@@ -46,6 +46,13 @@ This is the booking website, counter screen and owner pages for The Six Pocket s
 
 **The customer's invoice** at `/i/{link}`: a receipt page that prints on an 80 mm roll and can be shared on WhatsApp. It is only shown for paid bills and is kept out of search engines.
 
+**The club PC**: the counter as a Windows desktop app that keeps working without internet. See [Club PC](#club-pc) below.
+
+- The PC keeps its own copy of the tables, prices, staff logins and bookings, and syncs with the website every 5 seconds.
+- **Offline**, the counter carries on: walk-ins, café, bills and payment, and phone bookings for today. A banner says since when there's been no internet. When it's back, everything is sent and "Back online." shows.
+- **The website pauses today's online bookings** when it hasn't heard from the PC for a minute while the club is open: Today shows "Call to book", and the map says "Live view paused". Later days stay bookable.
+- Once a club has a PC, its counter only runs there; the website's `/counter` says so.
+
 `/admin` is still a placeholder.
 
 ### Where the hours and booking rules live
@@ -158,6 +165,101 @@ node tests/Browser/booking-flow.mjs http://127.0.0.1:8000
 ```
 
 It uses Playwright with Chromium. Add a folder name at the end to save screenshots of each step.
+
+## Club PC
+
+The same code runs in two modes, set by `SIXPOCKET_MODE`:
+
+- **`cloud`** (the default): the website on Hostinger, with MySQL.
+- **`hub`**: the counter app on the club's Windows PC, with its own SQLite database. It has no public pages: `/` goes to the counter.
+
+Setting up the PC at the club, step by step, is in [docs/club-pc-setup.md](docs/club-pc-setup.md). The design is `docs/superpowers/specs/2026-12-16-local-hub-design.md`.
+
+### Pairing
+
+A PC is paired with the website once, with a one-time code from the website's server:
+
+```bash
+php artisan sixpocket:hub-pair six-pocket
+```
+
+Type the code into the PC's **Connect this PC** page within 15 minutes. Pairing a new PC cuts the old one off; if the old one may still have changes to send, the command refuses unless you add `--force`. The website's own counter must have no table running and no bill open.
+
+To check on the PC, or to cut it off so the website's counter takes over again:
+
+```bash
+php artisan sixpocket:hub-status six-pocket
+```
+
+```bash
+php artisan sixpocket:hub-unpair six-pocket
+```
+
+### Running a PC next to the website on your machine
+
+Use two SQLite files, one for each side. `--no-reload` matters: without it, `artisan serve` re-reads `.env` and drops the variables set on the command line.
+
+1. The website, seeded with the demo data:
+
+   ```bash
+   touch /tmp/site.sqlite && SIXPOCKET_MODE=cloud DB_DATABASE=/tmp/site.sqlite php artisan migrate:fresh --seed && SIXPOCKET_MODE=cloud DB_DATABASE=/tmp/site.sqlite php artisan db:seed --class=DemoSeeder
+   ```
+
+   ```bash
+   SIXPOCKET_MODE=cloud DB_DATABASE=/tmp/site.sqlite php artisan serve --port=8000 --no-reload
+   ```
+
+2. The PC, with an empty database (pairing fills it):
+
+   ```bash
+   touch /tmp/hub.sqlite && SIXPOCKET_MODE=hub DB_DATABASE=/tmp/hub.sqlite php artisan migrate
+   ```
+
+   ```bash
+   SIXPOCKET_MODE=hub DB_DATABASE=/tmp/hub.sqlite SIXPOCKET_WEBSITE=http://127.0.0.1:8000 php artisan serve --port=8001 --no-reload
+   ```
+
+3. Pair it: run `hub-pair` with the website's database, then open `http://127.0.0.1:8001` and type the code.
+
+   ```bash
+   SIXPOCKET_MODE=cloud DB_DATABASE=/tmp/site.sqlite php artisan sixpocket:hub-pair six-pocket
+   ```
+
+4. Start the PC's sync loop. Stop it (Ctrl+C) to see what happens without internet.
+
+   ```bash
+   SIXPOCKET_MODE=hub DB_DATABASE=/tmp/hub.sqlite SIXPOCKET_WEBSITE=http://127.0.0.1:8000 php artisan sixpocket:sync --loop
+   ```
+
+### End-to-end check
+
+With both servers from steps 1 and 2 running on fresh databases (don't pair or start a sync loop yourself; the script does both), this:
+
+- pairs the PC and starts a walk-in on Pool 1, then waits for the website's map to show it
+- books Pool 2 tomorrow on the website, then waits for the PC to stop offering that time
+- stops the sync loop, checks the PC's offline banner, then after a minute checks that the website has paused today and only today
+- restarts the loop and checks "Back online." and that today reopens
+
+```bash
+SITE_DB=/tmp/site.sqlite PC_DB=/tmp/hub.sqlite node tests/Browser/hub-flow.mjs http://127.0.0.1:8000 http://127.0.0.1:8001
+```
+
+It takes about two minutes. The club has to be open while it runs, because the pause only applies then; late at night, set a later closing time in the website's `opening_hours` before pairing.
+
+### The desktop app and releases
+
+The app is built with [NativePHP](https://nativephp.com) (Electron). `.env.desktop.example` is the `.env` that goes into the installer: it has no app key or secrets. The app makes its own key on first run and keeps the PC's token in the Windows keychain.
+
+GitHub Actions (`.github/workflows/desktop.yml`) runs the tests on Windows and builds the installer on every push; download it from the run's `sixpocket-counter-installer` artifact. To release a version the PC will update to:
+
+1. Deploy the website first, so it understands anything new the app sends.
+2. Tag the commit and push the tag:
+
+   ```bash
+   git tag v1.0.1 && git push origin v1.0.1
+   ```
+
+The workflow publishes the installer as a GitHub release, and the app installs it the next time it restarts. If the website changes in a way an older app can't follow, the counter shows "Update needed".
 
 ## First setup on the live site
 

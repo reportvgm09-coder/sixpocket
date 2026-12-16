@@ -77,6 +77,19 @@ it('words Back online for none and for one new booking', function () {
     pcCounter()->assertNotDispatched('toast');
 });
 
+it("doesn't say Back online when the internet has dropped again", function () {
+    // back at 7:41:46, then no contact since 7:41:56: offline once more
+    pcState([
+        'backOnlineAt' => now()->subSeconds(30)->toImmutable(),
+        'lastContactAt' => now()->subSeconds(20)->toImmutable(),
+        'backOnlineBookings' => 0,
+    ]);
+
+    pcCounter()
+        ->assertSee('No internet since 7:41 PM')
+        ->assertNotDispatched('toast');
+});
+
 it('shows nothing about the internet on the website counter', function () {
     pcCounter()->assertDontSee('Online')->assertDontSee('No internet');
 });
