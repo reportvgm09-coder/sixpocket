@@ -7,6 +7,16 @@ This is the booking website, counter screen and owner pages for The Six Pocket s
 
 ## What's built so far
 
+**The booking site** at `/`, for customers on their phones:
+
+- A live 3D map of the club. Tables in use are lit, with a player at the table; free ones are dark. It refreshes every 20 seconds while it's on screen.
+- **Book** in three steps, with no account: the game (and 1 or 2 players on a PS5), a table or "Any", today or the next 2 days, a start time, a length, then a name and mobile number. Only free times are shown.
+- No double bookings: two people pressing Book for the same time get one booking, and the second is told "Someone just booked that time."
+- One number can hold 2 upcoming online bookings. A table is held for 15 minutes after the start time; after that the booking is marked a no-show.
+- **The booking page** at `/b/{code}?k=…`: the booking, directions, add to calendar, share on WhatsApp, and cancel until the start time.
+- `/menu` (the café menu) and `/privacy` (the privacy notice).
+- It works without JavaScript too, showing Call and WhatsApp instead of the map.
+
 **Sign-in** for staff and the owner:
 
 - **`/login`**: staff and the owner sign in with a mobile number or an email.
@@ -26,9 +36,25 @@ This is the booking website, counter screen and owner pages for The Six Pocket s
 - **Payment**: a discount with a reason, then cash, UPI or card, or a split between two. An optional buyer GSTIN gives a business GST bill.
 - Every paid bill is a **GST tax invoice** with the next number in the financial year (`SP1/2627/000001`). Every action is logged with who did it.
 
+**Bookings on the counter:**
+
+- A table turns amber and shows **Check in** from 30 minutes before a booking until 15 minutes after its start. One tap starts the timer at the booked rate; the group pays at least the booked time.
+- **Bookings** in the top bar lists today's bookings. From a booking: check in, mark a no-show (after the start time), move it to another free table of the same game, or cancel it with a reason. A number with 2 or more no-shows is flagged.
+- A new online booking plays a short chime and shows who booked what. The sound starts working after the first tap on the screen.
+- **Clash warning:** starting a walk-in that would run into a booking (until its expected end, or for the next hour when it's open-ended) offers "Move {name}'s booking to {table}", "Start until {time}" or "Start anyway".
+- **Phone bookings** for callers, from the Bookings list or the phone button on a free table: up to 30 days ahead, and the 2-booking limit doesn't apply.
+
 **The customer's invoice** at `/i/{link}`: a receipt page that prints on an 80 mm roll and can be shared on WhatsApp. It is only shown for paid bills and is kept out of search engines.
 
-`/admin` is still a placeholder. Bookings on the counter (check-in, no-shows, clash warnings) come with the booking site.
+`/admin` is still a placeholder.
+
+### Where the hours and booking rules live
+
+Until the owner pages are built:
+
+- **Opening hours** are in the `opening_hours` table, one row per weekday. The seeder adds 11 AM to 1 AM every day as a placeholder, and only adds rows that are missing, so hours you've changed are kept. The client still has to confirm the real hours.
+- **Booking rules** (how many days ahead, the lengths, the 15-minute hold, the 2-per-number limit, the walk-in hold) are in `config/sixpocket.php`, under `booking`.
+- **Prices** are in the `rates` table.
 
 ## Run it locally
 
@@ -113,6 +139,26 @@ The demo also fills in placeholder GST details and a café menu, so you can try 
 ./vendor/bin/pest
 ```
 
+The tests use SQLite. Hostinger runs MySQL or MariaDB, so before a release run them once on MariaDB as well. This also runs the test that two bookings at once really wait on each other's row locks; on SQLite that test is skipped. With a local MariaDB and an empty `sixpocket_test` database:
+
+```bash
+DB_CONNECTION=mariadb DB_HOST=127.0.0.1 DB_DATABASE=sixpocket_test DB_USERNAME=your-user DB_PASSWORD=your-password ./vendor/bin/pest
+```
+
+### Browser check
+
+This books two tables on the homepage at phone and desktop sizes, checks that the second person to book a time is turned away, and fails on any console error or a homepage over 250 KB. Start the site with `php artisan serve` first. Online bookings are limited to 10 tries an hour from one address, so clear the cache before running it again:
+
+```bash
+php artisan cache:clear
+```
+
+```bash
+node tests/Browser/booking-flow.mjs http://127.0.0.1:8000
+```
+
+It uses Playwright with Chromium. Add a folder name at the end to save screenshots of each step.
+
 ## First setup on the live site
 
 1. Run the migrations and seed the club:
@@ -127,6 +173,12 @@ The demo also fills in placeholder GST details and a café menu, so you can try 
    php artisan sixpocket:create-owner
    ```
 
-3. Before the counter can take payment, fill in the club's GST details (legal name, GSTIN, address, state and state code) and the GST rate and SAC code for each tax category, from the client's accountant. The counter refuses payment and names what's missing until then. Until the owner pages are built, set them with `php artisan tinker`.
+3. Add the scheduler to the server's cron, once a minute. It marks no-shows every minute and removes old customer details at 3:10 AM each night. On Hostinger this goes in hPanel under Advanced, Cron Jobs, with the path to the site's folder:
+
+   ```bash
+   * * * * * cd /path/to/sixpocket && php artisan schedule:run >> /dev/null 2>&1
+   ```
+
+4. Before the counter can take payment, fill in the club's GST details (legal name, GSTIN, address, state and state code) and the GST rate and SAC code for each tax category, from the client's accountant. The counter refuses payment and names what's missing until then. Until the owner pages are built, set them with `php artisan tinker`.
 
 The full deploy guide for Hostinger will come with the deploy step (design doc, section 16).
