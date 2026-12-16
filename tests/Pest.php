@@ -10,10 +10,14 @@ use App\Models\MenuItem;
 use App\Models\PlaySession;
 use App\Models\Station;
 use App\Models\User;
+use App\Sync\SyncRow;
+use App\Sync\SyncTables;
 use Carbon\CarbonImmutable;
 use Database\Seeders\ClubSetupSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -108,4 +112,72 @@ function walkInAt(Station $station, string $start, ?string $expectedEnd = null):
     Carbon::setTestNow($now);
 
     return $session;
+}
+
+/**
+ * A second, empty database standing in for the club PC, migrated fresh. Use
+ * onHub() and onCloud() to run code against one side or the other.
+ */
+function useHubDatabase(): void
+{
+    config(['database.connections.hub' => [
+        'driver' => 'sqlite',
+        'database' => ':memory:',
+        'prefix' => '',
+        'foreign_key_constraints' => true,
+    ]]);
+    config(['database.cloud_connection' => DB::getDefaultConnection()]);
+    DB::purge('hub');
+    Artisan::call('migrate', ['--database' => 'hub', '--force' => true]);
+}
+
+/**
+ * Runs code as the club PC: its database, in hub mode.
+ */
+function onHub(callable $fn): mixed
+{
+    return onSide('hub', 'hub', $fn);
+}
+
+/**
+ * Runs code as the website: the test database, in cloud mode.
+ */
+function onCloud(callable $fn): mixed
+{
+    return onSide(config('database.cloud_connection', DB::getDefaultConnection()), 'cloud', $fn);
+}
+
+function onSide(string $connection, string $mode, callable $fn): mixed
+{
+    $previousConnection = DB::getDefaultConnection();
+    $previousMode = config('sixpocket.mode');
+
+    DB::setDefaultConnection($connection);
+    config(['sixpocket.mode' => $mode]);
+
+    try {
+        return $fn();
+    } finally {
+        DB::setDefaultConnection($previousConnection);
+        config(['sixpocket.mode' => $previousMode]);
+    }
+}
+
+/**
+ * Copies the website's reference data (club, staff, stations, prices, menu,
+ * hours) down to the PC by id, the way the full refresh does.
+ */
+function copyDownToHub(): void
+{
+    $rows = onCloud(fn () => collect(SyncTables::DOWN)->mapWithKeys(fn (string $table) => [
+        $table => DB::table($table)->get()->map(fn ($row) => SyncRow::snapshot($table, (array) $row))->all(),
+    ])->all());
+
+    onHub(function () use ($rows) {
+        foreach ($rows as $table => $list) {
+            foreach ($list as $row) {
+                SyncRow::apply($table, $row, false);
+            }
+        }
+    });
 }

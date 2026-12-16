@@ -9,12 +9,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Someone who booked, known by their mobile number. Shared across clubs.
  */
-#[Fillable(['phone', 'name', 'blocked_at'])]
+#[Fillable(['phone', 'name', 'blocked_at', 'no_shows'])]
 class Customer extends Model
 {
     protected function casts(): array
     {
-        return ['blocked_at' => 'immutable_datetime'];
+        return ['blocked_at' => 'immutable_datetime', 'no_shows' => 'integer'];
     }
 
     /** @return HasMany<Booking, $this> */
