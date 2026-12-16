@@ -282,6 +282,8 @@ with `migrate:fresh --seed`.
   - Every change the PC makes to a row it sends up adds an entry to a local
     `sync_outbox`, in the same database transaction as the change.
   - Each entry holds the table, the row id and a snapshot of the whole row.
+  - A deleted row is sent as a deletion. The counter deletes rows in two places:
+    a discarded empty café bill, and a removed bill line.
   - Recording happens in one place (model events on the synced models), not in
     each counter action.
 - **Sending.**
@@ -329,6 +331,11 @@ working. The error is logged on both sides with the entry, for the developer.
   - the customers those bookings belong to
   - its own floor records, which it deletes once they're both sent and older than
     90 days (*my call*; the website keeps everything)
+- **Cleaning up on the PC:**
+  - Local cleanup never removes a row that a kept row still points to, such as a
+    booking that a kept session belongs to.
+  - A row the website deleted is deleted on the PC too, through the change log or
+    the full refresh.
 
 ### 8.6 Check-in, caught up, and the clock
 
@@ -367,6 +374,10 @@ working. The error is logged on both sides with the entry, for the developer.
   - **Online:** the counter sends the booking to the website and waits for the
     answer, about a second. The website decides, with its row locks, like any
     booking. The PC then stores the result.
+  - **The same booking, never two:** the PC picks the booking's id, code and link
+    token itself and sends them with the request. If the answer is lost and the
+    counter then saves the booking offline, it is still the same booking.
+  - **No answer within 5 seconds** counts as "can't be reached".
   - **The website can't be reached:**
     - For today, the counter saves the booking on the PC, marked "made offline".
     - For a later day it says "No internet. Bookings for later days need the
@@ -435,6 +446,8 @@ the same rule, so they always end up agreeing:
   - The sync process is a persistent NativePHP child process
     (`artisan sixpocket:sync --loop`), restarted if it crashes.
   - NativePHP's scheduler runs `bookings:mark-no-shows` and the local cleanup.
+- **Outside links:** links to other sites (WhatsApp, Google Maps) open in the PC's
+  browser, not inside the counter window.
 - **Database:**
   - NativePHP's SQLite database in the app-data folder, in WAL mode.
   - Transactions start as `IMMEDIATE`, so counter actions and the sync process,
