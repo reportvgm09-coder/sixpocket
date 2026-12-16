@@ -4,6 +4,10 @@ namespace App\Providers;
 
 use App\Enums\Role;
 use App\Http\Middleware\EnsureClubMember;
+use App\Hub\HttpHubTransport;
+use App\Hub\HubTransport;
+use App\Hub\LaravelSecretBox;
+use App\Hub\SecretBox;
 use App\Models\Club;
 use App\Models\User;
 use App\Support\IndianMobile;
@@ -22,7 +26,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(HubTransport::class, HttpHubTransport::class);
+        $this->app->bind(SecretBox::class, LaravelSecretBox::class);
     }
 
     /**

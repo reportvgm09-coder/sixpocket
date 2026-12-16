@@ -35,6 +35,7 @@ document.querySelectorAll('form[data-auth-form]').forEach((form) => {
         form.dataset.sent = 'true';
         submit.setAttribute('aria-busy', 'true');
         submit.querySelector('span').textContent = submit.dataset.busy || 'Please wait…';
+        form.querySelector('[data-working]')?.removeAttribute('hidden');
 
         if (!scene || reduceMotion) return;
 

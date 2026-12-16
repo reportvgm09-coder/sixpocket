@@ -21,9 +21,10 @@ return [
     'hub' => [
         'website' => env('SIXPOCKET_WEBSITE', 'https://www.sixpocket.in'),
         'min_pc_version' => env('SIXPOCKET_MIN_PC_VERSION', '1.0.0'),
+        'app_version' => env('NATIVEPHP_APP_VERSION', '1.0.0'), // this copy's version, on the PC
         'sync_seconds' => 5,             // the PC syncs this often
-        'offline_banner_seconds' => 15,  // the counter shows "No internet" after this
-        'website_pause_seconds' => 60,   // the website pauses today after this
+        'offline_after_seconds' => 15,   // the counter shows "No internet" after this
+        'pause_after_seconds' => 60,     // the website pauses today after this
         'clock_warning_seconds' => 120,  // the counter warns when the PC clock is further off
         'full_refresh_minutes' => 10,    // the PC re-downloads what it keeps
         'keep_days' => 90,               // floor records the PC keeps

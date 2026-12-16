@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Mode;
 use Illuminate\Support\Facades\Schedule;
 
 // Hostinger's cron runs `php artisan schedule:run` every minute.
@@ -9,3 +10,6 @@ Schedule::command('bookings:mark-no-shows')->everyMinute()->withoutOverlapping()
 
 // The privacy notice: customer details go 12 months after their last booking.
 Schedule::command('customers:prune')->dailyAt('03:10');
+
+// On the club PC: keep its database small. The website keeps everything.
+Schedule::command('sixpocket:hub-prune')->dailyAt('04:10')->when(fn () => Mode::isHub());

@@ -2,6 +2,11 @@
 
 use App\Booking\BookingCode;
 use App\Counter\StartSession;
+use App\Hub\HubTransport;
+use App\Hub\IssuePairingCode;
+use App\Hub\PairWithWebsite;
+use App\Hub\SyncCycle;
+use App\Hub\SyncResult;
 use App\Models\Booking;
 use App\Models\Club;
 use App\Models\Customer;
@@ -180,4 +185,28 @@ function copyDownToHub(): void
             }
         }
     });
+}
+
+/**
+ * The launch club on the website, with a staff login (mobile 91234 56789,
+ * password "password") and the club PC paired to it through the given
+ * transport. Returns the staff login.
+ */
+function pairedPc(HubTransport $transport): User
+{
+    $club = onCloud(fn () => readyClub());
+    $staff = onCloud(fn () => User::factory()->staff($club)->create(['phone' => '+919123456789']));
+    app()->instance(HubTransport::class, $transport);
+    $code = onCloud(fn () => app(IssuePairingCode::class)->handle($club, now()));
+    onHub(fn () => app(PairWithWebsite::class)->handle('https://www.sixpocket.in', $code, 'Counter PC'));
+
+    return $staff;
+}
+
+/**
+ * One sync cycle on the club PC.
+ */
+function syncPc(): SyncResult
+{
+    return onHub(fn () => app(SyncCycle::class)->run(now()));
 }

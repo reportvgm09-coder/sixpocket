@@ -30,6 +30,15 @@ final class SyncRecorder
         self::record($model, 'upsert');
     }
 
+    /**
+     * Send a row again although this side didn't change it: a merged booking
+     * that came out different from what the other side has.
+     */
+    public static function resend(Model $model): void
+    {
+        self::record($model, 'upsert');
+    }
+
     public static function deleted(Model $model): void
     {
         self::record($model, 'delete');

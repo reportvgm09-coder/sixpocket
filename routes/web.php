@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\Hub\SetupController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\Site\AvailabilityController;
 use App\Http\Controllers\Site\BookingController;
@@ -30,6 +31,12 @@ Route::controller(BookingController::class)->where(['code' => 'SP-[2-9A-HJKMNP-Z
 
 Route::get('/i/{token}', [InvoiceController::class, 'show'])
     ->where('token', '[A-Za-z0-9]{40}')->name('invoice');
+
+// First run on the club PC.
+Route::middleware(['mode:hub', 'guest'])->group(function () {
+    Route::get('/setup', [SetupController::class, 'create'])->name('hub.setup');
+    Route::post('/setup', [SetupController::class, 'store'])->middleware('throttle:10,1');
+});
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');

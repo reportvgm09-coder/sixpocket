@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Hub\HubState;
+use App\Support\Mode;
 use App\Sync\RecordsSync;
 use Database\Factories\ClubFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -22,6 +24,11 @@ class Club extends Model
      */
     public static function current(): self
     {
+        // The club PC serves the club it was paired with.
+        if (Mode::isHub() && ($id = HubState::clubId())) {
+            return static::findOrFail($id);
+        }
+
         return static::where('slug', config('sixpocket.club'))->firstOrFail();
     }
 

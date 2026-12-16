@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 final class HubSnapshot
 {
     /**
-     * @return array{server_time: string, cursor: int, tables: array<string, list<array<string, mixed>>>}
+     * @return array{server_time: string, cursor: int, window: array{from: string, until: string}, tables: array<string, list<array<string, mixed>>>}
      */
     public static function for(Club $club, CarbonInterface $now): array
     {
@@ -38,7 +38,12 @@ final class HubSnapshot
             ->where('club_id', $club->id)->where('starts_at', '>=', $from)->where('starts_at', '<', $until));
         $tables['invoice_counters'] = self::rows('invoice_counters', DB::table('invoice_counters')->where('club_id', $club->id));
 
-        return ['server_time' => $now->format('Y-m-d H:i:s'), 'cursor' => $cursor, 'tables' => $tables];
+        return [
+            'server_time' => $now->format('Y-m-d H:i:s'),
+            'cursor' => $cursor,
+            'window' => ['from' => $from->format('Y-m-d H:i:s'), 'until' => $until->format('Y-m-d H:i:s')],
+            'tables' => $tables,
+        ];
     }
 
     /**

@@ -2,8 +2,10 @@
 
 use App\Http\Middleware\AuthenticateHub;
 use App\Http\Middleware\EnsureClubMember;
+use App\Http\Middleware\EnsureHubReady;
 use App\Http\Middleware\OnlyInMode;
 use App\Models\Club;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'hub.auth' => AuthenticateHub::class,
             'mode' => OnlyInMode::class,
         ]);
+        // On the club PC, pairing comes before signing in.
+        $middleware->web(append: [EnsureHubReady::class]);
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: EnsureHubReady::class);
         // The PC's rate limit is per PC, so the PC must be known before throttling.
         $middleware->prependToPriorityList(before: ThrottleRequests::class, prepend: AuthenticateHub::class);
         $middleware->redirectUsersTo(
