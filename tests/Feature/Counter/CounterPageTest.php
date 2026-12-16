@@ -1,8 +1,10 @@
 <?php
 
 use App\Counter\AddMenuItem;
+use App\Counter\CounterBoard;
 use App\Livewire\Counter;
 use App\Models\Bill;
+use App\Models\Booking;
 use App\Models\Club;
 use App\Models\Payment;
 use App\Models\PlaySession;
@@ -187,4 +189,63 @@ it('marks a no-show and checks in a no-show only when confirmed', function () {
         ->call('checkIn', $booking->id, true);
 
     expect($booking->fresh()->status)->toBe('checked_in');
+});
+
+it('warns of a clash on Start, then moves the booking and starts in one tap', function () {
+    $booking = bookingAt(station('Snooker 1'), '2026-12-10 19:40');
+
+    counter()->call('openStart', station('Snooker 1')->id)
+        ->call('start')
+        ->assertSee('Amit has booked Snooker 1 at 7:40 PM.')
+        ->assertSee("Move Amit's booking to Snooker 2", false)
+        ->assertSee('Start until 7:40 PM')
+        ->assertSee('Start anyway')
+        ->call('moveClashAndStart')
+        ->assertSet('sheet', null);
+
+    expect(PlaySession::sole()->station->name)->toBe('Snooker 1')
+        ->and($booking->fresh()->station->name)->toBe('Snooker 2');
+});
+
+it('starts a walk-in until the booked time, or anyway', function () {
+    bookingAt(station('Snooker 1'), '2026-12-10 19:40');
+    bookingAt(station('Pool 1'), '2026-12-10 19:40');
+
+    counter()->call('openStart', station('Snooker 1')->id)->call('start')->call('startUntilClash');
+    counter()->call('openStart', station('Pool 1')->id)->call('start')->call('start', true);
+
+    expect(PlaySession::where('station_id', station('Snooker 1')->id)->sole()->expected_end_at->format('H:i'))->toBe('19:40')
+        ->and(PlaySession::where('station_id', station('Pool 1')->id)->sole()->expected_end_at)->toBeNull();
+});
+
+it('moves a booking to another free table from its sheet', function () {
+    $booking = bookingAt(station('Pool 1'), '2026-12-10 21:00');
+
+    counter()->call('openBooking', $booking->id)
+        ->assertSee('Move to Pool 2')
+        ->call('moveBooking', station('Pool 2')->id)
+        ->assertDispatched('toast', kind: 'ok', text: "Moved {$booking->code} to Pool 2.");
+
+    expect($booking->fresh()->station->name)->toBe('Pool 2');
+});
+
+it('takes a phone booking past the 2-per-number limit and lists it today', function () {
+    bookingAt(station('Pool 1'), '2026-12-11 19:00');
+    bookingAt(station('Pool 2'), '2026-12-11 20:00');
+
+    counter()->call('openPhone', station('Pool 1')->id)
+        ->assertSet('sheet', 'phone')
+        ->assertSee('9:00 PM')
+        ->set('phoneTime', '2026-12-10 21:00')
+        ->set('phoneMinutes', 90)
+        ->set('phoneName', 'Amit')
+        ->set('phoneNumber', '98000 00001')
+        ->call('savePhoneBooking')
+        ->assertSet('sheet', 'booking');
+
+    $booking = Booking::latest('id')->first();
+    expect($booking)->source->toBe('phone')->created_by->toBe($this->staff->id)
+        ->and($booking->station->name)->toBe('Pool 1')
+        ->and($booking->ends_at->format('H:i'))->toBe('22:30')
+        ->and(collect(CounterBoard::for($this->club, now())['bookings'])->pluck('id'))->toContain($booking->id);
 });

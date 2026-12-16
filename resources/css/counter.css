@@ -1178,3 +1178,42 @@ a.btn {
         transition: none !important;
     }
 }
+
+/* ---------- clash warning and phone bookings ---------- */
+.clash {
+    display: grid;
+    gap: 10px;
+    width: 100%;
+}
+
+.clash p {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--soon);
+    font-weight: 600;
+}
+
+.clash p svg {
+    width: 20px;
+    height: 20px;
+    flex: none;
+}
+
+.times {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 8px;
+}
+
+.times .seg-btn {
+    padding: 0 6px;
+    white-space: nowrap;
+}
+
+.inp-date {
+    width: auto;
+    flex: 1;
+    min-width: 150px;
+    color-scheme: dark;
+}

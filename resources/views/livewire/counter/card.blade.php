@@ -85,6 +85,9 @@
             <button type="button" class="btn btn-go" wire:click="openStart({{ $s['id'] }})">
                 <svg aria-hidden="true"><use href="#i-play"/></svg>Start
             </button>
+            <button type="button" class="btn btn-ghost btn-sq" wire:click="openPhone({{ $s['id'] }})" aria-label="Phone booking for {{ $s['name'] }}">
+                <svg aria-hidden="true"><use href="#i-phone"/></svg>
+            </button>
             <button type="button" class="btn btn-ghost btn-sq" wire:click="openBlock({{ $s['id'] }})" aria-label="Block {{ $s['name'] }}">
                 <svg aria-hidden="true"><use href="#i-lock"/></svg>
             </button>

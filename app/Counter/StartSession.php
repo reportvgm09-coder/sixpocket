@@ -2,10 +2,13 @@
 
 namespace App\Counter;
 
+use App\Booking\Availability;
+use App\Booking\BookingRules;
 use App\Enums\Game;
 use App\Enums\PlayerMode;
 use App\Models\Activity;
 use App\Models\Bill;
+use App\Models\Booking;
 use App\Models\PlaySession;
 use App\Models\Station;
 use App\Models\User;
@@ -14,6 +17,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Starts a walk-in session on a free station, with a bill of its own.
+ * Unless staff say to start anyway, it refuses when the walk-in would run
+ * into a booking on the station: until its expected end, or for the
+ * walk-in hold (60 minutes) when it is open-ended.
  */
 final class StartSession
 {
@@ -23,14 +29,47 @@ final class StartSession
         ?string $customerName = null,
         ?CarbonInterface $expectedEnd = null,
         ?PlayerMode $mode = null,
+        bool $allowClash = false,
     ): PlaySession {
         if ($expectedEnd && $expectedEnd->lessThanOrEqualTo(now())) {
             throw new CounterException('Pick a time later than now.');
         }
 
-        return DB::transaction(fn () => self::begin(
-            Locks::freeStation($station), $by, $customerName, $expectedEnd, $mode, now(),
-        ));
+        return DB::transaction(function () use ($station, $by, $customerName, $expectedEnd, $mode, $allowClash) {
+            $station = Locks::freeStation($station);
+            if (! $allowClash) {
+                self::checkClash($station, $expectedEnd, now());
+            }
+
+            return self::begin($station, $by, $customerName, $expectedEnd, $mode, now());
+        });
+    }
+
+    /**
+     * The first booking still waiting on the station that the walk-in's
+     * hold overlaps, with a free station of the same game to move it to.
+     */
+    private static function checkClash(Station $station, ?CarbonInterface $expectedEnd, CarbonInterface $now): void
+    {
+        $rules = BookingRules::current();
+        $holdEnd = $expectedEnd ?? $now->copy()->addMinutes($rules->walkinHoldMinutes);
+
+        $booking = Booking::where('station_id', $station->id)->where('status', Booking::BOOKED)
+            ->where('starts_at', '<', $holdEnd)
+            ->where('ends_at', '>', $now)
+            ->where('starts_at', '>', $now->copy()->subMinutes($rules->graceMinutes))
+            ->orderBy('starts_at')->first();
+        if (! $booking) {
+            return;
+        }
+
+        $alternative = $station->club->stations()->where('game', $station->game)->whereKeyNot($station->id)
+            ->where('active', true)->orderBy('number')->get()
+            ->first(fn (Station $other) => Availability::freeStation(
+                $station->club, $station->game, $other, $booking->starts_at, $booking->ends_at, $now, $booking->id,
+            ));
+
+        throw new BookingClash($booking, $alternative);
     }
 
     /**

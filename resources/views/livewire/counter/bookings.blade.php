@@ -23,3 +23,9 @@
         <p class="empty">No bookings for today yet.</p>
     @endforelse
 </div>
+
+<footer class="sheet-foot">
+    <button type="button" class="btn btn-ghost btn-lg btn-block" wire:click="openPhone">
+        <svg aria-hidden="true"><use href="#i-phone"/></svg>New phone booking
+    </button>
+</footer>

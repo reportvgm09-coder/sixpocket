@@ -26,6 +26,21 @@
         <p class="flag flag-block"><svg aria-hidden="true"><use href="#i-alert"/></svg>This number has missed {{ $row['no_shows'] }} bookings.</p>
     @endif
 
+    @if ($booking->status === 'booked')
+        <fieldset class="group">
+            <legend>Move to another table</legend>
+            @if ($moveTo->isNotEmpty())
+                <div class="seg seg-wrap">
+                    @foreach ($moveTo as $to)
+                        <button type="button" class="seg-btn" wire:click="moveBooking({{ $to->id }})" wire:confirm="Move {{ $booking->code }} to {{ $to->name }}?">Move to {{ $to->name }}</button>
+                    @endforeach
+                </div>
+            @else
+                <p class="muted-line">No other {{ $booking->station->game->label() }} table is free for this time.</p>
+            @endif
+        </fieldset>
+    @endif
+
     @if ($waiting)
         <fieldset class="group">
             <legend>Cancel this booking</legend>

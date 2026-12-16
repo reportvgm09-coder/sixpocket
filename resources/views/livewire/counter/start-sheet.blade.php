@@ -34,9 +34,26 @@
 </div>
 
 <footer class="sheet-foot">
-    <button type="button" class="btn btn-go btn-lg" wire:click="start" wire:loading.attr="disabled">
-        <svg aria-hidden="true"><use href="#i-play"/></svg>
-        Start {{ $station->name }}
-        <small>{{ Money::format($station->rateFor($ps5 ? PlayerMode::tryFrom($mode) : null)->paise_per_hour) }}/h</small>
-    </button>
+    @if ($clashBooking)
+        <div class="clash" role="alert">
+            <p><svg aria-hidden="true"><use href="#i-alert"/></svg>{{ $clash['message'] }}</p>
+            @if ($clashAlternative)
+                <button type="button" class="btn btn-go btn-block" wire:click="moveClashAndStart" wire:loading.attr="disabled">
+                    Move {{ $clashBooking->customer?->name ?? 'the' }}'s booking to {{ $clashAlternative->name }}
+                </button>
+            @endif
+            @if ($clashBooking->starts_at->isFuture())
+                <button type="button" class="btn btn-ghost btn-block" wire:click="startUntilClash" wire:loading.attr="disabled">
+                    Start until {{ $clashBooking->starts_at->format('g:i A') }}
+                </button>
+            @endif
+            <button type="button" class="btn btn-ghost btn-block" wire:click="start(true)" wire:loading.attr="disabled">Start anyway</button>
+        </div>
+    @else
+        <button type="button" class="btn btn-go btn-lg" wire:click="start" wire:loading.attr="disabled">
+            <svg aria-hidden="true"><use href="#i-play"/></svg>
+            Start {{ $station->name }}
+            <small>{{ Money::format($station->rateFor($ps5 ? PlayerMode::tryFrom($mode) : null)->paise_per_hour) }}/h</small>
+        </button>
+    @endif
 </footer>
