@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Billing\Discount;
 use App\Support\Money;
+use App\Support\PublicUrl;
 use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -56,7 +57,7 @@ class Bill extends Model
      */
     public function invoiceUrl(): string
     {
-        return route('invoice', $this->access_token);
+        return PublicUrl::to(route('invoice', $this->access_token, absolute: false));
     }
 
     /**

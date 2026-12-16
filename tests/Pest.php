@@ -2,6 +2,7 @@
 
 use App\Booking\BookingCode;
 use App\Counter\StartSession;
+use App\Hub\HubState;
 use App\Hub\HubTransport;
 use App\Hub\IssuePairingCode;
 use App\Hub\PairWithWebsite;
@@ -209,4 +210,29 @@ function pairedPc(HubTransport $transport): User
 function syncPc(): SyncResult
 {
     return onHub(fn () => app(SyncCycle::class)->run(now()));
+}
+
+/**
+ * Makes the test database act as a paired club PC for the current club, with
+ * its link state set directly.
+ *
+ * @param  array<string, mixed>  $set  HubState properties
+ */
+function pcState(array $set = []): HubState
+{
+    config(['sixpocket.mode' => 'hub']);
+    $state = HubState::load();
+    $state->website = 'https://www.sixpocket.in';
+    $state->clubId = Club::current()->id;
+    $state->lastContactAt = now()->toImmutable();
+    $state->refreshedAt = now()->toImmutable();
+    foreach ($set as $property => $value) {
+        $state->{$property} = $value;
+    }
+    $state->save();
+    if ($state->token() === null) {
+        $state->setToken('test-token');
+    }
+
+    return $state;
 }

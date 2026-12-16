@@ -18,6 +18,12 @@
             <span>{{ $now->format('D j M') }}</span>
         </div>
 
+        @if ($hub)
+            <span class="ctr-link {{ $hub['online'] ? 'is-on' : 'is-off' }}" role="status">
+                <i aria-hidden="true"></i>{{ $hub['online'] ? 'Online' : 'Offline' }}
+            </span>
+        @endif
+
         <nav class="ctr-nav" aria-label="Counter">
             <button type="button" class="tb" wire:click="openBookings">
                 <svg aria-hidden="true"><use href="#i-cal"/></svg><span>Bookings</span>
@@ -36,6 +42,17 @@
             </form>
         </nav>
     </header>
+
+    @if ($hub)
+        @foreach (array_filter([
+            'warn' => $hub['banner'],
+            'clock' => $hub['clock'],
+            'stop' => $hub['stopped'],
+            'update' => $hub['update_needed'] ? 'Update needed. Install the new counter app so the website can take this PC’s changes. The counter still works.' : null,
+        ]) as $kind => $text)
+            <p class="ctr-banner ctr-banner-{{ $kind }}" role="alert">{{ $text }}</p>
+        @endforeach
+    @endif
 
     <p class="ctr-stats" aria-label="Floor right now">
         <span class="st st-in_use"><i></i>{{ $states['in_use'] ?? 0 }} playing</span>

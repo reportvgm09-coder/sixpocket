@@ -11,8 +11,10 @@ use App\Models\Club;
 use App\Models\MenuItem;
 use App\Models\Rate;
 use App\Models\Station;
+use App\Support\Mode;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -26,8 +28,13 @@ final class HomeController extends Controller
 {
     private const DOTS = ['in_use' => 'busy', 'soon' => 'soon', 'free' => 'free', 'off' => 'off'];
 
-    public function __invoke(): View
+    public function __invoke(): View|RedirectResponse
     {
+        // The club PC has no customer site: it opens on the counter.
+        if (Mode::isHub()) {
+            return redirect('/counter');
+        }
+
         $club = Club::current();
         $now = CarbonImmutable::now();
         $rules = BookingRules::current();

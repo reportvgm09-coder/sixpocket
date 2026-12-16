@@ -8,9 +8,11 @@ use App\Models\Bill;
 use App\Models\BillLine;
 use App\Models\Booking;
 use App\Models\Club;
+use App\Models\Customer;
 use App\Models\PlaySession;
 use App\Models\Station;
 use App\Support\IndianMobile;
+use App\Support\Mode;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -86,9 +88,24 @@ final class CounterBoard
             'mode' => $booking->mode?->value,
             'source' => $booking->source,
             'status' => $booking->status,
-            'no_shows' => (int) ($booking->customer?->no_shows
-                ?? ($booking->customer ? $booking->customer->bookings()->where('status', Booking::NO_SHOW)->count() : 0)),
+            'no_shows' => self::noShows($booking->customer),
         ];
+    }
+
+    /**
+     * How many bookings this number has missed. Only the website holds every
+     * booking, so the club PC shows the count the website sent.
+     */
+    public static function noShows(?Customer $customer): int
+    {
+        if ($customer === null) {
+            return 0;
+        }
+        if (Mode::isHub()) {
+            return (int) $customer->no_shows;
+        }
+
+        return (int) ($customer->no_show_count ?? $customer->bookings()->where('status', Booking::NO_SHOW)->count());
     }
 
     /**
@@ -105,7 +122,7 @@ final class CounterBoard
 
         return Booking::where('club_id', $club->id)
             ->where('starts_at', '>=', $from)->where('starts_at', '<', $to)
-            ->with(['station', 'customer' => fn ($q) => $q->withCount(['bookings as no_shows' => fn ($q) => $q->where('status', Booking::NO_SHOW)])])
+            ->with(['station', 'customer' => fn ($q) => $q->withCount(['bookings as no_show_count' => fn ($q) => $q->where('status', Booking::NO_SHOW)])])
             ->orderBy('starts_at')->orderBy('id')
             ->get();
     }

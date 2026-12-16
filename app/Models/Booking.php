@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PlayerMode;
+use App\Support\PublicUrl;
 use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -66,7 +67,7 @@ class Booking extends Model
      */
     public function url(): string
     {
-        return route('booking.show', ['code' => $this->code, 'k' => $this->access_token]);
+        return PublicUrl::to(route('booking.show', ['code' => $this->code, 'k' => $this->access_token], absolute: false));
     }
 
     /** @return BelongsTo<Station, $this> */

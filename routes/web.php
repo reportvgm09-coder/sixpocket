@@ -15,18 +15,22 @@ use Illuminate\Support\Facades\Route;
 
 // The customer site.
 Route::get('/', HomeController::class)->name('home');
-Route::get('/menu', MenuController::class)->name('menu');
-Route::view('/privacy', 'site.privacy')->name('privacy');
 
-// The booking site's JSON endpoints and the customer's booking page.
-Route::get('/api/live', LiveController::class)->name('api.live');
-Route::get('/api/availability', AvailabilityController::class)->name('api.availability');
-Route::post('/api/bookings', [BookingController::class, 'store'])->middleware('throttle:bookings')->name('api.bookings');
+// Customer pages live on the website only; the club PC runs the counter.
+Route::middleware('mode:cloud')->group(function () {
+    Route::get('/menu', MenuController::class)->name('menu');
+    Route::view('/privacy', 'site.privacy')->name('privacy');
 
-Route::controller(BookingController::class)->where(['code' => 'SP-[2-9A-HJKMNP-Z]{4}'])->group(function () {
-    Route::get('/b/{code}', 'show')->name('booking.show');
-    Route::post('/b/{code}/cancel', 'cancel')->middleware('throttle:20,1')->name('booking.cancel');
-    Route::get('/b/{code}/calendar.ics', 'calendar')->name('booking.ics');
+    // The booking site's JSON endpoints and the customer's booking page.
+    Route::get('/api/live', LiveController::class)->name('api.live');
+    Route::get('/api/availability', AvailabilityController::class)->name('api.availability');
+    Route::post('/api/bookings', [BookingController::class, 'store'])->middleware('throttle:bookings')->name('api.bookings');
+
+    Route::controller(BookingController::class)->where(['code' => 'SP-[2-9A-HJKMNP-Z]{4}'])->group(function () {
+        Route::get('/b/{code}', 'show')->name('booking.show');
+        Route::post('/b/{code}/cancel', 'cancel')->middleware('throttle:20,1')->name('booking.cancel');
+        Route::get('/b/{code}/calendar.ics', 'calendar')->name('booking.ics');
+    });
 });
 
 Route::get('/i/{token}', [InvoiceController::class, 'show'])

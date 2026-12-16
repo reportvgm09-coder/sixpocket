@@ -31,6 +31,7 @@ use App\Counter\SwitchPlayers;
 use App\Counter\UnblockStation;
 use App\Enums\Game;
 use App\Enums\PlayerMode;
+use App\Hub\HubStatus;
 use App\Models\Bill;
 use App\Models\BillLine;
 use App\Models\Booking;
@@ -65,6 +66,10 @@ class Counter extends Component
     /** Which sheet is open: start, manage, bill, block, bills, bookings, booking or phone. */
     #[Locked]
     public ?string $sheet = null;
+
+    /** The return to the internet this counter has already announced. */
+    #[Locked]
+    public ?string $backOnlineSeen = null;
 
     #[Locked]
     public ?int $stationId = null;
@@ -530,10 +535,18 @@ class Counter extends Component
     {
         $now = now();
         $board = CounterBoard::for($this->club(), $now);
+        $hub = HubStatus::forCounter($now);
+
+        // "Back online" is said once per return, not on every refresh.
+        if ($hub !== null && $hub['back_online'] !== null && $hub['back_online_at'] !== $this->backOnlineSeen) {
+            $this->backOnlineSeen = $hub['back_online_at'];
+            $this->toast($hub['back_online']);
+        }
 
         return view('livewire.counter', [
             'board' => $board,
             'now' => $now,
+            'hub' => $hub,
             'waiting' => count(array_filter($board['open_bills'], fn ($b) => ! $b['running'])),
         ] + $this->sheetData($board, $now));
     }
