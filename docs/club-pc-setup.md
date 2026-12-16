@@ -38,7 +38,7 @@ once per club, in this order. It takes about 30 minutes.
 ## 2. Install the counter app
 
 1. Download the installer: on GitHub, open the repository's **Releases** page
-   and download `The Six Pocket counter Setup x.y.z.exe` from the latest
+   and download `The Six Pocket counter-x.y.z-setup.exe` from the latest
    release. (For a test build, open **Actions → Desktop app (Windows)**, pick
    the run, and download `sixpocket-counter-installer`.)
 2. Run it. Windows shows **"Windows protected your PC"** because the installer
