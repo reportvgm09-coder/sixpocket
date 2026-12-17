@@ -1,0 +1,54 @@
+<?php
+
+use App\Filament\Pages\Home;
+use App\Models\User;
+use Illuminate\Support\Carbon;
+use Livewire\Livewire;
+
+beforeEach(fn () => Carbon::setTestNow(ist('2026-12-10 15:00')));
+
+it('sends a guest to the sign-in page', function () {
+    $this->get('/admin')->assertRedirect('/login');
+});
+
+it('lets the owner in', function () {
+    owner();
+
+    $this->get('/admin')->assertOk()->assertSee('The Six Pocket');
+});
+
+it('refuses staff with a plain message', function () {
+    $this->actingAs(User::factory()->staff(readyClub())->create())
+        ->get('/admin')
+        ->assertForbidden()
+        ->assertSee('You don’t have access to the owner pages.');
+});
+
+it('refuses staff calling a panel page directly', function () {
+    $staff = User::factory()->staff(readyClub())->create();
+
+    Livewire::actingAs($staff)->test(Home::class)->assertForbidden();
+});
+
+it('signs out a switched-off owner', function () {
+    owner()->update(['active' => false]);
+
+    $this->get('/admin')->assertRedirect('/login');
+    $this->assertGuest();
+});
+
+it('has no owner pages on the club PC', function () {
+    owner();
+    pcState();
+
+    $this->get('/admin')->assertNotFound();
+});
+
+it('sends the owner to the counter after signing in on the club PC', function () {
+    $club = readyClub();
+    User::factory()->owner($club)->create(['email' => 'owner@example.com', 'password' => 'chalk-and-cue']);
+    pcState();
+
+    $this->post('/login', ['login' => 'owner@example.com', 'password' => 'chalk-and-cue'])
+        ->assertRedirect('/counter');
+});

@@ -11,6 +11,7 @@ use App\Hub\SyncResult;
 use App\Models\Booking;
 use App\Models\Club;
 use App\Models\Customer;
+use App\Models\Hub;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\PlaySession;
@@ -24,6 +25,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -235,4 +237,33 @@ function pcState(array $set = []): HubState
     }
 
     return $state;
+}
+
+/**
+ * The owner of the launch club, signed in for the test.
+ */
+function owner(): User
+{
+    $club = Club::query()->where('slug', 'six-pocket')->exists()
+        ? tap(Club::query()->where('slug', 'six-pocket')->first(), fn () => config(['sixpocket.club' => 'six-pocket']))
+        : readyClub();
+    $owner = User::factory()->owner($club)->create();
+    test()->actingAs($owner);
+
+    return $owner;
+}
+
+/**
+ * Pairs a club PC with the club on the website (the current club when none
+ * is given), in touch by default so the website keeps taking today's bookings.
+ *
+ * @param  array<string, mixed>  $hub  columns to override
+ */
+function giveClubAPc(?Club $club = null, array $hub = []): Hub
+{
+    return Hub::create([
+        'club_id' => ($club ?? Club::current())->id, 'name' => 'Counter PC',
+        'token_hash' => hash('sha256', Str::random(64)), 'app_version' => '1.0.0', 'caught_up_at' => now(),
+        ...$hub,
+    ]);
 }

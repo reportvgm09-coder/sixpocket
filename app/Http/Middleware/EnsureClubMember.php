@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Models\Club;
+use App\Models\User;
 use Closure;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,16 +20,26 @@ class EnsureClubMember
     {
         $user = $request->user();
 
-        if ($user && (! $user->active || ! $user->roleIn(Club::current()))) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return redirect('/login')->withErrors([
-                'login' => 'You’ve been signed out because this login was switched off. Ask the owner.',
-            ]);
+        if ($user && self::isSwitchedOff($user)) {
+            return self::signOut($request);
         }
 
         return $next($request);
+    }
+
+    public static function isSwitchedOff(User $user): bool
+    {
+        return ! $user->active || ! $user->roleIn(Club::current());
+    }
+
+    public static function signOut(Request $request): RedirectResponse
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/login')->withErrors([
+            'login' => 'You’ve been signed out because this login was switched off. Ask the owner.',
+        ]);
     }
 }

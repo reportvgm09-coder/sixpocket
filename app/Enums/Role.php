@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Support\Mode;
+
 enum Role: string
 {
     case Owner = 'owner';
@@ -13,7 +15,8 @@ enum Role: string
     public function homePath(): string
     {
         return match ($this) {
-            self::Owner => '/admin',
+            // the owner pages live on the website; on the club PC the owner works the counter
+            self::Owner => Mode::isHub() ? '/counter' : '/admin',
             self::Staff => '/counter',
         };
     }

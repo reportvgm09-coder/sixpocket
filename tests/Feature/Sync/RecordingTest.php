@@ -11,7 +11,6 @@ use App\Counter\PayBill;
 use App\Counter\StartSession;
 use App\Enums\Game;
 use App\Models\Club;
-use App\Models\Hub;
 use App\Models\OutboxEntry;
 use App\Models\Rate;
 use App\Models\SyncChange;
@@ -19,19 +18,12 @@ use App\Models\User;
 use App\Sync\SyncRow;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 beforeEach(function () {
     Carbon::setTestNow(ist('2026-12-10 15:00'));
     $this->club = readyClub();
     $this->staff = User::factory()->staff($this->club)->create();
 });
-
-function giveClubAPc(Club $club): Hub
-{
-    // in touch, so the website keeps taking today's bookings
-    return Hub::create(['club_id' => $club->id, 'name' => 'Counter PC', 'token_hash' => hash('sha256', Str::random(64)), 'app_version' => '1.0.0', 'caught_up_at' => now()]);
-}
 
 function onlineBooking(Club $club, string $station = 'Snooker 2', string $at = '2026-12-10 21:00')
 {

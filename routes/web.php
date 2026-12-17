@@ -65,6 +65,5 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('club.member')->group(function () {
         Route::get('/counter', Counter::class)->name('counter');
-        Route::view('/admin', 'admin.index')->middleware('can:use-owner-pages')->name('admin');
     });
 });

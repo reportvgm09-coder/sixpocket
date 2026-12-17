@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\Role;
 use App\Sync\RecordsSync;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +16,7 @@ use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email', 'phone', 'password', 'active'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, RecordsSync;
@@ -42,6 +44,14 @@ class User extends Authenticatable
     /**
      * This user's role at a club, or null if they have none there.
      */
+    /**
+     * Only an active owner of this site's club reaches the owner pages.
+     */
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->active && $this->roleIn(Club::current()) === Role::Owner;
+    }
+
     public function roleIn(Club $club): ?Role
     {
         $membership = $this->clubs()->whereKey($club->getKey())->first();
