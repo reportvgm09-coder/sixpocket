@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Money;
 use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -47,6 +48,18 @@ class CashCount extends Model
     /**
      * Cash taken out of the drawer at the count, for the safe or the bank.
      */
+    /** "₹40 short", "₹40 over" or "Matches". */
+    public function differenceText(): string
+    {
+        $difference = $this->differencePaise();
+
+        return match (true) {
+            $difference < 0 => Money::format(-$difference).' short',
+            $difference > 0 => Money::format($difference).' over',
+            default => 'Matches',
+        };
+    }
+
     public function handedOverPaise(): int
     {
         return $this->counted_paise - $this->left_paise;

@@ -1,0 +1,59 @@
+@use('App\Support\Money')
+@php
+    $t = $today['takings'];
+    $plural = fn (int $n, string $one, string $many) => $n.' '.($n === 1 ? $one : $many);
+@endphp
+<x-filament-panels::page>
+    <div wire:poll.30s class="sp-home">
+        <div class="sp-cards">
+            <div class="sp-card sp-card-lead">
+                <p class="sp-card-label">Takings</p>
+                <p class="sp-card-figure">{{ Money::format($t['takings_paise']) }}</p>
+            </div>
+            <div class="sp-card">
+                <p class="sp-card-label">Tables</p>
+                <p class="sp-card-figure">{{ Money::format(array_sum($t['tables_paise'])) }}</p>
+            </div>
+            <div class="sp-card">
+                <p class="sp-card-label">Café</p>
+                <p class="sp-card-figure">{{ Money::format($t['cafe_paise']) }}</p>
+            </div>
+            <div class="sp-card">
+                <p class="sp-card-label">Bills</p>
+                <p class="sp-card-figure">{{ $t['bills_count'] }}</p>
+            </div>
+        </div>
+        <p class="sp-note">Cash {{ Money::format($t['methods']['cash']) }} · UPI {{ Money::format($t['methods']['upi']) }} · Card {{ Money::format($t['methods']['card']) }}@if ($t['discount_count'] > 0) · Discounts {{ Money::format($t['discount_paise']) }}@endif</p>
+
+        <div class="sp-grid">
+            <x-filament::section>
+                <x-slot name="heading">Now</x-slot>
+                <ul class="sp-floor">
+                    @foreach ($today['floor'] as $station)
+                        <li class="sp-floor-{{ $station['state'] }}"><b>{{ $station['name'] }}</b> <span>{{ $station['text'] }}</span></li>
+                    @endforeach
+                </ul>
+            </x-filament::section>
+
+            <x-filament::section>
+                <x-slot name="heading">Next bookings</x-slot>
+                @forelse ($today['next_bookings'] as $booking)
+                    <p><b>{{ $booking['time'] }}</b> {{ $booking['station'] }}@if ($booking['customer']) · {{ $booking['customer'] }}@endif</p>
+                @empty
+                    <p class="sp-small">No more bookings today.</p>
+                @endforelse
+            </x-filament::section>
+
+            <x-filament::section>
+                <x-slot name="heading">Money</x-slot>
+                <p>{{ $plural($today['open_bills']['count'], 'open bill', 'open bills') }} · {{ Money::format($today['open_bills']['total_paise']) }}</p>
+                <p>Expenses today {{ Money::format($today['expenses_paise']) }}</p>
+                @if ($today['last_count'])
+                    <p>Last cash count {{ $today['last_count']['at'] }}: {{ $today['last_count']['difference'] }}</p>
+                @else
+                    <p class="sp-small">No cash count yet.</p>
+                @endif
+            </x-filament::section>
+        </div>
+    </div>
+</x-filament-panels::page>

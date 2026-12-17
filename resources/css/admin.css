@@ -131,3 +131,39 @@
     flex: none;
     margin-top: 0.05rem;
 }
+
+.sp-home {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.sp-floor {
+    display: grid;
+    gap: 0.45rem;
+}
+
+.sp-floor li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.6rem;
+    background: rgb(255 255 255 / 0.03);
+}
+
+.sp-floor li span {
+    color: rgb(161 161 170);
+    text-align: right;
+}
+
+.sp-floor .sp-floor-in_use {
+    background: rgb(250 2 107 / 0.12);
+}
+
+.sp-floor .sp-floor-in_use span {
+    color: rgb(251 113 170);
+}
+
+.sp-floor .sp-floor-booked span {
+    color: rgb(251 191 36);
+}

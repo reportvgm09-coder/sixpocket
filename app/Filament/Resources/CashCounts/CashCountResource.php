@@ -23,17 +23,6 @@ class CashCountResource extends ReadOnlyResource
 
     protected static ?int $navigationSort = 4;
 
-    public static function difference(CashCount $count): string
-    {
-        $difference = $count->differencePaise();
-
-        return match (true) {
-            $difference < 0 => Money::format(-$difference).' short',
-            $difference > 0 => Money::format($difference).' over',
-            default => 'Matches',
-        };
-    }
-
     public static function table(Table $table): Table
     {
         return $table
@@ -45,7 +34,7 @@ class CashCountResource extends ReadOnlyResource
                 TextColumn::make('expected_paise')->label('Expected')->formatStateUsing(fn (int $state) => Money::format($state)),
                 TextColumn::make('counted_paise')->label('Counted')->formatStateUsing(fn (int $state) => Money::format($state)),
                 TextColumn::make('difference')->label('Difference')->badge()
-                    ->state(fn (CashCount $record) => self::difference($record))
+                    ->state(fn (CashCount $record) => $record->differenceText())
                     ->color(fn (CashCount $record) => match (true) {
                         $record->differencePaise() < 0 => 'danger',
                         $record->differencePaise() > 0 => 'warning',
