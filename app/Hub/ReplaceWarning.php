@@ -14,12 +14,20 @@ final class ReplaceWarning
 {
     public const RECENT_MINUTES = 10;
 
-    public static function check(Club $club, CarbonInterface $now): void
+    public static function check(Club $club, CarbonInterface $now, string $doing = 'Pairing'): void
     {
         $hub = $club->hub()->first();
 
-        if ($hub && ($hub->pending > 0 || ($hub->last_seen_at && $hub->last_seen_at->gt($now->copy()->subMinutes(self::RECENT_MINUTES))))) {
-            throw new HubException("The old PC still has {$hub->pending} changes to send. Pairing now loses them.");
+        if (! $hub) {
+            return;
+        }
+
+        if ($hub->pending > 0) {
+            throw new HubException("The old PC still has {$hub->pending} ".($hub->pending === 1 ? 'change' : 'changes')." to send. {$doing} now loses them.");
+        }
+
+        if ($hub->last_seen_at && $hub->last_seen_at->gt($now->copy()->subMinutes(self::RECENT_MINUTES))) {
+            throw new HubException('The old PC was in touch in the last '.self::RECENT_MINUTES." minutes and may still be working. {$doing} now cuts it off.");
         }
     }
 }

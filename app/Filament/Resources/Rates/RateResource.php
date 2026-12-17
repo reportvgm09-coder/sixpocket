@@ -35,7 +35,7 @@ class RateResource extends OwnerResource
 
     public static function label(Rate $rate): string
     {
-        return $rate->game->label().($rate->mode ? ' · '.$rate->mode->label() : '');
+        return $rate->label();
     }
 
     public static function form(Schema $schema): Schema

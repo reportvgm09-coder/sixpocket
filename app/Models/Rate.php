@@ -24,4 +24,12 @@ class Rate extends Model
     {
         return $this->belongsTo(TaxCategory::class);
     }
+
+    /**
+     * "PS5 · 1 player", "Snooker".
+     */
+    public function label(): string
+    {
+        return $this->game->label().($this->mode ? ' · '.$this->mode->label() : '');
+    }
 }

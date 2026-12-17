@@ -36,7 +36,8 @@ class SyncController extends Controller
             'clock' => ['nullable', 'string', 'max:30'],
         ]);
 
-        $contact = ['last_seen_at' => now(), 'app_version' => $data['app_version'], 'pending' => $data['pending']];
+        // the cursor the PC sends is how far it has fetched and applied
+        $contact = ['last_seen_at' => now(), 'app_version' => $data['app_version'], 'pending' => $data['pending'], 'cursor' => max((int) $hub->cursor, $data['cursor'])];
 
         if (version_compare($data['app_version'], (string) config('sixpocket.hub.min_pc_version'), '<')) {
             $hub->update($contact);

@@ -14,7 +14,7 @@ final class UnpairHub
     public function handle(Club $club, CarbonInterface $now, bool $force = false): void
     {
         if (! $force) {
-            ReplaceWarning::check($club, $now);
+            ReplaceWarning::check($club, $now, 'Disconnecting');
         }
 
         Hub::where('club_id', $club->id)->whereNull('revoked_at')->update(['revoked_at' => $now]);

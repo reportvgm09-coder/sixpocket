@@ -86,13 +86,13 @@ it('warns before replacing or removing a PC that still has changes to send', fun
     expect(fn () => app(IssuePairingCode::class)->handle($this->club, now()))
         ->toThrow(HubException::class, 'The old PC still has 3 changes to send. Pairing now loses them.')
         ->and(fn () => app(UnpairHub::class)->handle($this->club, now()))
-        ->toThrow(HubException::class, 'The old PC still has 3 changes to send. Pairing now loses them.')
+        ->toThrow(HubException::class, 'The old PC still has 3 changes to send. Disconnecting now loses them.')
         ->and(app(IssuePairingCode::class)->handle($this->club, now(), force: true))->toBeString();
 
-    // nothing waiting, but in contact within the last 10 minutes: same warning
+    // nothing waiting, but in contact within the last 10 minutes: it may still be working
     $paired['hub']->update(['pending' => 0, 'last_seen_at' => now()->subMinutes(5)]);
     expect(fn () => app(IssuePairingCode::class)->handle($this->club, now()))
-        ->toThrow(HubException::class, 'The old PC still has 0 changes to send. Pairing now loses them.');
+        ->toThrow(HubException::class, 'The old PC was in touch in the last 10 minutes and may still be working. Pairing now cuts it off.');
 
     app(UnpairHub::class)->handle($this->club, now(), force: true);
     expect($this->club->fresh()->hasHub())->toBeFalse();
