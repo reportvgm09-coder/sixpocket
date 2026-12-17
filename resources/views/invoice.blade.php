@@ -22,6 +22,10 @@
 
         <section class="meta">
             <h1>Tax invoice</h1>
+            @if ($bill->isCancelled())
+                <p class="stamp" role="status">Cancelled</p>
+                <p class="stamp-note">This invoice was cancelled on {{ $bill->cancelled_at->format('j M Y') }}.</p>
+            @endif
             <dl>
                 <div><dt>Invoice</dt><dd>{{ $bill->invoice_number }}</dd></div>
                 <div><dt>Date</dt><dd>{{ $bill->paid_at->format('j M Y, g:i A') }}</dd></div>

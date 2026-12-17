@@ -1352,3 +1352,39 @@ a.btn {
 [x-cloak] {
     display: none !important;
 }
+
+/* ---------- paid bills the owner can cancel (admin design, 8.3) ---------- */
+
+.sheet-sub {
+    margin-top: 18px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.bill-row small {
+    margin-left: 6px;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.paid.cancelled {
+    background: rgba(255, 77, 79, 0.08);
+    border-color: rgba(255, 77, 79, 0.4);
+}
+
+.paid.cancelled > svg {
+    color: #ff6b6d;
+}
+
+.cancel-bill {
+    margin-top: 8px;
+}
+
+.cancel-bill .more-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}

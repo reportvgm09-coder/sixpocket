@@ -68,7 +68,7 @@ class User extends Authenticatable implements FilamentUser
     public function inUse(): bool
     {
         foreach ([
-            'bills' => ['opened_by', 'closed_by'],
+            'bills' => ['opened_by', 'closed_by', 'cancelled_by'],
             'play_sessions' => ['started_by', 'ended_by'],
             'payments' => ['user_id'],
             'station_blocks' => ['user_id'],

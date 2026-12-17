@@ -11,6 +11,19 @@
     @empty
         <p class="empty">No open bills. Every table is settled.</p>
     @endforelse
+
+    @if ($paidToday->isNotEmpty())
+        <h3 class="sheet-sub">Paid today</h3>
+        @foreach ($paidToday as $paid)
+            <button type="button" class="bill-row" wire:click="openBill('{{ $paid->id }}')" wire:key="paid-{{ $paid->id }}">
+                <span class="bill-row-name">{{ $paid->invoice_number }} <small>{{ $paid->paid_at->format('g:i A') }}</small></span>
+                @if ($paid->isCancelled())
+                    <span class="tag tag-cancelled">cancelled</span>
+                @endif
+                <strong>{{ Money::format($paid->total_paise) }}</strong>
+            </button>
+        @endforeach
+    @endif
 </div>
 
 <footer class="sheet-foot">

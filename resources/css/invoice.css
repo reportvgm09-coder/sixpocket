@@ -241,3 +241,22 @@ thead .num {
         display: none;
     }
 }
+
+.stamp {
+    display: inline-block;
+    margin: 8px 0 4px;
+    padding: 4px 12px;
+    border: 3px solid #c0143c;
+    border-radius: 6px;
+    color: #c0143c;
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    transform: rotate(-4deg);
+}
+
+.stamp-note {
+    color: #c0143c;
+    font-size: 13px;
+}

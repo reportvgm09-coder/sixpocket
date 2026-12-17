@@ -18,6 +18,7 @@ use Illuminate\Support\Str;
     'discount_type', 'discount_value', 'discount_reason',
     'subtotal_paise', 'discount_paise', 'round_off_paise', 'total_paise',
     'invoice_number', 'financial_year', 'opened_by', 'closed_by', 'paid_at',
+    'cancelled_at', 'cancelled_by', 'cancel_reason',
 ])]
 class Bill extends Model
 {
@@ -26,6 +27,9 @@ class Bill extends Model
     public const OPEN = 'open';
 
     public const PAID = 'paid';
+
+    /** Paid, then cancelled by the owner: keeps its number, not in takings. */
+    public const CANCELLED = 'cancelled';
 
     protected static function booted(): void
     {
@@ -36,6 +40,7 @@ class Bill extends Model
     {
         return [
             'paid_at' => 'datetime',
+            'cancelled_at' => 'datetime',
             'discount_value' => 'integer',
             'subtotal_paise' => 'integer', 'discount_paise' => 'integer',
             'round_off_paise' => 'integer', 'total_paise' => 'integer',
@@ -45,6 +50,11 @@ class Bill extends Model
     public function isOpen(): bool
     {
         return $this->status === self::OPEN;
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === self::CANCELLED;
     }
 
     public function discount(): ?Discount

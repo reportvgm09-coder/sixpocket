@@ -14,7 +14,7 @@ class InvoiceController extends Controller
 {
     public function show(Request $request, string $token): Response
     {
-        $bill = Bill::where('access_token', $token)->where('status', Bill::PAID)
+        $bill = Bill::where('access_token', $token)->whereIn('status', [Bill::PAID, Bill::CANCELLED])
             ->with('club', 'lines', 'payments')->firstOrFail();
 
         $taxByRate = $bill->lines->groupBy('tax_rate_bp')->sortKeysDesc()->map(fn ($lines) => [

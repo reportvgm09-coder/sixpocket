@@ -5,7 +5,7 @@
     $gst = array_sum(array_map(fn ($r) => $r['cgst_paise'] + $r['sgst_paise'], $summary['tax_by_rate']));
     $total = $summary['total_paise'];
 @endphp
-@include('livewire.counter.sheet-head', ['eyebrow' => $open ? 'Bill' : 'Paid', 'heading' => $label])
+@include('livewire.counter.sheet-head', ['eyebrow' => $open ? 'Bill' : ($bill->isCancelled() ? 'Cancelled' : 'Paid'), 'heading' => $label])
 
 <div class="sheet-body">
     @if ($runningSession)
@@ -17,6 +17,16 @@
             <button type="button" class="btn btn-stop btn-lg" wire:click="stop('{{ $runningSession->id }}')" wire:loading.attr="disabled">
                 <svg aria-hidden="true"><use href="#i-stop"/></svg>Stop the clock
             </button>
+        </div>
+    @endif
+
+    @if ($bill->isCancelled())
+        <div class="paid cancelled" role="status">
+            <svg aria-hidden="true"><use href="#i-x"/></svg>
+            <div>
+                <p class="paid-no">{{ $bill->invoice_number }} · Cancelled</p>
+                <p class="muted-line">Cancelled {{ $bill->cancelled_at->format('j M, g:i A') }} · {{ $bill->cancel_reason }}</p>
+            </div>
         </div>
     @endif
 
@@ -160,5 +170,15 @@
             <a class="btn btn-wa btn-lg" href="{{ $bill->whatsappUrl() }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
         </div>
         <button type="button" class="btn btn-go btn-lg btn-block" wire:click="closeSheet">Done</button>
+        @if ($owner && $bill->status === \App\Models\Bill::PAID)
+            <details wire:ignore.self class="more cancel-bill">
+                <summary>Cancel bill</summary>
+                <div class="more-body">
+                    <p class="muted-line">The bill keeps its number and drops out of takings. Cash isn't changed: if you give money back, record it with Pay out cash.</p>
+                    <input class="inp" wire:model="cancelBillReason" maxlength="120" placeholder="Why is it cancelled?" aria-label="Why is it cancelled?">
+                    <button type="button" class="btn btn-stop" wire:click="cancelPaidBill" wire:loading.attr="disabled">Cancel bill {{ $bill->invoice_number }}</button>
+                </div>
+            </details>
+        @endif
     </footer>
 @endif

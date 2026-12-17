@@ -15,6 +15,7 @@ use App\Counter\AddMenuItem;
 use App\Counter\ApplyDiscount;
 use App\Counter\BlockStation;
 use App\Counter\BookingClash;
+use App\Counter\CancelPaidBill;
 use App\Counter\CashDrawer;
 use App\Counter\CheckInBooking;
 use App\Counter\CountCash;
@@ -57,6 +58,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
@@ -152,6 +154,8 @@ class Counter extends Component
 
     public string $buyerName = '';
 
+    public string $cancelBillReason = '';
+
     /** The cash sheet's open form: null, 'payout' or 'count'. */
     public ?string $cashStep = null;
 
@@ -194,7 +198,7 @@ class Counter extends Component
     public function openBill(string $billId): void
     {
         $this->open('bill', bill: $this->bill($billId));
-        $this->reset('discountType', 'discountValue', 'discountReason', 'split', 'buyerGstin', 'buyerName');
+        $this->reset('discountType', 'discountValue', 'discountReason', 'split', 'buyerGstin', 'buyerName', 'cancelBillReason');
     }
 
     public function openBills(): void
@@ -574,6 +578,20 @@ class Counter extends Component
         });
     }
 
+    /**
+     * The owner's login only (admin design, 8.3).
+     */
+    public function cancelPaidBill(): void
+    {
+        $bill = $this->bill($this->billId);
+
+        $this->attempt(function () use ($bill) {
+            app(CancelPaidBill::class)->handle($bill, $this->cancelBillReason, $this->user());
+            $this->reset('cancelBillReason');
+            $this->toast('Bill cancelled. If you gave money back, record it with Pay out cash.');
+        });
+    }
+
     // ---------- cash ----------
 
     public function payOut(): void
@@ -656,6 +674,7 @@ class Counter extends Component
             'manage' => $this->manageData($board),
             'bill' => $this->billData($now),
             'cash' => $this->cashData($now),
+            'bills' => ['paidToday' => Gate::allows('use-owner-pages') ? $this->paidToday($now) : collect()],
             default => [],
         };
     }
@@ -737,6 +756,22 @@ class Counter extends Component
             'rate' => $stations->first()?->rateFor($mode),
             'offline' => $this->offline($now),
         ];
+    }
+
+    /**
+     * Bills paid (or since cancelled) on this business day, newest first, so
+     * the owner can open one and cancel it.
+     *
+     * @return Collection<int, Bill>
+     */
+    private function paidToday($now)
+    {
+        $today = OpeningHours::businessDate($this->club(), $now)->toDateString();
+
+        return Bill::where('club_id', $this->club()->id)->whereIn('status', [Bill::PAID, Bill::CANCELLED])
+            ->where('paid_at', '>=', $now->copy()->subHours(36))->orderByDesc('paid_at')->get()
+            ->filter(fn (Bill $bill) => OpeningHours::businessDate($this->club(), $bill->paid_at)->toDateString() === $today)
+            ->values();
     }
 
     private function cashData($now): array
