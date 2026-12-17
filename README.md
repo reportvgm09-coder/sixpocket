@@ -75,7 +75,7 @@ This is the booking website, counter screen and owner pages for The Six Pocket s
 
 ## Run it locally
 
-You need PHP 8.3 or newer, Composer, and Node 20 or newer.
+You need PHP 8.3 or newer with the GD extension (with WebP, for café photos), Composer, and Node 20 or newer.
 
 1. Install the PHP packages:
 
