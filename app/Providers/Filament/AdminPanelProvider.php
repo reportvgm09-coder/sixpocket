@@ -6,6 +6,11 @@ use App\Filament\InitialsAvatar;
 use App\Filament\Pages\GstReport;
 use App\Filament\Pages\Home;
 use App\Filament\Pages\Takings;
+use App\Filament\Resources\Bills\Pages\ListBills;
+use App\Filament\Resources\Bills\Pages\ViewBill;
+use App\Filament\Resources\Bookings\Pages\ListBookings;
+use App\Filament\Resources\Bookings\Pages\ViewBooking;
+use App\Filament\Resources\CashCounts\Pages\ListCashCounts;
 use App\Filament\Resources\Expenses\Pages\ListExpenses;
 use App\Http\Middleware\AuthenticateOwner;
 use App\Http\Middleware\OnlyInMode;
@@ -34,7 +39,10 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 class AdminPanelProvider extends PanelProvider
 {
     /** Pages that show money: they warn when the club PC is behind (admin design, 5). */
-    public const MONEY_PAGES = [Home::class, Takings::class, GstReport::class, ListExpenses::class];
+    public const MONEY_PAGES = [
+        Home::class, Takings::class, GstReport::class, ListExpenses::class, ListCashCounts::class,
+        ListBills::class, ViewBill::class, ListBookings::class, ViewBooking::class,
+    ];
 
     public function panel(Panel $panel): Panel
     {

@@ -80,6 +80,24 @@ class Bill extends Model
         return 'https://wa.me/?text='.rawurlencode($text);
     }
 
+    /** @return BelongsTo<User, $this> */
+    public function opener(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'opened_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function closer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'closed_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function canceller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
     /** @return BelongsTo<Club, $this> */
     public function club(): BelongsTo
     {
