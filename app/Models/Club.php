@@ -45,6 +45,22 @@ class Club extends Model
         return array_values(array_filter($required, fn ($label, $column) => blank($this->{$column}), ARRAY_FILTER_USE_BOTH));
     }
 
+    /**
+     * What the counter needs before it can take payment, each with whether
+     * it's done: the GST details, then a rate and code per tax category.
+     *
+     * @return array<string, bool>
+     */
+    public function paymentChecklist(): array
+    {
+        $list = ['GST details' => $this->missingGstDetails() === []];
+        foreach ($this->taxCategories()->orderBy('id')->get() as $category) {
+            $list["Rate and code for {$category->name}"] = $category->isReady();
+        }
+
+        return $list;
+    }
+
     /** @return HasMany<Station, $this> */
     public function stations(): HasMany
     {

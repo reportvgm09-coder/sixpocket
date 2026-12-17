@@ -1,13 +1,21 @@
 <?php
 
+use App\Billing\BillSummary;
+use App\Billing\Discount;
 use App\Booking\BookingCode;
+use App\Counter\AddMenuItem;
+use App\Counter\ApplyDiscount;
+use App\Counter\OpenCafeBill;
+use App\Counter\PayBill;
 use App\Counter\StartSession;
+use App\Counter\StopSession;
 use App\Hub\HubState;
 use App\Hub\HubTransport;
 use App\Hub\IssuePairingCode;
 use App\Hub\PairWithWebsite;
 use App\Hub\SyncCycle;
 use App\Hub\SyncResult;
+use App\Models\Bill;
 use App\Models\Booking;
 use App\Models\Club;
 use App\Models\Customer;
@@ -20,6 +28,7 @@ use App\Models\User;
 use App\Sync\SyncRow;
 use App\Sync\SyncTables;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Database\Seeders\ClubSetupSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -244,10 +253,7 @@ function pcState(array $set = []): HubState
  */
 function owner(): User
 {
-    $club = Club::query()->where('slug', 'six-pocket')->exists()
-        ? tap(Club::query()->where('slug', 'six-pocket')->first(), fn () => config(['sixpocket.club' => 'six-pocket']))
-        : readyClub();
-    $owner = User::factory()->owner($club)->create();
+    $owner = User::factory()->owner(launchClub())->create();
     test()->actingAs($owner);
 
     return $owner;
@@ -266,4 +272,56 @@ function giveClubAPc(?Club $club = null, array $hub = []): Hub
         'token_hash' => hash('sha256', Str::random(64)), 'app_version' => '1.0.0', 'caught_up_at' => now(),
         ...$hub,
     ]);
+}
+
+/**
+ * The launch club (readyClub), set up once per test.
+ */
+function launchClub(): Club
+{
+    if (Club::query()->where('slug', 'six-pocket')->exists()) {
+        config(['sixpocket.club' => 'six-pocket']);
+
+        return Club::current();
+    }
+
+    return readyClub();
+}
+
+/**
+ * A bill paid at the counter through the real billing code: table time on
+ * the station (Snooker 1 for 72 minutes by default: ₹432), a ₹120 Club
+ * sandwich and ₹52 off for a birthday, ₹500 in all, paid in cash unless
+ * other payments are given. With $paidAt the clock is set so it's paid then.
+ *
+ * @param  array<string, int>|null  $payments  method => paise
+ */
+function paidBill(?Station $station = null, int $minutes = 72, ?array $payments = null, ?CarbonInterface $paidAt = null): Bill
+{
+    $club = launchClub();
+    $staff = User::factory()->staff($club)->create();
+    if ($paidAt) {
+        Carbon::setTestNow(CarbonImmutable::instance($paidAt)->subMinutes($minutes));
+    }
+
+    $session = app(StartSession::class)->handle($station ?? station('Snooker 1'), $staff);
+    test()->travel($minutes)->minutes();
+    $bill = app(StopSession::class)->handle($session, $staff);
+    app(AddMenuItem::class)->handle($bill, menuItem($club, 'Club sandwich', 120), $staff);
+    app(ApplyDiscount::class)->handle($bill, Discount::amount(5200), 'Birthday', $staff);
+
+    return app(PayBill::class)->handle($bill, $payments ?? ['cash' => BillSummary::for($bill->fresh())['total_paise']], $staff);
+}
+
+/**
+ * A ₹120 café bill (one Club sandwich), paid in cash now.
+ */
+function nextPaidBill(): Bill
+{
+    $club = launchClub();
+    $staff = User::factory()->staff($club)->create();
+    $bill = app(OpenCafeBill::class)->handle($club, $staff);
+    app(AddMenuItem::class)->handle($bill, menuItem($club, 'Club sandwich', 120), $staff);
+
+    return app(PayBill::class)->handle($bill, ['cash' => 12000], $staff);
 }

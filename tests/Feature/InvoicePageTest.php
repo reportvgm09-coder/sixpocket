@@ -1,12 +1,8 @@
 <?php
 
-use App\Billing\Discount;
 use App\Counter\AddMenuItem;
-use App\Counter\ApplyDiscount;
 use App\Counter\OpenCafeBill;
 use App\Counter\PayBill;
-use App\Counter\StartSession;
-use App\Counter\StopSession;
 use App\Livewire\Counter;
 use App\Models\Bill;
 use App\Models\User;
@@ -17,19 +13,6 @@ beforeEach(function () {
     $this->staff = User::factory()->staff($this->club)->create();
     Carbon::setTestNow(Carbon::parse('2026-12-10 19:00', 'Asia/Kolkata'));
 });
-
-/** ₹432 of snooker and a ₹120 sandwich, ₹52 off, paid ₹500 in cash at 8:12 PM. */
-function paidBill(): Bill
-{
-    $staff = test()->staff;
-    $session = app(StartSession::class)->handle(station('Snooker 1'), $staff);
-    test()->travel(72)->minutes();
-    $bill = app(StopSession::class)->handle($session, $staff);
-    app(AddMenuItem::class)->handle($bill, menuItem(test()->club, 'Club sandwich', 120), $staff);
-    app(ApplyDiscount::class)->handle($bill, Discount::amount(5200), 'Birthday', $staff);
-
-    return app(PayBill::class)->handle($bill, ['cash' => 50000], $staff);
-}
 
 it('shows a paid bill as a GST tax invoice', function () {
     $bill = paidBill();

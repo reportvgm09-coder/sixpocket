@@ -33,7 +33,7 @@ class InvoiceNumbers
         $now = now();
 
         DB::table('invoice_counters')->insertOrIgnore([
-            'club_id' => $club->id, 'financial_year' => $year, 'last_number' => 0,
+            'club_id' => $club->id, 'financial_year' => $year, 'prefix' => $club->invoice_prefix, 'last_number' => 0,
             'created_at' => $now, 'updated_at' => $now,
         ]);
 
@@ -46,7 +46,8 @@ class InvoiceNumbers
         SyncRecorder::invoiceCounter($club->id, $year);
 
         return [
-            'number' => sprintf('%s/%s/%06d', $club->invoice_prefix, $year, $number),
+            // the year keeps the prefix it started with
+            'number' => sprintf('%s/%s/%06d', $counter->prefix ?? $club->invoice_prefix, $year, $number),
             'financial_year' => $year,
         ];
     }

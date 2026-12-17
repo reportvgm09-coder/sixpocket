@@ -123,6 +123,7 @@ final class SyncRow
 
         if ($local === null) {
             DB::table('invoice_counters')->insert($match + [
+                'prefix' => $row['prefix'] ?? null,
                 'last_number' => (int) $row['last_number'],
                 'created_at' => $row['created_at'] ?? now(),
                 'updated_at' => $row['updated_at'] ?? now(),

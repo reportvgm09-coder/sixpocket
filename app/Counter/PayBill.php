@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class PayBill
 {
-    private const GSTIN = '/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/';
+    public const GSTIN = '/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/';
 
     public function __construct(private InvoiceNumbers $invoiceNumbers) {}
 
