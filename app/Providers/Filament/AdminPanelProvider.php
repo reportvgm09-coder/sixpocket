@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\InitialsAvatar;
 use App\Http\Middleware\AuthenticateOwner;
 use App\Http\Middleware\OnlyInMode;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -31,6 +32,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->brandName('The Six Pocket')
             ->favicon('/favicon.ico')
+            ->defaultAvatarProvider(InitialsAvatar::class)
             ->colors(['primary' => Color::hex('#fa026b')])
             ->darkMode(true, isForced: true)
             ->navigationGroups(['Today', 'Money', 'Club', 'People and devices'])

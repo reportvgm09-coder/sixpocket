@@ -27,6 +27,10 @@
         <p class="flag flag-block"><svg aria-hidden="true"><use href="#i-alert"/></svg>Double-booked with {{ $row['clash'] }}</p>
     @endif
 
+    @if ($row['station_off'])
+        <p class="flag flag-block"><svg aria-hidden="true"><use href="#i-alert"/></svg>{{ $row['station'] }} is switched off. Move this booking to another table.</p>
+    @endif
+
     @if ($row['no_shows'] >= 2)
         <p class="flag flag-block"><svg aria-hidden="true"><use href="#i-alert"/></svg>This number has missed {{ $row['no_shows'] }} bookings.</p>
     @endif

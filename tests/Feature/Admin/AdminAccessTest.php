@@ -52,3 +52,9 @@ it('sends the owner to the counter after signing in on the club PC', function ()
     $this->post('/login', ['login' => 'owner@example.com', 'password' => 'chalk-and-cue'])
         ->assertRedirect('/counter');
 });
+
+it('draws the owner\'s avatar itself, without sending their name anywhere', function () {
+    owner()->update(['name' => 'Rahul Mehta']);
+
+    $this->get('/admin')->assertOk()->assertDontSee('ui-avatars.com');
+});

@@ -17,6 +17,9 @@
             @if ($b['clash'])
                 <span class="flag">Double-booked</span>
             @endif
+            @if ($b['station_off'])
+                <span class="flag">Table off</span>
+            @endif
             @if ($b['no_shows'] >= 2)
                 <span class="flag">{{ $b['no_shows'] }} no-shows</span>
             @endif

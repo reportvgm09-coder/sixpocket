@@ -91,6 +91,7 @@ final class CounterBoard
             'status' => $booking->status,
             'no_shows' => self::noShows($booking->customer),
             'clash' => self::clash($booking, $sameDay),
+            'station_off' => ! $booking->station->active,
         ];
     }
 

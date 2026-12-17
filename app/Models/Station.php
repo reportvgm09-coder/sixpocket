@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Game;
 use App\Enums\PlayerMode;
+use App\Support\InUse;
 use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -44,6 +45,14 @@ class Station extends Model
     }
 
     /** @return HasMany<PlaySession, $this> */
+    /**
+     * Played or booked ever: it can only be switched off, not deleted.
+     */
+    public function inUse(): bool
+    {
+        return InUse::by('station_id', $this->id, ['bookings', 'play_sessions', 'session_segments', 'station_blocks']);
+    }
+
     public function sessions(): HasMany
     {
         return $this->hasMany(PlaySession::class);
