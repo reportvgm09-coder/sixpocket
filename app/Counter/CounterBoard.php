@@ -3,6 +3,7 @@
 namespace App\Counter;
 
 use App\Billing\BillSummary;
+use App\Booking\BookingRules;
 use App\Booking\OpeningHours;
 use App\Models\Bill;
 use App\Models\BillLine;
@@ -49,7 +50,7 @@ final class CounterBoard
 
         // A booking waits for its customer until its start plus the grace
         // period; the earliest one waiting on each station comes next.
-        $grace = (int) config('sixpocket.booking.grace_minutes');
+        $grace = BookingRules::for($club)->graceMinutes;
         $next = $bookings
             ->filter(fn (Booking $b) => $b->status === Booking::BOOKED && $b->starts_at->addMinutes($grace)->greaterThan($now))
             ->groupBy('station_id')->map->first();

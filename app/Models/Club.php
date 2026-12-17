@@ -13,7 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['name', 'slug', 'legal_name', 'gstin', 'address', 'state', 'state_code', 'invoice_prefix', 'phone', 'whatsapp', 'maps_url'])]
+#[Fillable(['name', 'slug', 'legal_name', 'gstin', 'address', 'state', 'state_code', 'invoice_prefix', 'phone', 'whatsapp', 'maps_url',
+    'window_days', 'staff_window_days', 'durations', 'min_minutes', 'max_upcoming_per_phone', 'grace_minutes', 'walkin_hold_minutes', 'billing_minimum_minutes'])]
 class Club extends Model
 {
     /** @use HasFactory<ClubFactory> */

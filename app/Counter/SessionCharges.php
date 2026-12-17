@@ -4,6 +4,8 @@ namespace App\Counter;
 
 use App\Billing\Segment;
 use App\Billing\TimeCharge;
+use App\Booking\BookingRules;
+use App\Models\Club;
 use App\Models\PlaySession;
 use App\Models\SessionSegment;
 use Carbon\CarbonInterface;
@@ -28,7 +30,7 @@ final class SessionCharges
             $segments->map(fn (SessionSegment $s) => new Segment(
                 $s->rate_paise_per_hour, $s->started_at, $s->ended_at ?? $until, $s->label(),
             ))->all(),
-            max((int) config('sixpocket.billing_minimum_minutes'), $session->booking?->minutes() ?? 0),
+            max(BookingRules::for(Club::findOrFail($session->club_id))->billingMinimumMinutes, $session->booking?->minutes() ?? 0),
         );
 
         $lines = [];

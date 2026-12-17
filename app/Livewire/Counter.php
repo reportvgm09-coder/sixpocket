@@ -7,6 +7,7 @@ use App\Billing\Discount;
 use App\Booking\Availability;
 use App\Booking\BookingException;
 use App\Booking\BookingRequest;
+use App\Booking\BookingRules;
 use App\Booking\CancelBooking;
 use App\Booking\CreateBooking;
 use App\Booking\OpeningHours;
@@ -644,7 +645,7 @@ class Counter extends Component
         $game = Game::tryFrom($this->phoneGame) ?? Game::Snooker;
         $stations = $this->club()->stations()->where('game', $game)->where('active', true)->orderBy('number')->get();
         $station = ctype_digit($this->phoneStation) ? $stations->firstWhere('id', (int) $this->phoneStation) : null;
-        $dates = OpeningHours::bookableDates($this->club(), $now, (int) config('sixpocket.booking.staff_window_days'));
+        $dates = OpeningHours::bookableDates($this->club(), $now, BookingRules::for($this->club())->staffWindowDays);
         try {
             $date = CarbonImmutable::createFromFormat('!Y-m-d', $this->phoneDate, config('app.timezone'));
         } catch (Throwable) {
