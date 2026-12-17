@@ -36,6 +36,9 @@
                 <svg aria-hidden="true"><use href="#i-receipt"/></svg><span>Open bills</span>
                 <b class="count {{ $waiting ? 'is-on' : '' }}">{{ $waiting }}</b>
             </button>
+            <button type="button" class="tb" wire:click="openCash">
+                <svg aria-hidden="true"><use href="#i-cash"/></svg><span>Cash</span>
+            </button>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button class="tb tb-quiet">Sign out</button>

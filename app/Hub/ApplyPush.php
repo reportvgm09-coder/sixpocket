@@ -34,7 +34,7 @@ final class ApplyPush
     ];
 
     /** Columns that name a staff login. */
-    private const USERS = ['opened_by', 'closed_by', 'started_by', 'ended_by', 'user_id', 'cancelled_by', 'created_by', 'recorded_by'];
+    private const USERS = ['opened_by', 'closed_by', 'started_by', 'ended_by', 'user_id', 'cancelled_by', 'created_by', 'recorded_by', 'counted_by'];
 
     /**
      * @param  list<array{id: int, table_name: string, row_id: string, op: string, row: ?array}>  $entries

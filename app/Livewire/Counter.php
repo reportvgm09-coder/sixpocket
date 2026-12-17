@@ -15,7 +15,9 @@ use App\Counter\AddMenuItem;
 use App\Counter\ApplyDiscount;
 use App\Counter\BlockStation;
 use App\Counter\BookingClash;
+use App\Counter\CashDrawer;
 use App\Counter\CheckInBooking;
+use App\Counter\CountCash;
 use App\Counter\CounterBoard;
 use App\Counter\CounterException;
 use App\Counter\DiscardBill;
@@ -24,12 +26,14 @@ use App\Counter\MoveBooking;
 use App\Counter\MoveSession;
 use App\Counter\OpenCafeBill;
 use App\Counter\PayBill;
+use App\Counter\PayOutCash;
 use App\Counter\RemoveOneItem;
 use App\Counter\SetExpectedEnd;
 use App\Counter\StartSession;
 use App\Counter\StopSession;
 use App\Counter\SwitchPlayers;
 use App\Counter\UnblockStation;
+use App\Counter\UndoPayOut;
 use App\Enums\Game;
 use App\Enums\PlayerMode;
 use App\Hub\HubState;
@@ -40,6 +44,8 @@ use App\Models\Bill;
 use App\Models\BillLine;
 use App\Models\Booking;
 use App\Models\Club;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\PlaySession;
@@ -146,6 +152,21 @@ class Counter extends Component
 
     public string $buyerName = '';
 
+    /** The cash sheet's open form: null, 'payout' or 'count'. */
+    public ?string $cashStep = null;
+
+    public string $payOutRupees = '';
+
+    public int|string $payOutCategory = '';
+
+    public string $payOutNote = '';
+
+    public string $countedRupees = '';
+
+    public string $leftRupees = '';
+
+    public string $countNote = '';
+
     public function boot(): void
     {
         abort_unless($this->user()->active && $this->user()->roleIn($this->club()), 403);
@@ -221,6 +242,12 @@ class Counter extends Component
     {
         $this->open('booking', booking: $this->booking($bookingId));
         $this->reset('cancelReason');
+    }
+
+    public function openCash(): void
+    {
+        $this->open('cash');
+        $this->reset('cashStep', 'payOutRupees', 'payOutCategory', 'payOutNote', 'countedRupees', 'leftRupees', 'countNote');
     }
 
     public function closeSheet(): void
@@ -547,6 +574,48 @@ class Counter extends Component
         });
     }
 
+    // ---------- cash ----------
+
+    public function payOut(): void
+    {
+        $this->attempt(function () {
+            $paise = self::paise($this->payOutRupees);
+            $paidOut = app(PayOutCash::class)->handle($this->club(), max(0, $paise), (int) $this->payOutCategory, $this->payOutNote, $this->user());
+            $this->reset('cashStep', 'payOutRupees', 'payOutCategory', 'payOutNote');
+            $this->toast('Paid out '.self::money($paidOut->amount_paise).' · '.$paidOut->note.'.');
+        });
+    }
+
+    public function undoPayOut(string $id): void
+    {
+        $paidOut = Expense::where('club_id', $this->club()->id)->where('source', Expense::COUNTER)->findOrFail($id);
+
+        $this->attempt(function () use ($paidOut) {
+            app(UndoPayOut::class)->handle($paidOut, $this->user(), now());
+            $this->toast('Paid-out undone.');
+        });
+    }
+
+    public function countCash(): void
+    {
+        $this->attempt(function () {
+            $counted = self::paise($this->countedRupees);
+            $left = self::paise($this->leftRupees);
+            if ($counted < 0 || $left < 0) {
+                throw new CounterException('Enter the cash counted and left in rupees, like 2225 or 2000.');
+            }
+
+            $count = app(CountCash::class)->handle($this->club(), $counted, $left, $this->countNote, $this->user(), now());
+            $difference = $count->differencePaise();
+            $this->reset('cashStep', 'countedRupees', 'leftRupees', 'countNote');
+            $this->toast('Counted '.self::money($count->counted_paise).'. '.match (true) {
+                $difference < 0 => self::money(-$difference).' short.',
+                $difference > 0 => self::money($difference).' over.',
+                default => 'Matches.',
+            });
+        });
+    }
+
     // ---------- view ----------
 
     public function render(): View
@@ -586,6 +655,7 @@ class Counter extends Component
             'start' => ['station' => $this->station($this->stationId)] + $this->clashData(),
             'manage' => $this->manageData($board),
             'bill' => $this->billData($now),
+            'cash' => $this->cashData($now),
             default => [],
         };
     }
@@ -666,6 +736,24 @@ class Counter extends Component
             'durations' => $chosen ? Availability::durationsFor($chosen['max_minutes']) : [],
             'rate' => $stations->first()?->rateFor($mode),
             'offline' => $this->offline($now),
+        ];
+    }
+
+    private function cashData($now): array
+    {
+        $drawer = CashDrawer::now($this->club(), $now);
+        $lastCount = $drawer['since'];
+
+        return [
+            'drawer' => $drawer,
+            'sinceText' => match (true) {
+                $lastCount === null => 'Since the first sale',
+                $lastCount->gt($now->copy()->subHours(12)) => 'Since the '.$lastCount->format('g:i A').' count',
+                default => 'Since the count on '.$lastCount->format('j M, g:i A'),
+            },
+            'undoable' => fn (Expense $paidOut) => $paidOut->recorded_by === $this->user()->id
+                && $paidOut->created_at->gte($now->copy()->subMinutes(UndoPayOut::MINUTES)),
+            'categories' => ExpenseCategory::where('club_id', $this->club()->id)->where('hidden', false)->orderBy('sort')->orderBy('name')->get(),
         ];
     }
 

@@ -39,6 +39,11 @@ class HubPruneCommand extends Command
                 ->whereNotIn('id', $this->waiting('activity_log'))->delete();
             $counts['paid-outs'] = DB::table('expenses')->where('created_at', '<', $cutoff)
                 ->whereNotIn('id', $this->waiting('expenses'))->delete();
+            // the latest count stays: the drawer's next period starts from it
+            $latest = DB::table('cash_counts')->orderByDesc('counted_at')->orderByDesc('id')->value('id');
+            $counts['cash counts'] = DB::table('cash_counts')->where('counted_at', '<', $cutoff)
+                ->when($latest, fn ($q) => $q->where('id', '!=', $latest))
+                ->whereNotIn('id', $this->waiting('cash_counts'))->delete();
             $counts['bookings'] = $this->pruneBookings();
             $counts['customers'] = DB::table('customers')->whereNotIn('id', DB::table('bookings')->select('customer_id'))->delete();
 
