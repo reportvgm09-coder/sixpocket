@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Support\InUse;
 use App\Sync\RecordsSync;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -30,6 +31,7 @@ class User extends Authenticatable implements FilamentUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'active' => 'boolean',
+            'signed_out_at' => 'datetime',
         ];
     }
 
@@ -42,9 +44,6 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /**
-     * This user's role at a club, or null if they have none there.
-     */
-    /**
      * Only an active owner of this site's club reaches the owner pages.
      */
     public function canAccessPanel(Panel $panel): bool
@@ -52,10 +51,37 @@ class User extends Authenticatable implements FilamentUser
         return $this->active && $this->roleIn(Club::current()) === Role::Owner;
     }
 
+    /**
+     * This user's role at a club, or null if they have none there.
+     */
     public function roleIn(Club $club): ?Role
     {
         $membership = $this->clubs()->whereKey($club->getKey())->first();
 
         return $membership ? Role::tryFrom($membership->pivot->role) : null;
+    }
+
+    /**
+     * Has done anything at a counter or on a booking: kept, so old bills and
+     * the activity log still say who.
+     */
+    public function inUse(): bool
+    {
+        foreach ([
+            'bills' => ['opened_by', 'closed_by'],
+            'play_sessions' => ['started_by', 'ended_by'],
+            'payments' => ['user_id'],
+            'station_blocks' => ['user_id'],
+            'activity_log' => ['user_id'],
+            'bookings' => ['created_by', 'cancelled_by'],
+        ] as $table => $columns) {
+            foreach ($columns as $column) {
+                if (InUse::by($column, $this->id, [$table])) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

@@ -30,8 +30,8 @@ class AuthenticateOwner extends Authenticate
         $user = $guard->user();
 
         // runs ahead of the panel's other middleware, so it signs out a switched-off login itself
-        if ($user instanceof User && EnsureClubMember::isSwitchedOff($user)) {
-            throw new HttpResponseException(EnsureClubMember::signOut($request));
+        if ($user instanceof User && ($why = EnsureClubMember::refusal($request, $user))) {
+            throw new HttpResponseException(EnsureClubMember::signOut($request, $why));
         }
 
         abort_unless($user instanceof FilamentUser && $user->canAccessPanel(Filament::getCurrentOrDefaultPanel()), 403, self::REFUSED);

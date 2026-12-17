@@ -6,6 +6,7 @@ use App\Support\Mode;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 /**
  * One row as it travels between the club PC and the website: taken as a
@@ -55,6 +56,7 @@ final class SyncRow
         return match ($table) {
             'bookings' => self::applyBooking($row, $fromHub),
             'invoice_counters' => self::applyInvoiceCounter($row),
+            'users' => self::applyUser($row),
             default => self::upsert($table, $row),
         };
     }
@@ -136,6 +138,29 @@ final class SyncRow
         }
 
         return (array) DB::table('invoice_counters')->where($match)->first();
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    /**
+     * A login the owner signed out everywhere: its "keep me signed in"
+     * devices on this side stop working too (remember tokens never travel).
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private static function applyUser(array $row): array
+    {
+        $before = DB::table('users')->where('id', $row['id'])->value('signed_out_at');
+        $applied = self::upsert('users', $row);
+
+        if (($applied['signed_out_at'] ?? null) !== null && $applied['signed_out_at'] !== $before) {
+            DB::table('users')->where('id', $row['id'])->update(['remember_token' => Str::random(60)]);
+        }
+
+        return $applied;
     }
 
     /**

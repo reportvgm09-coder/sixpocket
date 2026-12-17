@@ -2,9 +2,11 @@
 
 namespace App\Sync;
 
+use App\Models\Club;
 use App\Models\Hub;
 use App\Models\OutboxEntry;
 use App\Models\SyncChange;
+use App\Models\User;
 use App\Support\Mode;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -68,6 +70,26 @@ final class SyncRecorder
     {
         if (Mode::isCloud()) {
             SyncChange::create(['club_id' => $clubId, 'table_name' => $table, 'row_id' => $id, 'op' => 'upsert', 'created_at' => now()]);
+        }
+    }
+
+    /**
+     * A login joined a club or changed role there. The role is kept on the
+     * club_user row, which Eloquent writes without a model, so the login and
+     * that row are logged by hand for the club's PC.
+     */
+    public static function membership(User $user, Club $club): void
+    {
+        if (! Mode::isCloud() || ! Hub::where('club_id', $club->id)->whereNull('revoked_at')->exists()) {
+            return;
+        }
+
+        $membership = DB::table('club_user')->where('club_id', $club->id)->where('user_id', $user->id)->value('id');
+
+        foreach (['users' => $user->id, 'club_user' => $membership] as $table => $id) {
+            if ($id !== null) {
+                SyncChange::create(['club_id' => $club->id, 'table_name' => $table, 'row_id' => (string) $id, 'op' => 'upsert', 'created_at' => now()]);
+            }
         }
     }
 
