@@ -325,3 +325,16 @@ function nextPaidBill(): Bill
 
     return app(PayBill::class)->handle($bill, ['cash' => 12000], $staff);
 }
+
+/**
+ * A café bill with one of the item, paid in cash.
+ */
+function paidBillWith(MenuItem $item): Bill
+{
+    $club = launchClub();
+    $staff = User::factory()->staff($club)->create();
+    $bill = app(OpenCafeBill::class)->handle($club, $staff);
+    app(AddMenuItem::class)->handle($bill, $item, $staff);
+
+    return app(PayBill::class)->handle($bill, ['cash' => $item->price_paise], $staff);
+}

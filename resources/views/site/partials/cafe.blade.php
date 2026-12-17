@@ -7,7 +7,11 @@
         <div class="menu-rail">
             @foreach ($menu as $i => $item)
                 <div class="mi">
-                    <div class="ph ph-{{ $i % 4 }}" aria-hidden="true"><span>{{ mb_substr($item->name, 0, 1) }}</span></div>
+                    @if ($item->photo_path)
+                        <img class="ph" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($item->photo_path) }}" alt="" width="150" height="150" loading="lazy" decoding="async">
+                    @else
+                        <div class="ph ph-{{ $i % 4 }}" aria-hidden="true"><span>{{ mb_substr($item->name, 0, 1) }}</span></div>
+                    @endif
                     <b>{{ $item->name }}</b>
                     <span>{{ \App\Support\Money::format($item->price_paise) }}</span>
                 </div>

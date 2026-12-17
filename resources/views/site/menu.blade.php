@@ -15,8 +15,11 @@
                     <h2>{{ $category->name }}</h2>
                     <ul class="menu-list">
                         @foreach ($category->items as $item)
-                            <li @class(['na' => ! $item->available])>
-                                <div>
+                            <li @class(['na' => ! $item->available, 'has-photo' => $item->photo_path])>
+                                @if ($item->photo_path)
+                                    <img class="menu-photo" src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($item->photo_path) }}" alt="" width="72" height="72" loading="lazy" decoding="async">
+                                @endif
+                                <div class="menu-text">
                                     <b>
                                         @if (! is_null($item->veg))
                                             <i @class(['veg', 'nv' => ! $item->veg]) title="{{ $item->veg ? 'Veg' : 'Non-veg' }}"><span class="sr">{{ $item->veg ? 'Veg' : 'Non-veg' }}</span></i>

@@ -24,4 +24,9 @@ class MenuCategory extends Model
     {
         return $this->hasMany(MenuItem::class);
     }
+
+    public function inUse(): bool
+    {
+        return $this->items()->exists();
+    }
 }
