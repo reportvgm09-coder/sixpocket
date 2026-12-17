@@ -56,6 +56,7 @@ it('shows last month\'s GST report by default, and downloads it', function () {
         ->assertSet('from', '2026-11-01')
         ->assertSet('to', '2026-11-30')
         ->assertSee('No invoices')
+        ->assertSee('By the date on each invoice, so a bill paid after midnight is in the next day.')
         ->callAction('csv')->assertFileDownloaded('gst-2026-11-01-to-2026-11-30.csv');
 });
 

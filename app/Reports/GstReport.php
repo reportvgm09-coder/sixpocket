@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\DB;
  * The GST report for the accountant (admin design, 7.2; main design, 8.1).
  * Every figure is the tax stored on each bill line when it was paid. The
  * invoice count and numbers include cancelled invoices, which are listed;
- * their figures are left out.
+ * their figures are left out. Unlike takings, invoices go by the calendar
+ * date printed on them, as GST returns do: a bill paid at 12:30 AM on
+ * 1 April is in April, with April's invoice number.
  */
 final class GstReport
 {
@@ -22,7 +24,7 @@ final class GstReport
     {
         $bills = DB::table('bills')->where('club_id', $club->id)
             ->whereIn('status', [Bill::PAID, Bill::CANCELLED])
-            ->where('paid_at', '>=', $range->start)->where('paid_at', '<', $range->end);
+            ->where('paid_at', '>=', $range->from)->where('paid_at', '<', $range->to->addDay());
 
         $issued = (clone $bills)->orderBy('paid_at')->orderBy('invoice_number')->get(['invoice_number', 'status']);
         $paid = (clone $bills)->where('status', Bill::PAID)->select('id');

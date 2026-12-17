@@ -65,7 +65,7 @@ This is the booking website, counter screen and owner pages for The Six Pocket s
 
 - **Home:** today's takings so far, every table now, the rest of today's bookings, open bills, today's expenses, the last cash count and when the club PC last sent its records. It refreshes every 30 seconds.
 - **Money:**
-  - **Takings** and the **GST report** for any dates, by business day (a bill paid at 12:30 AM counts in the night before), with CSV downloads for the accountant. Cancelled bills are listed but never counted.
+  - **Takings** and the **GST report** for any dates, with CSV downloads for the accountant. Takings go by business day (a bill paid at 12:30 AM counts in the night before); the GST report goes by the date on each invoice, as GST returns do. Cancelled bills are listed but never counted.
   - **Expenses** (the owner's, with an optional receipt photo, and the counter's paid-outs, read only) and **Cash counts** (read only).
   - **Bills** and **Bookings**: search and open them. A booking can be cancelled with a reason, even while the club PC is offline; a check-in made on the PC first still wins.
   - When the club has a PC that hasn't sent its records in the last minute, these pages say since when.

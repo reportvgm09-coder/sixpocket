@@ -65,11 +65,20 @@ it('is empty for a range with no invoices', function () {
     expect(gst('2026-11-01', '2026-11-30'))->toMatchArray(['invoices' => 0, 'first' => null, 'last' => null, 'cancelled' => [], 'by_rate' => [], 'by_code' => [], 'b2b' => []]);
 });
 
-it('puts a bill paid at 12:30 AM in the month its night belongs to', function () {
+it('dates a bill paid at 12:30 AM by its invoice, so it is in the next month', function () {
     $late = paidBill(station('Snooker 1'), 60, null, ist('2026-12-01 00:30'));
 
-    expect(gst('2026-11-01', '2026-11-30')['last'])->toBe($late->invoice_number)
-        ->and(gst('2026-12-01', '2026-12-31')['invoices'])->toBe(0);
+    expect(gst('2026-12-01', '2026-12-31'))->toMatchArray(['invoices' => 1, 'first' => $late->invoice_number])
+        ->and(gst('2026-11-01', '2026-11-30')['invoices'])->toBe(0);
+});
+
+it('keeps a new financial year\'s first invoice out of March, past midnight on 31 March', function () {
+    Carbon::setTestNow(ist('2027-04-01 01:00'));
+    $march = paidBill(station('Snooker 1'), 60, null, ist('2027-03-31 23:00'));
+    $april = paidBill(station('Snooker 2'), 60, null, ist('2027-04-01 00:30'));
+
+    expect(gst('2027-03-01', '2027-03-31'))->toMatchArray(['invoices' => 1, 'last' => $march->invoice_number])
+        ->and(gst('2027-04-01', '2027-04-30'))->toMatchArray(['invoices' => 1, 'first' => $april->invoice_number]);
 });
 
 it('writes the rates, the codes and the B2B invoices to CSV', function () {

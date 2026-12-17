@@ -4,6 +4,7 @@
 @endphp
 <x-filament-panels::page>
     @include('filament.reports.range')
+    <p class="sp-small">By the date on each invoice, so a bill paid after midnight is in the next day.</p>
 
     @if ($report['invoices'] === 0)
         <x-filament::section>
