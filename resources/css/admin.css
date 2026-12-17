@@ -1,0 +1,133 @@
+/* The owner pages' own bits on top of Filament's dark theme: report
+   ranges, figure cards, plain tables and the club PC banner. */
+
+.sp-range {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem 1rem;
+}
+
+.sp-range label {
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.8rem;
+    color: rgb(161 161 170);
+}
+
+.sp-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.sp-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+    gap: 0.75rem;
+}
+
+.sp-card {
+    padding: 1rem 1.1rem;
+    border-radius: 0.85rem;
+    background: rgb(24 24 27);
+    border: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.sp-card-lead {
+    border-color: rgb(250 2 107 / 0.55);
+    background: linear-gradient(160deg, rgb(250 2 107 / 0.16), rgb(24 24 27) 70%);
+}
+
+.sp-card-label {
+    font-size: 0.8rem;
+    color: rgb(161 161 170);
+}
+
+.sp-card-figure {
+    margin-top: 0.15rem;
+    font-size: 1.6rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+}
+
+.sp-card-note,
+.sp-small {
+    margin-top: 0.2rem;
+    font-size: 0.8rem;
+    color: rgb(161 161 170);
+}
+
+.sp-note {
+    font-size: 0.875rem;
+    color: rgb(212 212 216);
+}
+
+.sp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1rem;
+}
+
+.sp-dl {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.4rem 1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.sp-dl dd {
+    text-align: right;
+    font-weight: 600;
+}
+
+.sp-table-wrap {
+    overflow-x: auto;
+    margin: -0.25rem;
+    padding: 0.25rem;
+}
+
+.sp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.sp-table th {
+    text-align: left;
+    font-weight: 600;
+    color: rgb(161 161 170);
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.sp-table td {
+    padding: 0.55rem 0.75rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.05);
+}
+
+.sp-table tr.sp-quiet td {
+    color: rgb(113 113 122);
+}
+
+.sp-freshness {
+    display: flex;
+    gap: 0.65rem;
+    align-items: flex-start;
+    padding: 0.8rem 1rem;
+    border-radius: 0.75rem;
+    background: rgb(245 158 11 / 0.12);
+    border: 1px solid rgb(245 158 11 / 0.45);
+    color: rgb(253 230 138);
+    font-size: 0.9rem;
+}
+
+.sp-freshness-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+    margin-top: 0.05rem;
+}
