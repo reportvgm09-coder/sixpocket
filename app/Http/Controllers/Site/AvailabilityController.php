@@ -71,7 +71,7 @@ class AvailabilityController extends Controller
             'times' => $times,
             'durations' => Availability::durationsFor(PHP_INT_MAX),
             'paused' => false,
-            'message' => $closed ? "We're closed that day." : null,
+            'message' => $closed ? (OpeningHours::closedNote($club, $date) ?? "We're closed that day.") : null,
         ])->header('Cache-Control', 'no-store, private');
     }
 

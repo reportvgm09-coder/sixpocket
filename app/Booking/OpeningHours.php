@@ -54,6 +54,18 @@ final class OpeningHours
         return $hours && $now->lessThan($hours['closes']) ? $yesterday : $now->startOfDay();
     }
 
+    /**
+     * Why the club is closed on a special day ("Closed for Diwali"), when
+     * the owner wrote it.
+     */
+    public static function closedNote(Club $club, CarbonInterface $date): ?string
+    {
+        $note = SpecialDay::where('club_id', $club->id)->whereDate('date', $date->toDateString())
+            ->where('closed', true)->value('note');
+
+        return filled($note) ? $note : null;
+    }
+
     public static function isOpen(Club $club, CarbonInterface $now): bool
     {
         $hours = self::forDate($club, self::businessDate($club, $now));
