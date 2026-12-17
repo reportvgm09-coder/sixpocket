@@ -10,12 +10,12 @@ final class SyncTables
     /** Written on the PC and sent up to the website. */
     public const UP = [
         'bookings', 'bills', 'play_sessions', 'session_segments', 'bill_lines',
-        'payments', 'station_blocks', 'activity_log', 'invoice_counters',
+        'payments', 'station_blocks', 'activity_log', 'invoice_counters', 'expenses',
     ];
 
     /** Written on the website and copied down to the PC, in foreign-key order. */
     public const DOWN = [
-        'clubs', 'users', 'club_user', 'tax_categories', 'stations', 'rates',
+        'clubs', 'users', 'club_user', 'tax_categories', 'expense_categories', 'stations', 'rates',
         'menu_categories', 'menu_items', 'opening_hours', 'special_days',
     ];
 

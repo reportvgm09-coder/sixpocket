@@ -3,6 +3,7 @@
 namespace App\Hub;
 
 use App\Booking\BookingCode;
+use App\Models\Expense;
 use App\Models\Hub;
 use App\Sync\BookingMerge;
 use App\Sync\SyncRecorder;
@@ -18,8 +19,8 @@ use Illuminate\Support\Str;
  */
 final class ApplyPush
 {
-    /** Only these rows are ever deleted on the PC: an empty café bill and a removed line. */
-    private const DELETABLE = ['bills', 'bill_lines'];
+    /** Only these rows are ever deleted on the PC: an empty café bill, a removed line, an undone paid-out. */
+    private const DELETABLE = ['bills', 'bill_lines', 'expenses'];
 
     /** Columns that point at another row, and the table holding its club. */
     private const PARENTS = [
@@ -29,10 +30,11 @@ final class ApplyPush
         'booking_id' => 'bookings',
         'menu_item_id' => 'menu_items',
         'tax_category_id' => 'tax_categories',
+        'expense_category_id' => 'expense_categories',
     ];
 
     /** Columns that name a staff login. */
-    private const USERS = ['opened_by', 'closed_by', 'started_by', 'ended_by', 'user_id', 'cancelled_by', 'created_by'];
+    private const USERS = ['opened_by', 'closed_by', 'started_by', 'ended_by', 'user_id', 'cancelled_by', 'created_by', 'recorded_by'];
 
     /**
      * @param  list<array{id: int, table_name: string, row_id: string, op: string, row: ?array}>  $entries
@@ -64,6 +66,9 @@ final class ApplyPush
                         $stored = DB::table($table)->where('id', $row['id'])->first();
                         if ($stored) {
                             $this->checkOwnership($hub, $id, $table, (array) $stored);
+                        }
+                        if ($table === 'expenses' && (($row['source'] ?? null) !== Expense::COUNTER || ($stored && $stored->source !== Expense::COUNTER))) {
+                            throw new RefusedRow($id, 'The PC can only send paid-outs recorded at the counter.');
                         }
 
                         if ($table === 'bookings') {
@@ -126,6 +131,9 @@ final class ApplyPush
         $stored = DB::table($table)->where('id', $rowId)->first();
         if ($stored) {
             $this->checkOwnership($hub, $entryId, $table, (array) $stored);
+            if ($table === 'expenses' && $stored->source !== Expense::COUNTER) {
+                throw new RefusedRow($entryId, 'The PC can’t delete an expense recorded in the owner pages.');
+            }
             SyncRow::delete($table, $rowId);
         }
     }

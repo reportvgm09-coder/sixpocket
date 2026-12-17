@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\Game;
 use App\Models\Club;
+use App\Models\ExpenseCategory;
 use App\Models\OpeningHour;
 use App\Models\Rate;
 use App\Models\Station;
@@ -36,6 +37,9 @@ class ClubSetupSeeder extends Seeder
         [Game::Ps5, 'double', 25000],
     ];
 
+    /** The owner can rename, add and hide these in the panel. */
+    private const EXPENSE_CATEGORIES = ['Rent', 'Electricity', 'Salaries', 'Café supplies', 'Repairs', 'Cleaning', 'Other'];
+
     public function run(): void
     {
         $club = Club::firstOrCreate(['slug' => config('sixpocket.club')], ['name' => 'The Six Pocket']);
@@ -60,6 +64,10 @@ class ClubSetupSeeder extends Seeder
                 ['club_id' => $club->id, 'weekday' => $weekday],
                 ['opens_at' => '11:00', 'closes_at' => '01:00', 'closed' => false],
             );
+        }
+
+        foreach (self::EXPENSE_CATEGORIES as $sort => $name) {
+            ExpenseCategory::firstOrCreate(['club_id' => $club->id, 'name' => $name], ['sort' => $sort + 1]);
         }
 
         foreach (self::RATES as [$game, $mode, $paise]) {

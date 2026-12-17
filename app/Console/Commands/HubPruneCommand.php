@@ -37,6 +37,8 @@ class HubPruneCommand extends Command
                 ->whereNotIn('id', $this->waiting('station_blocks'))->delete();
             $counts['activity'] = DB::table('activity_log')->where('created_at', '<', $cutoff)
                 ->whereNotIn('id', $this->waiting('activity_log'))->delete();
+            $counts['paid-outs'] = DB::table('expenses')->where('created_at', '<', $cutoff)
+                ->whereNotIn('id', $this->waiting('expenses'))->delete();
             $counts['bookings'] = $this->pruneBookings();
             $counts['customers'] = DB::table('customers')->whereNotIn('id', DB::table('bookings')->select('customer_id'))->delete();
 

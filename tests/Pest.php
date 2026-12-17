@@ -19,6 +19,7 @@ use App\Models\Bill;
 use App\Models\Booking;
 use App\Models\Club;
 use App\Models\Customer;
+use App\Models\ExpenseCategory;
 use App\Models\Hub;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
@@ -337,4 +338,12 @@ function paidBillWith(MenuItem $item): Bill
     app(AddMenuItem::class)->handle($bill, $item, $staff);
 
     return app(PayBill::class)->handle($bill, ['cash' => $item->price_paise], $staff);
+}
+
+/**
+ * One of the current club's expense categories, by name.
+ */
+function category(string $name): ExpenseCategory
+{
+    return ExpenseCategory::where('club_id', Club::current()->id)->where('name', $name)->firstOrFail();
 }

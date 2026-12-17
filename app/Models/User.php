@@ -74,6 +74,7 @@ class User extends Authenticatable implements FilamentUser
             'station_blocks' => ['user_id'],
             'activity_log' => ['user_id'],
             'bookings' => ['created_by', 'cancelled_by'],
+            'expenses' => ['recorded_by'],
         ] as $table => $columns) {
             foreach ($columns as $column) {
                 if (InUse::by($column, $this->id, [$table])) {
