@@ -3,6 +3,7 @@
 This is the booking website, counter screen and owner pages for The Six Pocket snooker and pool club, at www.sixpocket.in. It's built with Laravel 13 and MySQL, and runs on Hostinger web hosting.
 
 - **The design**: `docs/superpowers/specs/2026-12-11-sixpocket-booking-design.md`
+- **The owner pages' design**: `docs/superpowers/specs/2026-12-17-admin-panel-design.md`
 - **The approved phone prototype**: `docs/design/prototype/sixpocket-mobile.html`. Open it in a browser.
 
 ## What's built so far
@@ -53,15 +54,24 @@ This is the booking website, counter screen and owner pages for The Six Pocket s
 - **The website pauses today's online bookings** when it hasn't heard from the PC for a minute while the club is open: Today shows "Call to book", and the map says "Live view paused". Later days stay bookable.
 - Once a club has a PC, its counter only runs there; the website's `/counter` says so.
 
-`/admin` is still a placeholder.
+**Cash and cancelled bills on the counter:**
 
-### Where the hours and booking rules live
+- **Cash** in the top bar shows what should be in the drawer since the last count.
+  - **Pay out cash** records cash taken from the drawer (milk, a gas cylinder) with what it was for. It can be undone for 10 minutes by whoever recorded it.
+  - **Count the cash** records what was counted and what was left in the drawer, and says whether it's short or over.
+- **Cancel bill** on a paid bill, for the owner's login only, with a reason. The bill keeps its number, drops out of takings and shows "Cancelled" on the customer's invoice. Money given back is recorded with Pay out cash. The owner finds today's paid bills under **Bills**.
 
-Until the owner pages are built:
+**The owner pages** at `/admin`, for the owner only (staff get "You don’t have access to the owner pages."). On the club PC they don't exist.
 
-- **Opening hours** are in the `opening_hours` table, one row per weekday. The seeder adds 11 AM to 1 AM every day as a placeholder, and only adds rows that are missing, so hours you've changed are kept. The client still has to confirm the real hours.
-- **Booking rules** (how many days ahead, the lengths, the 15-minute hold, the 2-per-number limit, the walk-in hold) are in `config/sixpocket.php`, under `booking`.
-- **Prices** are in the `rates` table.
+- **Home:** today's takings so far, every table now, the rest of today's bookings, open bills, today's expenses, the last cash count and when the club PC last sent its records. It refreshes every 30 seconds.
+- **Money:**
+  - **Takings** and the **GST report** for any dates, by business day (a bill paid at 12:30 AM counts in the night before), with CSV downloads for the accountant. Cancelled bills are listed but never counted.
+  - **Expenses** (the owner's, with an optional receipt photo, and the counter's paid-outs, read only) and **Cash counts** (read only).
+  - **Bills** and **Bookings**: search and open them. A booking can be cancelled with a reason, even while the club PC is offline; a check-in made on the PC first still wins.
+  - When the club has a PC that hasn't sent its records in the last minute, these pages say since when.
+- **Club:** tables (with a map preview), prices, opening hours and special days, booking rules, the café menu with photos, tax categories, and club and GST details with a checklist of what payment still needs.
+- **People and devices:** staff logins (add, switch off, reset a password, sign out everywhere), the club PC (pairing code, status, disconnect) and the activity log.
+- Anything in use is switched off or hidden, never deleted, so old bills and reports stay right. Every change is logged with who made it.
 
 ## Run it locally
 
@@ -140,6 +150,8 @@ The demo also fills in placeholder GST details and a café menu, so you can try 
 6. Press **Cash**, or open **Split between two**.
 7. Press **Print** to see the invoice.
 
+Then sign in as the owner and open `/admin` to see the bill in **Takings**, **Bills** and the **GST report**.
+
 ## Tests
 
 ```bash
@@ -165,6 +177,12 @@ node tests/Browser/booking-flow.mjs http://127.0.0.1:8000
 ```
 
 It uses Playwright with Chromium. Add a folder name at the end to save screenshots of each step.
+
+A second check goes through the owner pages and the counter's cash sheet at phone size. It changes the Pool price to ₹200, so run it on a throwaway demo database. It opens Home, checks the new price on the homepage, opens Takings and the GST report, pays out ₹50 at the counter as staff, and checks that staff are refused at `/admin`:
+
+```bash
+node tests/Browser/admin-flow.mjs http://127.0.0.1:8000
+```
 
 ## Club PC
 
@@ -269,18 +287,30 @@ The workflow publishes the installer as a GitHub release, and the app installs i
    php artisan migrate --seed --force
    ```
 
-2. Create the owner's login. The command asks for the name, email, mobile and password.
+2. Publish the owner pages' files and link the photo folder, so menu photos and receipts can be shown:
+
+   ```bash
+   php artisan filament:assets && php artisan storage:link
+   ```
+
+3. Create the owner's login. The command asks for the name, email, mobile and password.
 
    ```bash
    php artisan sixpocket:create-owner
    ```
 
-3. Add the scheduler to the server's cron, once a minute. It marks no-shows every minute and removes old customer details at 3:10 AM each night. On Hostinger this goes in hPanel under Advanced, Cron Jobs, with the path to the site's folder:
+4. Add the scheduler to the server's cron, once a minute. It marks no-shows every minute and removes old customer details at 3:10 AM each night. On Hostinger this goes in hPanel under Advanced, Cron Jobs, with the path to the site's folder:
 
    ```bash
    * * * * * cd /path/to/sixpocket && php artisan schedule:run >> /dev/null 2>&1
    ```
 
-4. Before the counter can take payment, fill in the club's GST details (legal name, GSTIN, address, state and state code) and the GST rate and SAC code for each tax category, from the client's accountant. The counter refuses payment and names what's missing until then. Until the owner pages are built, set them with `php artisan tinker`.
+5. Before the counter can take payment, sign in as the owner and fill in, from the client's accountant:
+   - **Club & GST details**: legal name, GSTIN, address, state and state code.
+   - **Tax categories**: the GST rate and SAC code for each.
+
+   The counter refuses payment and names what's missing until then, and the Club & GST details page shows the same checklist.
+
+6. In the owner pages, set the real **Opening hours** and check the **Prices** and **Booking rules**. The seeder's hours (11 AM to 1 AM every day) are a placeholder.
 
 The full deploy guide for Hostinger will come with the deploy step (design doc, section 16).

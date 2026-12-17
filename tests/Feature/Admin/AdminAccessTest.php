@@ -1,7 +1,12 @@
 <?php
 
 use App\Filament\Pages\Home;
+use App\Http\Middleware\AuthenticateOwner;
 use App\Models\User;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
@@ -57,4 +62,16 @@ it('draws the owner\'s avatar itself, without sending their name anywhere', func
     owner()->update(['name' => 'Rahul Mehta']);
 
     $this->get('/admin')->assertOk()->assertDontSee('ui-avatars.com');
+});
+
+it('re-runs only the sign-in checks on Livewire requests, not the session and cookie middleware', function () {
+    // Running StartSession and EncryptCookies a second time on a Livewire
+    // request starts a fresh session, so saving a form signed the owner out.
+    $persistent = Livewire::getPersistentMiddleware();
+
+    expect($persistent)->toContain(AuthenticateOwner::class)
+        ->not->toContain(StartSession::class)
+        ->not->toContain(EncryptCookies::class)
+        ->not->toContain(AddQueuedCookiesToResponse::class)
+        ->not->toContain(PreventRequestForgery::class);
 });

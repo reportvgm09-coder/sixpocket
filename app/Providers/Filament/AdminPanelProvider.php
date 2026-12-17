@@ -70,7 +70,11 @@ class AdminPanelProvider extends PanelProvider
                 AuthenticateSession::class,
                 SubstituteBindings::class,
                 DispatchServingFilamentEvent::class,
-            ], isPersistent: true)
+            ])
+            // Livewire requests already run the web group's session and cookie
+            // middleware; running them again starts a fresh session and signs
+            // the owner out. Only the mode and sign-in checks are re-run.
+            ->persistentMiddleware([OnlyInMode::class.':cloud'])
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => app(Vite::class)(['resources/css/admin.css'])->toHtml())
             ->renderHook(
                 PanelsRenderHook::PAGE_START,
