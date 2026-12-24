@@ -23,7 +23,14 @@
                 <p class="sp-card-figure">{{ $t['bills_count'] }}</p>
             </div>
         </div>
-        <p class="sp-note">Cash {{ Money::format($t['methods']['cash']) }} · UPI {{ Money::format($t['methods']['upi']) }} · Card {{ Money::format($t['methods']['card']) }}@if ($t['discount_count'] > 0) · Discounts {{ Money::format($t['discount_paise']) }}@endif</p>
+        <p class="sp-note">Cash {{ Money::format($t['methods']['cash']) }} · UPI {{ Money::format($t['methods']['upi']) }} · Card {{ Money::format($t['methods']['card']) }}@if ($t['methods']['credit']) · On credit {{ Money::format($t['methods']['credit']) }}@endif @if ($t['discount_count'] > 0) · Discounts {{ Money::format($t['discount_paise']) }}@endif</p>
+
+        @if (array_sum($t['collected']))
+            <p class="sp-note">Credit collected today {{ Money::format(array_sum($t['collected'])) }}</p>
+        @endif
+        @if ($today['owed_count'])
+            <p class="sp-note"><a class="sp-link" href="{{ \App\Filament\Resources\Customers\CustomerResource::getUrl('index') }}">Owed to the club {{ Money::format($today['owed_paise']) }} · {{ $plural($today['owed_count'], 'person', 'people') }}</a></p>
+        @endif
 
         <div class="sp-grid">
             <x-filament::section>

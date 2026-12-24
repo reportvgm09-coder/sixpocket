@@ -43,8 +43,20 @@
                 <dt>Cash</dt><dd>{{ Money::format($t['methods']['cash']) }}</dd>
                 <dt>UPI</dt><dd>{{ Money::format($t['methods']['upi']) }}</dd>
                 <dt>Card</dt><dd>{{ Money::format($t['methods']['card']) }}</dd>
+                <dt>On credit</dt><dd>{{ Money::format($t['methods']['credit']) }}</dd>
             </dl>
             <p class="sp-small">A bill split between two methods counts in both.</p>
+        </x-filament::section>
+
+        <x-filament::section>
+            <x-slot name="heading">Credit collected</x-slot>
+            <dl class="sp-dl">
+                <dt>Cash</dt><dd>{{ Money::format($t['collected']['cash']) }}</dd>
+                <dt>UPI</dt><dd>{{ Money::format($t['collected']['upi']) }}</dd>
+                <dt>Card</dt><dd>{{ Money::format($t['collected']['card']) }}</dd>
+                <dt>Written off</dt><dd>{{ Money::format($t['written_off_paise']) }}</dd>
+            </dl>
+            <p class="sp-small">Not counted in takings: the bill already was.</p>
         </x-filament::section>
 
         <x-filament::section>
@@ -86,11 +98,11 @@
         <div class="sp-table-wrap">
             <table class="sp-table">
                 <thead>
-                    <tr><th>Day</th><th>Takings</th><th>Tables</th><th>Café</th><th>Cash</th><th>UPI</th><th>Card</th><th>Expenses</th><th>Takings − expenses</th></tr>
+                    <tr><th>Day</th><th>Takings</th><th>Tables</th><th>Café</th><th>Cash</th><th>UPI</th><th>Card</th><th>On credit</th><th>Collected</th><th>Expenses</th><th>Takings − expenses</th></tr>
                 </thead>
                 <tbody>
                     @foreach (array_reverse($report['days']) as $day)
-                        <tr @class(['sp-quiet' => $day['bills_count'] === 0 && $day['expenses_paise'] === 0])>
+                        <tr @class(['sp-quiet' => $day['bills_count'] === 0 && $day['expenses_paise'] === 0 && ! array_sum($day['collected'])])>
                             <td>{{ \Carbon\CarbonImmutable::parse($day['day'])->format('D j M') }}</td>
                             <td><b>{{ Money::format($day['takings_paise']) }}</b></td>
                             <td>{{ Money::format(array_sum($day['tables_paise'])) }}</td>
@@ -98,6 +110,8 @@
                             <td>{{ Money::format($day['methods']['cash']) }}</td>
                             <td>{{ Money::format($day['methods']['upi']) }}</td>
                             <td>{{ Money::format($day['methods']['card']) }}</td>
+                            <td>{{ Money::format($day['methods']['credit']) }}</td>
+                            <td>{{ Money::format(array_sum($day['collected'])) }}</td>
                             <td>{{ Money::format($day['expenses_paise']) }}</td>
                             <td>{{ Money::format($day['net_paise']) }}</td>
                         </tr>

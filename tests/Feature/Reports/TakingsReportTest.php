@@ -75,7 +75,7 @@ it('adds up a day: tables by game, café, discounts and payment methods', functi
         ->and($t['discount_reasons'])->toBe(['Birthday'])
         ->and($t['gst_paise'])->toBe(lineSum($ids, 'cgst_paise') + lineSum($ids, 'sgst_paise'))
         // a split counts once in takings and in both methods
-        ->and($t['methods'])->toBe(['cash' => 50000 + $poolTotal - 10000, 'upi' => 10000, 'card' => 0]);
+        ->and($t['methods'])->toBe(['cash' => 50000 + $poolTotal - 10000, 'upi' => 10000, 'card' => 0, 'credit' => 0]);
 });
 
 it('splits PS5 time by single and double players', function () {

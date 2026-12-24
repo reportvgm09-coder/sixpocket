@@ -5,6 +5,7 @@ namespace App\Reports;
 use App\Booking\BookingRules;
 use App\Booking\OpeningHours;
 use App\Counter\CounterBoard;
+use App\Credit\Balance;
 use App\Models\Booking;
 use App\Models\CashCount;
 use App\Models\Club;
@@ -24,7 +25,7 @@ final class TodaySummary
     public const ONLINE_SECONDS = 60;
 
     /**
-     * @return array{day: string, takings: array<string, mixed>, floor: list<array{name: string, state: string, text: string}>, next_bookings: list<array{time: string, station: string, customer: ?string}>, expenses_paise: int, last_count: ?array{at: string, difference: string}, open_bills: array{count: int, total_paise: int}, pc: ?array{online: bool, last_sent: ?string}}
+     * @return array{day: string, takings: array<string, mixed>, floor: list<array{name: string, state: string, text: string}>, next_bookings: list<array{time: string, station: string, customer: ?string}>, expenses_paise: int, last_count: ?array{at: string, difference: string}, open_bills: array{count: int, total_paise: int}, owed_paise: int, owed_count: int, pc: ?array{online: bool, last_sent: ?string}}
      */
     public static function for(Club $club, CarbonInterface $now): array
     {
@@ -37,6 +38,7 @@ final class TodaySummary
         $last = CashCount::where('club_id', $club->id)->where('counted_at', '<=', $now)
             ->orderByDesc('counted_at')->orderByDesc('id')->first();
         $hub = $club->hub()->first();
+        $owed = Balance::owing($club)->filter(fn (int $paise) => $paise > 0);
 
         return [
             'day' => $day->toDateString(),
@@ -55,6 +57,8 @@ final class TodaySummary
                 'count' => count($board['open_bills']),
                 'total_paise' => array_sum(array_column($board['open_bills'], 'total_paise')),
             ],
+            'owed_paise' => (int) $owed->sum(),
+            'owed_count' => $owed->count(),
             'pc' => $hub ? [
                 'online' => (bool) $hub->last_seen_at?->greaterThan($now->subSeconds(self::ONLINE_SECONDS)),
                 'last_sent' => $hub->caught_up_at ? $stamp($hub->caught_up_at->setTimezone(config('app.timezone')), 'g:i:s A') : null,

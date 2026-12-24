@@ -8,6 +8,7 @@ use App\Models\Bill;
 use App\Models\BillLine;
 use App\Models\Booking;
 use App\Models\Club;
+use App\Models\CreditEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -95,6 +96,23 @@ final class TakingsReport
             }
         }
 
+        // Money paid back against accounts isn't takings: the bill already was.
+        $entries = DB::table('credit_entries')->where('club_id', $club->id)
+            ->whereIn('type', [CreditEntry::REPAYMENT, CreditEntry::WRITE_OFF])
+            ->where('created_at', '>=', $range->start)->where('created_at', '<', $range->end)
+            ->get(['type', 'method', 'amount_paise', 'created_at']);
+        foreach ($entries as $entry) {
+            $day = $range->dayOf($at($entry->created_at));
+            if (! isset($days[$day])) {
+                continue;
+            }
+            if ($entry->type === CreditEntry::WRITE_OFF) {
+                $days[$day]['written_off_paise'] -= (int) $entry->amount_paise;
+            } elseif (isset($days[$day]['collected'][$entry->method])) {
+                $days[$day]['collected'][$entry->method] -= (int) $entry->amount_paise;
+            }
+        }
+
         $sessions = DB::table('play_sessions as ps')
             ->leftJoin('bookings as bk', 'bk.play_session_id', '=', 'ps.id')
             ->where('ps.club_id', $club->id)
@@ -167,6 +185,11 @@ final class TakingsReport
             'Cash' => fn ($r) => Csv::rupees($r['methods']['cash']),
             'UPI' => fn ($r) => Csv::rupees($r['methods']['upi']),
             'Card' => fn ($r) => Csv::rupees($r['methods']['card']),
+            'On credit' => fn ($r) => Csv::rupees($r['methods']['credit']),
+            'Credit collected (cash)' => fn ($r) => Csv::rupees($r['collected']['cash']),
+            'Credit collected (UPI)' => fn ($r) => Csv::rupees($r['collected']['upi']),
+            'Credit collected (card)' => fn ($r) => Csv::rupees($r['collected']['card']),
+            'Written off' => fn ($r) => Csv::rupees($r['written_off_paise']),
             'Walk-ins' => fn ($r) => $r['sessions']['walk_in'],
             'Online bookings' => fn ($r) => $r['sessions']['online'],
             'Phone bookings' => fn ($r) => $r['sessions']['phone'],
@@ -219,7 +242,9 @@ final class TakingsReport
             'discount_count' => 0,
             'discount_reasons' => [],
             'gst_paise' => 0,
-            'methods' => ['cash' => 0, 'upi' => 0, 'card' => 0],
+            'methods' => ['cash' => 0, 'upi' => 0, 'card' => 0, 'credit' => 0],
+            'collected' => ['cash' => 0, 'upi' => 0, 'card' => 0],
+            'written_off_paise' => 0,
             'sessions' => array_fill_keys(array_keys(self::SESSIONS), 0),
             'no_shows' => 0,
             'cancelled_count' => 0,
