@@ -66,3 +66,13 @@ it('tells people about numbers taken at the counter and money owed', function ()
         ->assertSee('what you owe')
         ->assertSee('While money is owed');
 });
+
+it('leaves the cleanup to the website: the club PC keeps only 90 days, so it can\'t tell who is idle', function () {
+    $regular = known('9800000009');
+    Carbon::setTestNow(ist('2026-12-10 12:00'));
+
+    config(['sixpocket.mode' => 'hub']);
+    $this->artisan('customers:prune')->assertSuccessful();
+
+    expect($regular->fresh())->name->toBe('Ravi')->phone->not->toBeNull();
+});

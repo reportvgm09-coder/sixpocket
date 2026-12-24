@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Money;
 use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -80,6 +81,11 @@ class Activity extends Model
         $parts = [];
         foreach ($this->data ?? [] as $key => $value) {
             $value = is_array($value) ? implode(', ', array_map(fn ($v) => is_scalar($v) ? (string) $v : json_encode($v), $value)) : (is_bool($value) ? ($value ? 'yes' : 'no') : (string) $value);
+            // Amounts are stored in paise and read in rupees.
+            if (str_ends_with((string) $key, '_paise') && is_numeric($value)) {
+                $key = substr((string) $key, 0, -6);
+                $value = Money::format((int) $value);
+            }
             $parts[] = str_replace('_', ' ', (string) $key).': '.$value;
         }
 

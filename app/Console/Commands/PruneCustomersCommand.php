@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Credit\RemoveCustomerDetails;
 use App\Models\Bill;
 use App\Models\Customer;
+use App\Support\Mode;
 use Illuminate\Console\Command;
 
 /**
@@ -12,6 +13,9 @@ use Illuminate\Console\Command;
  * their last booking or visit, and longer only while money is owed. After
  * that the name becomes "Removed" and the number is cleared; the bookings
  * stay, unnamed.
+ *
+ * Only the website does this: the club PC keeps 90 days of history, too little
+ * to tell who is idle. What the website removes reaches the PC by sync.
  */
 class PruneCustomersCommand extends Command
 {
@@ -23,6 +27,10 @@ class PruneCustomersCommand extends Command
 
     public function handle(RemoveCustomerDetails $remove): int
     {
+        if (Mode::isHub()) {
+            return self::SUCCESS;
+        }
+
         $cutoff = now()->subMonths(self::KEEP_MONTHS);
         $removed = 0;
 

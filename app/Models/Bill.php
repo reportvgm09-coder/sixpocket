@@ -98,7 +98,6 @@ class Bill extends Model
         return $this->belongsTo(User::class, 'cancelled_by');
     }
 
-    /** @return BelongsTo<Club, $this> */
     /** @return BelongsTo<Customer, $this> */
     public function customer(): BelongsTo
     {

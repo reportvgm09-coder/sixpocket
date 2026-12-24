@@ -80,3 +80,10 @@ it('refuses staff', function () {
     $this->get(CustomerResource::getUrl('view', ['record' => $this->ravi]))->assertForbidden();
     viewing($this->ravi)->assertForbidden();
 });
+
+it('shows money in the activity log in rupees', function () {
+    viewing($this->ravi)->callAction('creditLimit', ['active' => true, 'rupees' => 2000]);
+
+    expect(Activity::where('action', 'credit.limit_set')->sole()->details())
+        ->toContain('limit: ₹2,000')->not->toContain('200000');
+});
