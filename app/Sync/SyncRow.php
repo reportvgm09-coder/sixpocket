@@ -2,7 +2,6 @@
 
 namespace App\Sync;
 
-use App\Support\Mode;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -19,8 +18,8 @@ final class SyncRow
     private static array $columns = [];
 
     /**
-     * The row's raw database columns, minus those that never travel. A booking
-     * carries its customer by phone instead of by id.
+     * The row's raw database columns, minus those that never travel. A row
+     * that belongs to a customer carries them instead of a local id.
      *
      * @param  Model|array<string, mixed>  $row
      * @return array<string, mixed>
@@ -34,9 +33,12 @@ final class SyncRow
 
         $row = array_diff_key($row, array_flip(SyncTables::OMIT[$table] ?? []));
 
-        if ($table === 'bookings') {
-            $row['customer'] = self::customerFor($row['customer_id'] ?? null);
+        if (in_array($table, SyncTables::CUSTOMER_LINKED, true)) {
+            $row['customer'] = CustomerSync::payload($row['customer_id'] ?? null);
             unset($row['customer_id']);
+        }
+        if ($table === 'customers') {
+            $row['no_shows'] = CustomerSync::noShows((object) $row);
         }
 
         return $row;
@@ -57,7 +59,9 @@ final class SyncRow
             'bookings' => self::applyBooking($row, $fromHub),
             'invoice_counters' => self::applyInvoiceCounter($row),
             'users' => self::applyUser($row),
-            default => self::upsert($table, $row),
+            'customers' => self::applyCustomer($row, $fromHub),
+            'credit_entries' => self::upsert($table, self::linkCustomer($table, $fromHub ? $row : self::withoutMissingUser($row), $fromHub)),
+            default => self::upsert($table, self::linkCustomer($table, $row, $fromHub)),
         };
     }
 
@@ -81,7 +85,7 @@ final class SyncRow
         $local = DB::table('bookings')->where('id', $row['id'])->first();
         $local = $local ? (array) $local : null;
 
-        $row['customer_id'] = self::findOrCreateCustomer($customer, $local['customer_id'] ?? null, $fromHub);
+        $row['customer_id'] = CustomerSync::resolve($customer, $local['customer_id'] ?? null, $fromHub);
         $merged = BookingMerge::merge($local, $row, $fromHub);
 
         if (! $fromHub) {
@@ -109,6 +113,22 @@ final class SyncRow
         }
 
         return $booking;
+    }
+
+    /**
+     * An entry made in the owner pages by a login this PC doesn't hold yet
+     * is kept, without the name of who made it.
+     *
+     * @param  array<string, mixed>  $entry
+     * @return array<string, mixed>
+     */
+    private static function withoutMissingUser(array $entry): array
+    {
+        if (($entry['user_id'] ?? null) !== null && ! DB::table('users')->where('id', $entry['user_id'])->exists()) {
+            $entry['user_id'] = null;
+        }
+
+        return $entry;
     }
 
     /**
@@ -184,58 +204,30 @@ final class SyncRow
     }
 
     /**
-     * @return array{phone: ?string, name: ?string, blocked_at: ?string, no_shows: int}|null
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
      */
-    private static function customerFor(?int $customerId): ?array
+    private static function linkCustomer(string $table, array $row, bool $fromHub): array
     {
-        $customer = $customerId ? DB::table('customers')->where('id', $customerId)->first() : null;
-        if (! $customer) {
-            return null;
+        if (! in_array($table, SyncTables::CUSTOMER_LINKED, true) || ! array_key_exists('customer', $row)) {
+            return $row;
         }
+        $local = DB::table($table)->where('id', $row['id'])->value('customer_id');
+        $row['customer_id'] = CustomerSync::resolve($row['customer'], $local, $fromHub);
+        unset($row['customer']);
 
-        // Only the website holds every booking, so only it can count no-shows.
-        $noShows = Mode::isCloud()
-            ? DB::table('bookings')->where('customer_id', $customer->id)->where('status', 'no_show')->count()
-            : (int) $customer->no_shows;
-
-        return [
-            'phone' => $customer->phone,
-            'name' => $customer->name,
-            'blocked_at' => $customer->blocked_at,
-            'no_shows' => $noShows,
-        ];
+        return $row;
     }
 
     /**
-     * Customers are known by phone on both sides; their ids differ. The
-     * website owns blocking a number and the no-show count, so a booking from
-     * the PC only brings the customer's name.
-     *
-     * @param  array<string, mixed>|null  $customer
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed> this side's row, whose id may differ
      */
-    private static function findOrCreateCustomer(?array $customer, ?int $localCustomerId, bool $fromHub): int
+    private static function applyCustomer(array $row, bool $fromHub): array
     {
-        $phone = $customer['phone'] ?? null;
-        $existing = $phone !== null
-            ? DB::table('customers')->where('phone', $phone)->first()
-            : ($localCustomerId ? DB::table('customers')->where('id', $localCustomerId)->first() : null);
+        $id = CustomerSync::resolve($row, null, $fromHub);
 
-        $values = array_filter(['name' => $customer['name'] ?? null], fn ($value) => filled($value));
-        if (! $fromHub) {
-            $values += ['blocked_at' => $customer['blocked_at'] ?? null, 'no_shows' => (int) ($customer['no_shows'] ?? 0)];
-        }
-
-        if ($existing) {
-            if ($values !== []) {
-                DB::table('customers')->where('id', $existing->id)->update($values + ['updated_at' => now()]);
-            }
-
-            return (int) $existing->id;
-        }
-
-        return (int) DB::table('customers')->insertGetId(
-            ['phone' => $phone, 'name' => $values['name'] ?? 'Customer'] + $values + ['created_at' => now(), 'updated_at' => now()],
-        );
+        return (array) DB::table('customers')->where('id', $id)->first();
     }
 
     /**

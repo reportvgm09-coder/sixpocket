@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\IndianMobile;
+use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,6 +15,8 @@ use Illuminate\Support\Str;
 #[Fillable(['uid', 'phone', 'name', 'blocked_at', 'no_shows'])]
 class Customer extends Model
 {
+    use RecordsSync;
+
     /** Stored when a number was taken without a name. */
     public const UNNAMED = 'Customer';
 

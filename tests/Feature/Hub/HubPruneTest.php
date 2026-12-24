@@ -61,7 +61,7 @@ it('removes floor records older than 90 days once sent, never one a kept row poi
         ->and(Booking::find($pointedAt->id))->not->toBeNull()
         ->and(Booking::find($alone->id))->toBeNull()
         ->and(Booking::find($upcoming->id))->not->toBeNull()
-        ->and(Customer::where('phone', '+919800000006')->exists())->toBeFalse()
+        ->and(Customer::where('phone', '+919800000006')->exists())->toBeTrue() // customers are never pruned
         ->and(Customer::where('phone', '+919800000005')->exists())->toBeTrue()
         ->and(OutboxEntry::where('op', 'delete')->count())->toBe(0); // nothing is sent as a deletion
 });

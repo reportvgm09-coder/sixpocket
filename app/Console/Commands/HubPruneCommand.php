@@ -45,7 +45,6 @@ class HubPruneCommand extends Command
                 ->when($latest, fn ($q) => $q->where('id', '!=', $latest))
                 ->whereNotIn('id', $this->waiting('cash_counts'))->delete();
             $counts['bookings'] = $this->pruneBookings();
-            $counts['customers'] = DB::table('customers')->whereNotIn('id', DB::table('bookings')->select('customer_id'))->delete();
 
             return $counts;
         });

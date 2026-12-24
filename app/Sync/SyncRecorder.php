@@ -106,7 +106,7 @@ final class SyncRecorder
             return;
         }
 
-        if ($table !== 'bookings' && ! in_array($table, SyncTables::DOWN, true)) {
+        if (! in_array($table, SyncTables::BOTH, true) && ! in_array($table, SyncTables::DOWN, true)) {
             return;
         }
 
@@ -125,6 +125,11 @@ final class SyncRecorder
      */
     private static function clubsWithAPc(Model $model): array
     {
+        // A customer is shared between clubs, so every paired PC hears.
+        if ($model->getTable() === 'customers') {
+            return Hub::whereNull('revoked_at')->distinct()->orderBy('club_id')->pluck('club_id')->map(fn ($id) => (int) $id)->all();
+        }
+
         $clubIds = match ($model->getTable()) {
             'clubs' => [$model->getKey()],
             'users' => DB::table('club_user')->where('user_id', $model->getKey())->pluck('club_id')->all(),

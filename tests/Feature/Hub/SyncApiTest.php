@@ -141,7 +141,7 @@ it('gives an offline booking a new code when the code is taken', function () {
     $taken = bookingAt(station('Pool 1'), '2026-12-10 19:00');
     $offline = onHub(fn () => bookingAt(station('Pool 2'), '2026-12-10 21:00', phone: '+919800000003'));
     $outbox = pcOutbox();
-    $outbox[0]['row']['code'] = $taken->code;
+    $outbox[array_search('bookings', array_column($outbox, 'table_name'), true)]['row']['code'] = $taken->code;
     SyncChange::query()->delete();
 
     $res = sync($token, $outbox)->assertOk()->json();
@@ -250,13 +250,13 @@ it('returns changes after the cursor and re-reads a small overlap', function () 
     $ids = collect(range(1, 60))->map(fn ($i) => SyncChange::create([
         'club_id' => $club->id, 'table_name' => 'bookings', 'row_id' => "gone-{$i}", 'op' => 'upsert', 'created_at' => now(),
     ])->id)->all();
-    $booking = bookingAt(station('Pool 1'), '2026-12-10 19:00'); // logs one more change, with a real row
+    $booking = bookingAt(station('Pool 1'), '2026-12-10 19:00'); // logs its customer, then itself, with real rows
 
     $res = sync($token, [], ['cursor' => $ids[54]])->assertOk()->json();
 
     $seqs = array_column($res['changes'], 'seq');
-    expect($seqs)->toBe([...array_slice($ids, 5), $ids[59] + 1])
-        ->and($res['cursor'])->toBe($ids[59] + 1)
+    expect($seqs)->toBe([...array_slice($ids, 5), $ids[59] + 1, $ids[59] + 2])
+        ->and($res['cursor'])->toBe($ids[59] + 2)
         ->and($res['changes'][0])->toMatchArray(['table' => 'bookings', 'op' => 'delete', 'row' => null])
         ->and(last($res['changes']))->toMatchArray(['table' => 'bookings', 'op' => 'upsert', 'row_id' => $booking->id])
         ->and(last($res['changes'])['row']['customer']['phone'])->toBe('+919800000001');
@@ -272,8 +272,8 @@ it('sends a row changed twice once, at its first place, as it is now', function 
 
     $changes = sync($token)->assertOk()->json('changes');
 
-    expect(array_column($changes, 'table'))->toBe(['bookings', 'rates'])
-        ->and($changes[0]['row']['status'])->toBe('cancelled');
+    expect(array_column($changes, 'table'))->toBe(['customers', 'bookings', 'rates'])
+        ->and($changes[1]['row']['status'])->toBe('cancelled');
 });
 
 it('turns away a PC that is too old', function () {

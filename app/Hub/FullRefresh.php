@@ -25,9 +25,20 @@ final class FullRefresh
         $snapshot = $this->transport->send('GET', 'api/hub/snapshot');
 
         DB::transaction(function () use ($snapshot, $now) {
+            foreach ($snapshot['tables']['customers'] ?? [] as $row) {
+                SyncRow::apply('customers', $row, false);
+            }
             $this->replaceReferenceData($snapshot['tables']);
             $this->mergeBookings($snapshot['tables']['bookings'] ?? [], $snapshot['window'] ?? null);
 
+            // Added to, never replaced. One this PC has changed and not yet
+            // sent (a repayment just undone) is left as it is here.
+            $unsent = OutboxEntry::where('table_name', 'credit_entries')->pluck('row_id')->flip();
+            foreach ($snapshot['tables']['credit_entries'] ?? [] as $row) {
+                if (! $unsent->has($row['id'])) {
+                    SyncRow::apply('credit_entries', $row, false);
+                }
+            }
             foreach ($snapshot['tables']['invoice_counters'] ?? [] as $row) {
                 SyncRow::apply('invoice_counters', $row, false);
             }

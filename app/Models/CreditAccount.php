@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['club_id', 'customer_id', 'active', 'limit_paise'])]
 class CreditAccount extends Model
 {
+    use RecordsSync;
+
     protected function casts(): array
     {
         return ['active' => 'boolean', 'limit_paise' => 'integer'];

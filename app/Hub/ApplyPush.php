@@ -3,6 +3,7 @@
 namespace App\Hub;
 
 use App\Booking\BookingCode;
+use App\Models\CreditEntry;
 use App\Models\Expense;
 use App\Models\Hub;
 use App\Sync\BookingMerge;
@@ -19,8 +20,8 @@ use Illuminate\Support\Str;
  */
 final class ApplyPush
 {
-    /** Only these rows are ever deleted on the PC: an empty café bill, a removed line, an undone paid-out. */
-    private const DELETABLE = ['bills', 'bill_lines', 'expenses'];
+    /** Only these rows are ever deleted on the PC: an empty café bill, a removed line, an undone paid-out or repayment. */
+    private const DELETABLE = ['bills', 'bill_lines', 'expenses', 'credit_entries'];
 
     /** Columns that point at another row, and the table holding its club. */
     private const PARENTS = [
@@ -63,7 +64,8 @@ final class ApplyPush
                             throw new RefusedRow($id, "The {$table} row has no id or the wrong one.");
                         }
                         $this->checkOwnership($hub, $id, $table, $row);
-                        $stored = DB::table($table)->where('id', $row['id'])->first();
+                        // The PC numbers its customers itself: its ids mean nothing here.
+                        $stored = $table === 'customers' ? null : DB::table($table)->where('id', $row['id'])->first();
                         if ($stored) {
                             $this->checkOwnership($hub, $id, $table, (array) $stored);
                         }
@@ -71,7 +73,12 @@ final class ApplyPush
                             throw new RefusedRow($id, 'The PC can only send paid-outs recorded at the counter.');
                         }
 
-                        if ($table === 'bookings') {
+                        if ($table === 'credit_entries' && (($row['source'] ?? null) !== CreditEntry::COUNTER || ($stored && $stored->source !== CreditEntry::COUNTER))) {
+                            throw new RefusedRow($id, 'The PC can only send entries made at the counter.');
+                        }
+                        if ($table === 'customers') {
+                            $this->applyCustomer($hub, $row);
+                        } elseif ($table === 'bookings') {
                             $recoded = $this->applyBooking($hub, $row, $stored ? (array) $stored : null) + $recoded;
                         } else {
                             SyncRow::apply($table, $row, true);
@@ -122,6 +129,23 @@ final class ApplyPush
         return $recoded;
     }
 
+    /**
+     * The website's record wins; where it differs, the PC is told.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function applyCustomer(Hub $hub, array $row): void
+    {
+        $stored = SyncRow::apply('customers', $row, true);
+
+        if (($stored['uid'] ?? null) !== ($row['uid'] ?? null)
+            || $stored['name'] !== ($row['name'] ?? null)
+            || $stored['phone'] !== ($row['phone'] ?? null)
+            || $stored['blocked_at'] !== ($row['blocked_at'] ?? null)) {
+            SyncRecorder::changed('customers', (string) $stored['id'], $hub->club_id);
+        }
+    }
+
     private function delete(Hub $hub, int $entryId, string $table, string $rowId): void
     {
         if (! in_array($table, self::DELETABLE, true)) {
@@ -133,6 +157,9 @@ final class ApplyPush
             $this->checkOwnership($hub, $entryId, $table, (array) $stored);
             if ($table === 'expenses' && $stored->source !== Expense::COUNTER) {
                 throw new RefusedRow($entryId, 'The PC can’t delete an expense recorded in the owner pages.');
+            }
+            if ($table === 'credit_entries' && $stored->source !== CreditEntry::COUNTER) {
+                throw new RefusedRow($entryId, 'The PC can only remove entries made at the counter.');
             }
             SyncRow::delete($table, $rowId);
         }

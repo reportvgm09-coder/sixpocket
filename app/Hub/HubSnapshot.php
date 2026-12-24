@@ -36,6 +36,9 @@ final class HubSnapshot
         [$from, $until] = self::bookingWindow($club, $now);
         $tables['bookings'] = self::rows('bookings', DB::table('bookings')
             ->where('club_id', $club->id)->where('starts_at', '>=', $from)->where('starts_at', '<', $until));
+        // Every customer and every entry: balances are never worked out from a window.
+        $tables['customers'] = self::rows('customers', DB::table('customers'));
+        $tables['credit_entries'] = self::rows('credit_entries', DB::table('credit_entries')->where('club_id', $club->id));
         $tables['invoice_counters'] = self::rows('invoice_counters', DB::table('invoice_counters')->where('club_id', $club->id));
 
         return [
