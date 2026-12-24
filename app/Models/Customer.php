@@ -36,6 +36,24 @@ class Customer extends Model
         return ['blocked_at' => 'immutable_datetime', 'no_shows' => 'integer'];
     }
 
+    /** @return HasMany<Bill, $this> */
+    public function bills(): HasMany
+    {
+        return $this->hasMany(Bill::class);
+    }
+
+    /** @return HasMany<CreditEntry, $this> */
+    public function creditEntries(): HasMany
+    {
+        return $this->hasMany(CreditEntry::class);
+    }
+
+    /** @return HasMany<CreditAccount, $this> */
+    public function creditAccounts(): HasMany
+    {
+        return $this->hasMany(CreditAccount::class);
+    }
+
     /** @return HasMany<Booking, $this> */
     public function bookings(): HasMany
     {

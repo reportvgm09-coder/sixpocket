@@ -11,6 +11,8 @@ use App\Filament\Resources\Bills\Pages\ViewBill;
 use App\Filament\Resources\Bookings\Pages\ListBookings;
 use App\Filament\Resources\Bookings\Pages\ViewBooking;
 use App\Filament\Resources\CashCounts\Pages\ListCashCounts;
+use App\Filament\Resources\Customers\Pages\ListCustomers;
+use App\Filament\Resources\Customers\Pages\ViewCustomer;
 use App\Filament\Resources\Expenses\Pages\ListExpenses;
 use App\Http\Middleware\AuthenticateOwner;
 use App\Http\Middleware\OnlyInMode;
@@ -42,6 +44,7 @@ class AdminPanelProvider extends PanelProvider
     public const MONEY_PAGES = [
         Home::class, Takings::class, GstReport::class, ListExpenses::class, ListCashCounts::class,
         ListBills::class, ViewBill::class, ListBookings::class, ViewBooking::class,
+        ListCustomers::class, ViewCustomer::class,
     ];
 
     public function panel(Panel $panel): Panel

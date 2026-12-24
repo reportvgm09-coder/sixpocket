@@ -31,6 +31,7 @@ class CashCountResource extends ReadOnlyResource
             ->columns([
                 TextColumn::make('counted_at')->label('When')->dateTime('j M Y, g:i A')->sortable()
                     ->description(fn (CashCount $record) => $record->counter?->name),
+                TextColumn::make('repayments_paise')->label('Credit repaid')->formatStateUsing(fn (int $state) => $state ? Money::format($state) : null)->placeholder('—'),
                 TextColumn::make('expected_paise')->label('Expected')->formatStateUsing(fn (int $state) => Money::format($state)),
                 TextColumn::make('counted_paise')->label('Counted')->formatStateUsing(fn (int $state) => Money::format($state)),
                 TextColumn::make('difference')->label('Difference')->badge()
