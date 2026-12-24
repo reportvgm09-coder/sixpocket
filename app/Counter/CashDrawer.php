@@ -4,6 +4,7 @@ namespace App\Counter;
 
 use App\Models\CashCount;
 use App\Models\Club;
+use App\Models\CreditEntry;
 use App\Models\Expense;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 final class CashDrawer
 {
     /**
-     * @return array{since: ?CarbonImmutable, float_paise: int, cash_in_paise: int, paid_out_paise: int, expected_paise: int, paid_outs: Collection<int, Expense>}
+     * @return array{since: ?CarbonImmutable, float_paise: int, cash_in_paise: int, repaid_paise: int, paid_out_paise: int, expected_paise: int, paid_outs: Collection<int, Expense>}
      */
     public static function now(Club $club, CarbonInterface $now): array
     {
@@ -36,6 +37,13 @@ final class CashDrawer
             ->where('payments.created_at', '<=', $now)
             ->sum('payments.amount_paise');
 
+        // Cash handed over at the counter towards what a customer owes.
+        $repaid = -(int) CreditEntry::where('club_id', $club->id)
+            ->where('type', CreditEntry::REPAYMENT)->where('method', 'cash')->where('source', CreditEntry::COUNTER)
+            ->when($since, fn ($q) => $q->where('created_at', '>', $since))
+            ->where('created_at', '<=', $now)
+            ->sum('amount_paise');
+
         $paidOuts = Expense::with('category', 'recorder')
             ->where('club_id', $club->id)->where('source', Expense::COUNTER)
             ->when($since, fn ($q) => $q->where('created_at', '>', $since))
@@ -49,8 +57,9 @@ final class CashDrawer
             'since' => $since,
             'float_paise' => $float,
             'cash_in_paise' => $cashIn,
+            'repaid_paise' => $repaid,
             'paid_out_paise' => $paidOut,
-            'expected_paise' => $float + $cashIn - $paidOut,
+            'expected_paise' => $float + $cashIn + $repaid - $paidOut,
             'paid_outs' => $paidOuts,
         ];
     }

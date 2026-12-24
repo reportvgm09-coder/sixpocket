@@ -35,6 +35,7 @@ final class CountCash
             'since_at' => $drawer['since'],
             'float_paise' => $drawer['float_paise'],
             'cash_in_paise' => $drawer['cash_in_paise'],
+            'repayments_paise' => $drawer['repaid_paise'],
             'paid_out_paise' => $drawer['paid_out_paise'],
             'expected_paise' => $drawer['expected_paise'],
             'counted_paise' => $countedPaise,
