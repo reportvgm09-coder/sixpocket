@@ -160,6 +160,12 @@
         @elseif ($total === 0)
             <button type="button" class="btn btn-go btn-lg btn-block" wire:click="pay('cash', 0)" wire:loading.attr="disabled">Close bill · ₹0</button>
         @else
+            @if ($creditRefusal)
+                <div class="clash" role="alert">
+                    <p><svg aria-hidden="true"><use href="#i-alert"/></svg>{{ $creditRefusal['message'] }}</p>
+                    <button type="button" class="btn btn-ghost btn-block" wire:click="payAnyway" wire:loading.attr="disabled">Allow anyway</button>
+                </div>
+            @endif
             <p class="foot-label">Paid in full by</p>
             <div class="pay">
                 @foreach (Payment::METHODS as $method => $name)

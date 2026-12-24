@@ -36,6 +36,7 @@ use App\Counter\StopSession;
 use App\Counter\SwitchPlayers;
 use App\Counter\UnblockStation;
 use App\Counter\UndoPayOut;
+use App\Credit\CreditRefused;
 use App\Credit\Customers;
 use App\Enums\Game;
 use App\Enums\PlayerMode;
@@ -151,8 +152,16 @@ class Counter extends Component
 
     public string $discountReason = '';
 
-    /** @var array{cash: string, upi: string, card: string} rupees, as typed */
-    public array $split = ['cash' => '', 'upi' => '', 'card' => ''];
+    /** @var array{cash: string, upi: string, card: string, credit: string} rupees, as typed */
+    public array $split = ['cash' => '', 'upi' => '', 'card' => '', 'credit' => ''];
+
+    /**
+     * A credit payment just refused, for the owner to allow.
+     *
+     * @var array{bill_id: string, payments: array<string, int>, message: string}|null
+     */
+    #[Locked]
+    public ?array $creditRefusal = null;
 
     public string $buyerGstin = '';
 
@@ -570,8 +579,7 @@ class Counter extends Component
                 }
             }
 
-            $paid = app(PayBill::class)->handle($bill, $payments, $this->user(), $this->buyerGstin, $this->buyerName);
-            $this->toast("Paid · {$paid->invoice_number}");
+            $this->takePaymentFor($bill, $payments);
         });
     }
 
@@ -593,6 +601,38 @@ class Counter extends Component
         $bill = $this->bill($this->billId);
 
         $this->attempt(fn () => app(SetBillCustomer::class)->handle($bill, '', null, $this->user()));
+    }
+
+    /**
+     * The owner pays a refused bill on credit all the same.
+     */
+    public function payAnyway(): void
+    {
+        $refused = $this->creditRefusal;
+        if (! $refused || $refused['bill_id'] !== $this->billId) {
+            return;
+        }
+        $bill = $this->bill($this->billId);
+
+        $this->attempt(fn () => $this->takePaymentFor($bill, $refused['payments'], override: true));
+    }
+
+    /**
+     * @param  array<string, int>  $payments
+     */
+    private function takePaymentFor(Bill $bill, array $payments, bool $override = false): void
+    {
+        $this->creditRefusal = null;
+        try {
+            $paid = app(PayBill::class)->handle($bill, $payments, $this->user(), $this->buyerGstin, $this->buyerName, $override);
+        } catch (CreditRefused $refused) {
+            if (Gate::allows('use-owner-pages')) {
+                $this->creditRefusal = ['bill_id' => $bill->id, 'payments' => $payments, 'message' => $refused->getMessage()];
+            }
+
+            throw $refused;
+        }
+        $this->toast("Paid · {$paid->invoice_number}");
     }
 
     public function discardBill(): void
@@ -890,6 +930,7 @@ class Counter extends Component
         $this->billId = $bill?->id;
         $this->bookingId = $booking?->id;
         $this->clash = null;
+        $this->creditRefusal = null;
     }
 
     private function station(?int $id): Station
