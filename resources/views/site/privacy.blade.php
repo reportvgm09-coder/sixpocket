@@ -16,6 +16,7 @@
 
             <h2>What we keep</h2>
             <p>When you book, online or by phone, we keep your <b>name and mobile number</b>, and the booking itself: the table, the date and the time. For online bookings we also note the internet address the booking came from, to stop fake bookings.</p>
+            <p>If you give us your mobile number at the counter, we keep it with your name and your visits. If you play on credit, we keep a record of what you owe and pay.</p>
             <p>If you ask for a GST bill in your own or your company's name, the bill shows that name and GSTIN.</p>
             <p>We don't take payment details online. You pay at the club.</p>
 
@@ -23,7 +24,7 @@
             <p>To hold your table, to show your booking to our staff at the counter, and to contact you about that booking, for example if a table has to change. We don't send marketing messages, and we never sell or share your details.</p>
 
             <h2>How long</h2>
-            <p>We keep your name and mobile number for <b>12 months</b> after your booking. After that they are removed, and only an unnamed record of the booking stays. Bills are kept for as long as tax law requires.</p>
+            <p>We keep your name and mobile number for <b>12 months</b> after your last booking or visit. After that they are removed, and only an unnamed record stays. While money is owed, by you or to you, we keep them until it is settled. Bills are kept for as long as tax law requires.</p>
 
             <h2>Cookies</h2>
             <p>The site uses only the cookies it needs to work, such as one that keeps the booking form secure. There are no advertising or tracking cookies.</p>
