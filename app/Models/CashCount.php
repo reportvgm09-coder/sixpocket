@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * A count of the cash drawer, with the figures it was counted against.
  */
-#[Fillable(['club_id', 'counted_at', 'counted_by', 'since_at', 'float_paise', 'cash_in_paise', 'paid_out_paise', 'expected_paise', 'counted_paise', 'left_paise', 'note'])]
+#[Fillable(['club_id', 'counted_at', 'counted_by', 'since_at', 'float_paise', 'cash_in_paise', 'repayments_paise', 'paid_out_paise', 'expected_paise', 'counted_paise', 'left_paise', 'note'])]
 class CashCount extends Model
 {
     use HasUlids, RecordsSync;
@@ -24,6 +24,7 @@ class CashCount extends Model
             'since_at' => 'immutable_datetime',
             'float_paise' => 'integer',
             'cash_in_paise' => 'integer',
+            'repayments_paise' => 'integer',
             'paid_out_paise' => 'integer',
             'expected_paise' => 'integer',
             'counted_paise' => 'integer',

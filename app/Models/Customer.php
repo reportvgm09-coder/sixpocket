@@ -2,16 +2,32 @@
 
 namespace App\Models;
 
+use App\Support\IndianMobile;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * Someone who booked, known by their mobile number. Shared across clubs.
  */
-#[Fillable(['phone', 'name', 'blocked_at', 'no_shows'])]
+#[Fillable(['uid', 'phone', 'name', 'blocked_at', 'no_shows'])]
 class Customer extends Model
 {
+    /** Stored when a number was taken without a name. */
+    public const UNNAMED = 'Customer';
+
+    protected static function booted(): void
+    {
+        static::creating(fn (Customer $customer) => $customer->uid ??= strtolower((string) Str::ulid()));
+    }
+
+    /** The name, or the number when no name is known. */
+    public function displayName(): string
+    {
+        return $this->name === self::UNNAMED && $this->phone ? IndianMobile::display($this->phone) : $this->name;
+    }
+
     protected function casts(): array
     {
         return ['blocked_at' => 'immutable_datetime', 'no_shows' => 'integer'];

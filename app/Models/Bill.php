@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'club_id', 'customer_name', 'buyer_gstin', 'buyer_name', 'status',
+    'club_id', 'customer_id', 'customer_name', 'buyer_gstin', 'buyer_name', 'status',
     'discount_type', 'discount_value', 'discount_reason',
     'subtotal_paise', 'discount_paise', 'round_off_paise', 'total_paise',
     'invoice_number', 'financial_year', 'opened_by', 'closed_by', 'paid_at',
@@ -96,6 +96,13 @@ class Bill extends Model
     public function canceller(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    /** @return BelongsTo<Club, $this> */
+    /** @return BelongsTo<Customer, $this> */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
     }
 
     /** @return BelongsTo<Club, $this> */
