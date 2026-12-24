@@ -13,7 +13,7 @@ class Payment extends Model
 {
     use HasUlids, RecordsSync;
 
-    public const METHODS = ['cash' => 'Cash', 'upi' => 'UPI', 'card' => 'Card'];
+    public const METHODS = ['cash' => 'Cash', 'upi' => 'UPI', 'card' => 'Card', 'credit' => 'On credit'];
 
     protected function casts(): array
     {

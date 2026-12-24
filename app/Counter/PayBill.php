@@ -4,9 +4,14 @@ namespace App\Counter;
 
 use App\Billing\BillMath;
 use App\Billing\InvoiceNumbers;
+use App\Credit\Balance;
+use App\Credit\CreditRefused;
+use App\Enums\Role;
 use App\Models\Activity;
 use App\Models\Bill;
 use App\Models\BillLine;
+use App\Models\CreditAccount;
+use App\Models\CreditEntry;
 use App\Models\Payment;
 use App\Models\TaxCategory;
 use App\Models\User;
@@ -25,14 +30,14 @@ final class PayBill
     public function __construct(private InvoiceNumbers $invoiceNumbers) {}
 
     /**
-     * @param  array<string, int>  $payments  method (cash, upi, card) => paise
+     * @param  array<string, int>  $payments  method (cash, upi, card, credit) => paise
      */
-    public function handle(Bill $bill, array $payments, User $by, ?string $buyerGstin = null, ?string $buyerName = null): Bill
+    public function handle(Bill $bill, array $payments, User $by, ?string $buyerGstin = null, ?string $buyerName = null, bool $override = false): Bill
     {
         $payments = $this->checkPayments($payments);
         [$buyerGstin, $buyerName] = $this->checkBuyer($buyerGstin, $buyerName);
 
-        return DB::transaction(function () use ($bill, $payments, $by, $buyerGstin, $buyerName) {
+        return DB::transaction(function () use ($bill, $payments, $by, $buyerGstin, $buyerName, $override) {
             $bill = Locks::openBill($bill);
             $club = $bill->club;
 
@@ -64,6 +69,10 @@ final class PayBill
             $paid = array_sum($payments);
             if ($paid !== $totals['total_paise']) {
                 throw new CounterException('Payments add up to '.Money::format($paid).', the bill is '.Money::format($totals['total_paise']).'.');
+            }
+
+            if (isset($payments['credit'])) {
+                $this->chargeCredit($bill, $payments['credit'], $by, $override);
             }
 
             foreach ($lines as $i => $line) {
@@ -105,6 +114,39 @@ final class PayBill
 
             return $bill->load('lines', 'payments');
         });
+    }
+
+    /**
+     * Puts the amount on the customer's account. The account row is locked
+     * first, so two bills can't both use the last of a limit.
+     */
+    private function chargeCredit(Bill $bill, int $paise, User $by, bool $override): void
+    {
+        $customer = $bill->customer;
+        if (! $customer?->phone) {
+            throw new CounterException("Add the customer's mobile number to use credit.");
+        }
+        if ($override && $by->roleIn($bill->club) !== Role::Owner) {
+            throw new CreditRefused('Only the owner can allow this.');
+        }
+
+        $account = CreditAccount::where('club_id', $bill->club_id)->where('customer_id', $customer->id)->lockForUpdate()->first();
+        $limit = $account?->active ? $account->limit_paise : null;
+        $owed = Balance::of($bill->club, $customer);
+
+        if ($limit === null || $owed + $paise > $limit) {
+            if (! $override) {
+                throw new CreditRefused($limit === null
+                    ? "{$customer->displayName()} isn't approved for credit."
+                    : "That's over {$customer->displayName()}'s limit. ".Money::format(max(0, $limit - $owed)).' of '.Money::format($limit).' left.');
+            }
+            Activity::record('credit.override', $bill, $by, ['customer' => $customer->displayName(), 'amount_paise' => $paise]);
+        }
+
+        CreditEntry::create([
+            'club_id' => $bill->club_id, 'customer_id' => $customer->id, 'type' => CreditEntry::CHARGE,
+            'amount_paise' => $paise, 'bill_id' => $bill->id, 'user_id' => $by->id, 'source' => CreditEntry::COUNTER,
+        ]);
     }
 
     /**
