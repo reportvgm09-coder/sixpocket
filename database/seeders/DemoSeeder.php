@@ -2,8 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Credit\Customers;
 use App\Enums\Role;
 use App\Models\Club;
+use App\Models\CreditAccount;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\TaxCategory;
@@ -61,6 +63,13 @@ class DemoSeeder extends Seeder
                 );
             }
         }
+
+        // One regular who can play on credit.
+        $regular = app(Customers::class)->forPhone('9800000001', 'Ravi (demo)');
+        CreditAccount::updateOrCreate(
+            ['club_id' => $club->id, 'customer_id' => $regular->id],
+            ['active' => true, 'limit_paise' => 200000],
+        );
 
         $owner = User::updateOrCreate(['email' => 'owner@sixpocket.test'], [
             'name' => 'Demo Owner', 'phone' => '+919876543210', 'password' => 'sixpocket-demo', 'active' => true,

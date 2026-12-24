@@ -45,6 +45,17 @@ This is the booking website, counter screen and owner pages for The Six Pocket s
 - **Clash warning:** starting a walk-in that would run into a booking (until its expected end, or for the next hour when it's open-ended) offers "Move {name}'s booking to {table}", "Start until {time}" or "Start anyway".
 - **Phone bookings** for callers, from the Bookings list or the phone button on a free table: up to 30 days ahead, and the 2-booking limit doesn't apply.
 
+**Customers and credit:**
+
+- **Mobile numbers** are optional on a walk-in and can be added to any open bill. A number shows the customer's name, visits, what they owe and no-shows. The same number typed with `0`, `+91` or spaces is one customer.
+- **On credit** is a way to pay, alone or as half of a split. Only customers the owner approved get it, up to their limit; the owner's login can allow more. The invoice shows what went on credit, never the total owed.
+- **Customers** in the counter's top bar searches by name or number and takes a payment in cash, UPI or card. Cash counts in the drawer. A repayment can be undone for 10 minutes by whoever took it, until the cash is counted.
+- **Owner pages:** a customers list with what each owes, and on each customer: set the credit limit, record money paid to the owner, write off with a reason, record a refund, or delete their details (not while money is owed). **Home** shows what the club is owed; **Takings** shows credit given, collected and written off. Repayments are not takings: the bill already was.
+- All of it works on the club PC without internet, and syncs when it's back.
+- Customer details are removed 12 months after the last visit, unless money is owed.
+
+After updating an existing copy, run `php artisan migrate`.
+
 **The customer's invoice** at `/i/{link}`: a receipt page that prints on an 80 mm roll and can be shared on WhatsApp. It is only shown for paid bills and is kept out of search engines.
 
 **The club PC**: the counter as a Windows desktop app that keeps working without internet. See [Club PC](#club-pc) below.
@@ -182,6 +193,12 @@ A second check goes through the owner pages and the counter's cash sheet at phon
 
 ```bash
 node tests/Browser/admin-flow.mjs http://127.0.0.1:8000
+```
+
+A third check goes through credit at phone size: staff start a walk-in with the demo customer's number, put the bill on credit, take part of it back in cash, and the owner sees what is left. Run it on a freshly seeded demo database:
+
+```bash
+node tests/Browser/credit-flow.mjs http://127.0.0.1:8000
 ```
 
 ## Club PC

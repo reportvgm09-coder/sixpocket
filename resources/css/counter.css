@@ -21,6 +21,7 @@ body.staff {
 /* ---------- top bar ---------- */
 .ctr-top {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 16px;
     min-height: 64px;
@@ -90,6 +91,7 @@ body.staff {
 
 .ctr-nav {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
 }
@@ -1176,7 +1178,7 @@ a.btn {
         gap: 10px;
     }
 
-    /* Sign out sits beside the clock, so the three buttons share the row. */
+    /* Sign out sits beside the clock, so the other buttons get the width. */
     .ctr-nav .tb-quiet {
         position: absolute;
         top: 8px;
@@ -1187,12 +1189,15 @@ a.btn {
         display: none;
     }
 
+    /* Five buttons don't fit one phone row: they wrap, three and two. */
     .ctr-nav {
         width: 100%;
+        flex-wrap: wrap;
     }
 
     .ctr-nav .tb {
-        flex: 1;
+        flex: 1 1 30%;
+        white-space: nowrap;
         justify-content: center;
         gap: 6px;
         padding: 0 8px;
@@ -1205,6 +1210,12 @@ a.btn {
 
     .ctr-nav form {
         display: contents;
+    }
+
+    /* Four ways to pay sit two by two. */
+    .pay:has(> :nth-child(4)) {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
     }
 
     .toasts {

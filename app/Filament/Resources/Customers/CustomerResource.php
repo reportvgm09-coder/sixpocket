@@ -69,12 +69,12 @@ class CustomerResource extends OwnerResource
             ->searchPlaceholder('Name or mobile number')
             ->columns([
                 TextColumn::make('name')->searchable(['name', 'phone'])->sortable()
-                    ->formatStateUsing(fn (Customer $record) => $record->displayName()),
-                TextColumn::make('phone')->label('Mobile')->formatStateUsing(fn (?string $state) => $state ? IndianMobile::display($state) : null)->placeholder('—'),
-                TextColumn::make('visits')->sortable(),
-                TextColumn::make('last_visit')->label('Last visit')->date('j M Y')->placeholder('—')->sortable(),
+                    ->formatStateUsing(fn (Customer $record) => $record->displayName())
+                    ->description(fn (Customer $record) => $record->phone ? IndianMobile::display($record->phone) : null),
                 TextColumn::make('owed_paise')->label('Owes')->sortable()->placeholder('—')
                     ->formatStateUsing(fn (int|string $state) => self::owedText((int) $state)),
+                TextColumn::make('visits')->sortable(),
+                TextColumn::make('last_visit')->label('Last visit')->date('j M Y')->placeholder('—')->sortable(),
                 TextColumn::make('limit')->label('Credit limit')->placeholder('—')
                     ->state(function (Customer $record) {
                         $account = $record->creditAccounts->first();
