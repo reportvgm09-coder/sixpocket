@@ -28,6 +28,14 @@
     </fieldset>
 
     <label class="field">
+        <span>Mobile <i>optional, needed for credit</i></span>
+        <input class="inp" wire:model.live.debounce.300ms="customerPhone" type="tel" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="98765 43210">
+    </label>
+    @if ($found)
+        <p class="who" role="status">@if ($found['name'])<b>{{ $found['name'] }}</b>@endif {{ $found['line'] }}</p>
+    @endif
+
+    <label class="field">
         <span>Name <i>optional</i></span>
         <input class="inp" wire:model="customerName" autocomplete="off" maxlength="60" placeholder="Walk-in">
     </label>

@@ -29,12 +29,14 @@ use App\Counter\OpenCafeBill;
 use App\Counter\PayBill;
 use App\Counter\PayOutCash;
 use App\Counter\RemoveOneItem;
+use App\Counter\SetBillCustomer;
 use App\Counter\SetExpectedEnd;
 use App\Counter\StartSession;
 use App\Counter\StopSession;
 use App\Counter\SwitchPlayers;
 use App\Counter\UnblockStation;
 use App\Counter\UndoPayOut;
+use App\Credit\Customers;
 use App\Enums\Game;
 use App\Enums\PlayerMode;
 use App\Hub\HubState;
@@ -45,6 +47,7 @@ use App\Models\Bill;
 use App\Models\BillLine;
 use App\Models\Booking;
 use App\Models\Club;
+use App\Models\Customer;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\MenuCategory;
@@ -52,6 +55,7 @@ use App\Models\MenuItem;
 use App\Models\PlaySession;
 use App\Models\Station;
 use App\Models\User;
+use App\Support\IndianMobile;
 use App\Support\Mode;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -171,6 +175,9 @@ class Counter extends Component
 
     public string $countNote = '';
 
+    /** The mobile number typed on the start or bill sheet. */
+    public string $customerPhone = '';
+
     public function boot(): void
     {
         abort_unless($this->user()->active && $this->user()->roleIn($this->club()), 403);
@@ -181,7 +188,7 @@ class Counter extends Component
     public function openStart(int $stationId): void
     {
         $this->open('start', station: $this->station($stationId));
-        $this->reset('customerName', 'mode', 'expectedMinutes');
+        $this->reset('customerName', 'customerPhone', 'mode', 'expectedMinutes');
     }
 
     public function openManage(int $stationId): void
@@ -198,7 +205,7 @@ class Counter extends Component
     public function openBill(string $billId): void
     {
         $this->open('bill', bill: $this->bill($billId));
-        $this->reset('discountType', 'discountValue', 'discountReason', 'split', 'buyerGstin', 'buyerName', 'cancelBillReason');
+        $this->reset('discountType', 'discountValue', 'discountReason', 'split', 'buyerGstin', 'buyerName', 'cancelBillReason', 'customerPhone');
     }
 
     public function openBills(): void
@@ -398,6 +405,7 @@ class Counter extends Component
                     $until ?? $this->minutesFromNow($this->expectedMinutes),
                     $station->game === Game::Ps5 ? PlayerMode::tryFrom($this->mode) : null,
                     $allowClash,
+                    $this->customerPhone,
                 );
             } catch (BookingClash $clash) {
                 $this->clash = ['booking_id' => $clash->booking->id, 'alternative_id' => $clash->alternative?->id, 'message' => $clash->getMessage()];
@@ -567,6 +575,26 @@ class Counter extends Component
         });
     }
 
+    public function saveCustomer(): void
+    {
+        $bill = $this->bill($this->billId);
+
+        $this->attempt(function () use ($bill) {
+            if (trim($this->customerPhone) === '') {
+                throw new CounterException('Enter a 10-digit mobile number.');
+            }
+            app(SetBillCustomer::class)->handle($bill, $this->customerPhone, null, $this->user());
+            $this->reset('customerPhone');
+        });
+    }
+
+    public function removeCustomer(): void
+    {
+        $bill = $this->bill($this->billId);
+
+        $this->attempt(fn () => app(SetBillCustomer::class)->handle($bill, '', null, $this->user()));
+    }
+
     public function discardBill(): void
     {
         $bill = $this->bill($this->billId);
@@ -670,7 +698,7 @@ class Counter extends Component
             'block' => ['station' => $this->station($this->stationId)],
             'booking' => $this->bookingData(),
             'phone' => $this->phoneData($now),
-            'start' => ['station' => $this->station($this->stationId)] + $this->clashData(),
+            'start' => ['station' => $this->station($this->stationId), 'found' => $this->found()] + $this->clashData(),
             'manage' => $this->manageData($board),
             'bill' => $this->billData($now),
             'cash' => $this->cashData($now),
@@ -803,6 +831,7 @@ class Counter extends Component
 
         return [
             'bill' => $bill,
+            'customerLine' => $bill->customer ? app(Customers::class)->summary($this->club(), $bill->customer) : null,
             'label' => CounterBoard::label($bill),
             'summary' => BillSummary::for($bill, $now),
             'runningSession' => $bill->sessions->firstWhere('ended_at', null),
@@ -815,6 +844,24 @@ class Counter extends Component
     }
 
     // ---------- helpers ----------
+
+    /**
+     * Who the number typed so far belongs to.
+     *
+     * @return array{name: string, line: string}|null null until it's a whole number
+     */
+    private function found(): ?array
+    {
+        $phone = IndianMobile::normalize($this->customerPhone);
+        if ($phone === null) {
+            return null;
+        }
+        $customer = Customer::where('phone', $phone)->first();
+
+        return $customer
+            ? ['name' => $customer->displayName(), 'line' => app(Customers::class)->summary($this->club(), $customer)]
+            : ['name' => '', 'line' => 'New customer'];
+    }
 
     #[Computed]
     public function club(): Club

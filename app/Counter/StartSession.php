@@ -4,11 +4,13 @@ namespace App\Counter;
 
 use App\Booking\Availability;
 use App\Booking\BookingRules;
+use App\Credit\Customers;
 use App\Enums\Game;
 use App\Enums\PlayerMode;
 use App\Models\Activity;
 use App\Models\Bill;
 use App\Models\Booking;
+use App\Models\Customer;
 use App\Models\PlaySession;
 use App\Models\Station;
 use App\Models\User;
@@ -30,18 +32,21 @@ final class StartSession
         ?CarbonInterface $expectedEnd = null,
         ?PlayerMode $mode = null,
         bool $allowClash = false,
+        ?string $customerPhone = null,
     ): PlaySession {
         if ($expectedEnd && $expectedEnd->lessThanOrEqualTo(now())) {
             throw new CounterException('Pick a time later than now.');
         }
 
-        return DB::transaction(function () use ($station, $by, $customerName, $expectedEnd, $mode, $allowClash) {
+        return DB::transaction(function () use ($station, $by, $customerName, $expectedEnd, $mode, $allowClash, $customerPhone) {
             $station = Locks::freeStation($station);
             if (! $allowClash) {
                 self::checkClash($station, $expectedEnd, now());
             }
 
-            return self::begin($station, $by, $customerName, $expectedEnd, $mode, now());
+            $customer = filled($customerPhone) ? app(Customers::class)->forPhone($customerPhone, $customerName) : null;
+
+            return self::begin($station, $by, $customerName, $expectedEnd, $mode, now(), customer: $customer);
         });
     }
 
@@ -85,13 +90,16 @@ final class StartSession
         ?PlayerMode $mode,
         CarbonInterface $now,
         ?string $bookingId = null,
+        ?Customer $customer = null,
     ): PlaySession {
         $mode = $station->game === Game::Ps5 ? ($mode ?? PlayerMode::Single) : null;
         $rate = $station->rateFor($mode);
         $name = filled($customerName) ? trim($customerName) : null;
+        $name ??= $customer && $customer->name !== Customer::UNNAMED ? $customer->name : null;
 
         $bill = Bill::create([
             'club_id' => $station->club_id,
+            'customer_id' => $customer?->id,
             'customer_name' => $name,
             'status' => Bill::OPEN,
             'opened_by' => $by->id,

@@ -46,6 +46,24 @@
         </div>
     @endif
 
+    @if ($bill->customer)
+        <div class="who">
+            <p><b>{{ $bill->customer->displayName() }}</b>
+                @if ($bill->customer->phone && $bill->customer->name !== \App\Models\Customer::UNNAMED)
+                    {{ \App\Support\IndianMobile::display($bill->customer->phone) }}
+                @endif
+                <small>{{ $customerLine }}</small></p>
+            @if ($open)
+                <button type="button" class="link" wire:click="removeCustomer">remove</button>
+            @endif
+        </div>
+    @elseif ($open)
+        <div class="who-add">
+            <input class="inp" wire:model="customerPhone" wire:keydown.enter="saveCustomer" type="tel" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="Mobile number" aria-label="Customer's mobile number">
+            <button type="button" class="btn btn-ghost" wire:click="saveCustomer" wire:loading.attr="disabled">Add</button>
+        </div>
+    @endif
+
     <ul class="lines">
         @forelse ($summary['lines'] as $line)
             <li class="line {{ $line['running'] ? 'is-running' : '' }}">

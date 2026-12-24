@@ -36,6 +36,8 @@ final class CheckInBooking
 
             $session = StartSession::begin(
                 $station, $by, $booking->customer?->name, $now->copy()->addMinutes($booking->minutes()), $booking->mode, $now, $booking->id,
+                // no number left once someone's details are deleted
+                $booking->customer?->phone ? $booking->customer : null,
             );
 
             $booking->update(['status' => Booking::CHECKED_IN, 'checked_in_at' => $now, 'play_session_id' => $session->id]);

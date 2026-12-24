@@ -1388,3 +1388,11 @@ a.btn {
     flex-direction: column;
     gap: 10px;
 }
+
+/* Whose bill it is */
+.who { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0; }
+.who p { margin: 0; }
+.who b { margin-right: .5rem; }
+.who small { display: block; opacity: .7; }
+.who-add { display: flex; gap: .5rem; }
+.who-add .inp { flex: 1; min-width: 0; }
