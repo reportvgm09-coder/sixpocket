@@ -11,6 +11,9 @@
             cash taken {{ Money::format($drawer['cash_in_paise']) }}
             − paid out {{ Money::format($drawer['paid_out_paise']) }}
         </p>
+        @if ($drawer['repaid_paise'])
+            <p class="muted-line">+ Credit repaid in cash {{ Money::format($drawer['repaid_paise']) }}</p>
+        @endif
         <p class="cash-expected"><span>Should be in the drawer</span><strong>{{ Money::format($drawer['expected_paise']) }}</strong></p>
     </section>
 

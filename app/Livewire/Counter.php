@@ -36,8 +36,11 @@ use App\Counter\StopSession;
 use App\Counter\SwitchPlayers;
 use App\Counter\UnblockStation;
 use App\Counter\UndoPayOut;
+use App\Credit\Balance;
 use App\Credit\CreditRefused;
 use App\Credit\Customers;
+use App\Credit\TakeRepayment;
+use App\Credit\UndoRepayment;
 use App\Enums\Game;
 use App\Enums\PlayerMode;
 use App\Hub\HubState;
@@ -48,6 +51,8 @@ use App\Models\Bill;
 use App\Models\BillLine;
 use App\Models\Booking;
 use App\Models\Club;
+use App\Models\CreditAccount;
+use App\Models\CreditEntry;
 use App\Models\Customer;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
@@ -187,6 +192,17 @@ class Counter extends Component
     /** The mobile number typed on the start or bill sheet. */
     public string $customerPhone = '';
 
+    #[Locked]
+    public ?int $customerId = null;
+
+    public string $customerSearch = '';
+
+    public string $repayRupees = '';
+
+    /** Becomes the next repayment's id, so a request sent twice records once. */
+    #[Locked]
+    public string $repayToken = '';
+
     public function boot(): void
     {
         abort_unless($this->user()->active && $this->user()->roleIn($this->club()), 403);
@@ -268,6 +284,21 @@ class Counter extends Component
     {
         $this->open('cash');
         $this->reset('cashStep', 'payOutRupees', 'payOutCategory', 'payOutNote', 'countedRupees', 'leftRupees', 'countNote');
+    }
+
+    public function openCustomers(): void
+    {
+        $this->open('customers');
+        $this->reset('customerSearch');
+    }
+
+    public function openCustomer(int $id): void
+    {
+        $customer = Customer::findOrFail($id);
+        $this->open('customer');
+        $this->customerId = $customer->id;
+        $this->reset('repayRupees');
+        $this->repayToken = strtolower((string) Str::ulid());
     }
 
     public function closeSheet(): void
@@ -660,6 +691,32 @@ class Counter extends Component
         });
     }
 
+    // ---------- customers ----------
+
+    public function takePayment(string $method): void
+    {
+        $customer = Customer::findOrFail($this->customerId);
+
+        $this->attempt(function () use ($customer, $method) {
+            $entry = app(TakeRepayment::class)->handle(
+                $this->club(), $customer, max(0, self::paise($this->repayRupees)), $method, $this->user(), token: $this->repayToken,
+            );
+            $this->reset('repayRupees');
+            $this->repayToken = strtolower((string) Str::ulid());
+            $this->toast('Taken '.self::money(-$entry->amount_paise).' from '.$customer->displayName().'.');
+        });
+    }
+
+    public function undoRepayment(string $id): void
+    {
+        $entry = CreditEntry::where('club_id', $this->club()->id)->findOrFail($id);
+
+        $this->attempt(function () use ($entry) {
+            app(UndoRepayment::class)->handle($entry, $this->user(), now());
+            $this->toast('Payment undone.');
+        });
+    }
+
     // ---------- cash ----------
 
     public function payOut(): void
@@ -742,6 +799,8 @@ class Counter extends Component
             'manage' => $this->manageData($board),
             'bill' => $this->billData($now),
             'cash' => $this->cashData($now),
+            'customers' => ['people' => $this->people()],
+            'customer' => $this->customerData($now),
             'bills' => ['paidToday' => Gate::allows('use-owner-pages') ? $this->paidToday($now) : collect()],
             default => [],
         };
@@ -886,6 +945,64 @@ class Counter extends Component
     // ---------- helpers ----------
 
     /**
+     * The customers sheet: with no search, those who owe (most first) and then
+     * the latest; with one, matches by name or part of a number.
+     *
+     * @return list<array{id: int, name: string, phone: string, balance: int}>
+     */
+    private function people(): array
+    {
+        $owing = Balance::owing($this->club());
+        $search = trim($this->customerSearch);
+        $digits = preg_match('/^[\d\s+\-()]+$/', $search) ? ltrim((string) preg_replace('/\D/', '', $search), '0') : '';
+
+        $query = Customer::query()->where(fn ($q) => $q->whereNotNull('phone')->orWhereIn('id', $owing->keys()));
+        if ($digits !== '') {
+            $people = $query->where('phone', 'like', "%{$digits}%")->orderByDesc('updated_at')->limit(30)->get();
+        } elseif ($search !== '') {
+            $people = $query->where('name', 'like', '%'.addcslashes($search, '%_\\').'%')->orderByDesc('updated_at')->limit(30)->get();
+        } else {
+            $owes = $owing->filter(fn (int $paise) => $paise > 0)->sortDesc()->keys();
+            $first = Customer::whereIn('id', $owes)->get()->sortBy(fn (Customer $c) => $owes->search($c->id));
+            $people = $first->concat($query->whereNotIn('id', $owes)->orderByDesc('updated_at')->limit(30)->get())->take(30);
+        }
+
+        return $people->map(fn (Customer $c) => [
+            'id' => $c->id,
+            'name' => $c->displayName(),
+            'phone' => $c->phone ? IndianMobile::display($c->phone) : '',
+            'balance' => $owing->get($c->id, 0),
+        ])->values()->all();
+    }
+
+    private function customerData($now): array
+    {
+        $customer = Customer::find($this->customerId);
+        if (! $customer) {
+            $this->sheet = null;
+
+            return [];
+        }
+        $club = $this->club();
+        $paid = Bill::where('club_id', $club->id)->where('customer_id', $customer->id)->where('status', Bill::PAID);
+        $last = (clone $paid)->max('paid_at');
+        $account = CreditAccount::where('club_id', $club->id)->where('customer_id', $customer->id)->first();
+
+        return [
+            'customer' => $customer,
+            'visits' => (clone $paid)->count(),
+            'visitWindow' => Mode::isHub() ? ' in '.config('sixpocket.hub.keep_days').' days' : '',
+            'lastVisit' => $last ? CarbonImmutable::parse($last) : null,
+            'spent' => (int) (clone $paid)->sum('total_paise'),
+            'balance' => Balance::of($club, $customer),
+            'limit' => $account?->active ? $account->limit_paise : null,
+            'entries' => CreditEntry::where('club_id', $club->id)->where('customer_id', $customer->id)
+                ->orderByDesc('created_at')->orderByDesc('id')->limit(10)->get(),
+            'undoableEntry' => fn (CreditEntry $entry) => UndoRepayment::offered($entry, $this->user(), $now),
+        ];
+    }
+
+    /**
      * Who the number typed so far belongs to.
      *
      * @return array{name: string, line: string}|null null until it's a whole number
@@ -931,6 +1048,7 @@ class Counter extends Component
         $this->bookingId = $booking?->id;
         $this->clash = null;
         $this->creditRefusal = null;
+        $this->customerId = null;
     }
 
     private function station(?int $id): Station

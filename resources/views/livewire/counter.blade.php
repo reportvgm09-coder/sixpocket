@@ -36,6 +36,9 @@
                 <svg aria-hidden="true"><use href="#i-receipt"/></svg><span>Open bills</span>
                 <b class="count {{ $waiting ? 'is-on' : '' }}">{{ $waiting }}</b>
             </button>
+            <button type="button" class="tb" wire:click="openCustomers">
+                <svg aria-hidden="true"><use href="#i-user"/></svg><span>Customers</span>
+            </button>
             <button type="button" class="tb" wire:click="openCash">
                 <svg aria-hidden="true"><use href="#i-cash"/></svg><span>Cash</span>
             </button>
@@ -80,7 +83,7 @@
     @if ($sheet)
         <div class="scrim" wire:click="closeSheet" aria-hidden="true"></div>
         <aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"
-               wire:key="sheet-{{ $sheet }}-{{ $stationId }}-{{ $billId }}-{{ $bookingId }}"
+               wire:key="sheet-{{ $sheet }}-{{ $stationId }}-{{ $billId }}-{{ $bookingId }}-{{ $customerId }}"
                x-data x-on:keydown.escape.window="$wire.closeSheet()">
             @include('livewire.counter.'.$partial)
         </aside>
