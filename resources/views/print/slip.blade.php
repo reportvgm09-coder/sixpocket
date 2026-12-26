@@ -1,0 +1,1 @@
+<p>{{ $slip->number }}</p>
