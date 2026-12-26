@@ -68,6 +68,14 @@
         @endforeach
     @endif
 
+    @foreach ($failedSlips as $slip)
+        <div class="ctr-banner ctr-banner-warn slip-failed" role="alert" wire:key="slip-{{ $slip->id }}">
+            <span>Kitchen slip {{ $slip->number }} didn't print<small>{{ $slip->place }}</small></span>
+            <button type="button" class="btn btn-go btn-sm" wire:click="retrySlip('{{ $slip->id }}')" wire:loading.attr="disabled">Try again</button>
+            <button type="button" class="btn btn-ghost btn-sm" wire:click="dismissSlip('{{ $slip->id }}')">Dismiss</button>
+        </div>
+    @endforeach
+
     <p class="ctr-stats" aria-label="Floor right now">
         <span class="st st-in_use"><i></i>{{ $states['in_use'] ?? 0 }} playing</span>
         <span class="st st-free"><i></i>{{ $states['free'] ?? 0 }} free</span>

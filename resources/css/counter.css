@@ -1415,3 +1415,49 @@ select.inp + .btn {
 .who small { display: block; opacity: .7; }
 .who-add { display: flex; gap: .5rem; }
 .who-add .inp { flex: 1; min-width: 0; }
+
+/* Kitchen slips (step 5) */
+.line-desc small.unsent,
+.foot-note.unsent {
+    color: #ffb454;
+}
+
+.line-desc small.sent {
+    color: #2ee59d;
+}
+
+.kitchen-box {
+    display: grid;
+    gap: 10px;
+    margin: 12px 0;
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 180, 84, 0.4);
+    background: rgba(255, 180, 84, 0.06);
+    color: #ffb454;
+}
+
+.kitchen-box .inp {
+    color: #fff;
+}
+
+.btn-kitchen {
+    background: #ffb454;
+    color: #1c1206;
+}
+
+.slip-failed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.slip-failed span {
+    flex: 1 1 200px;
+}
+
+.slip-failed small {
+    display: block;
+    opacity: 0.75;
+}

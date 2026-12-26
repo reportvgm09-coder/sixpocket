@@ -75,6 +75,11 @@
                     @if ($line['running'])
                         <small>so far</small>
                     @endif
+                    @if ($kitchen && isset($kitchen['unsent'][$line['id'] ?? '']))
+                        <small class="unsent">● {{ $kitchen['unsent'][$line['id']] }} not sent</small>
+                    @elseif ($kitchen && in_array($line['id'] ?? '', $kitchen['sent'], true))
+                        <small class="sent">✓ in kitchen</small>
+                    @endif
                 </span>
                 @if ($open && $line['type'] === 'cafe')
                     <button type="button" class="icon-btn" wire:click="removeItem('{{ $line['id'] }}')" aria-label="Remove one {{ $line['description'] }}">
@@ -87,6 +92,19 @@
             <li class="empty">Nothing on this bill yet. Add café items below.</li>
         @endforelse
     </ul>
+
+    @if ($kitchen && $kitchen['count'])
+        <div class="kitchen-box">
+            <p><b>{{ $kitchen['count'] }} {{ Str::plural('item', $kitchen['count']) }} not sent to the kitchen</b></p>
+            <input class="inp" wire:model="kitchenNote" maxlength="120" placeholder="Note for the kitchen, e.g. less spicy" aria-label="Note for the kitchen">
+            <button type="button" class="btn btn-kitchen btn-lg btn-block" wire:click="sendToKitchen" wire:loading.attr="disabled">
+                <svg aria-hidden="true"><use href="#i-cup"/></svg>Send to kitchen
+            </button>
+        </div>
+    @endif
+    @if ($open && $kitchen && $kitchen['last'])
+        <button type="button" class="btn btn-ghost btn-block" wire:click="reprintSlip" wire:loading.attr="disabled">Print kitchen slip again</button>
+    @endif
 
     @if ($summary['lines'])
         <dl class="totals">
@@ -166,6 +184,9 @@
                     <button type="button" class="btn btn-ghost btn-block" wire:click="payAnyway" wire:loading.attr="disabled">Allow anyway</button>
                 </div>
             @endif
+            @if ($kitchen && $kitchen['count'])
+                <p class="foot-note unsent">{{ $kitchen['count'] }} {{ Str::plural('item', $kitchen['count']) }} not sent to the kitchen</p>
+            @endif
             <p class="foot-label">Paid in full by</p>
             <div class="pay">
                 @foreach (Payment::METHODS as $method => $name)
@@ -188,11 +209,20 @@
 @else
     <footer class="sheet-foot">
         <div class="sheet-foot-2">
-            <a class="btn btn-ghost btn-lg" href="{{ $bill->invoiceUrl() }}?print=1" target="_blank" rel="noopener">
-                <svg aria-hidden="true"><use href="#i-receipt"/></svg>Print
-            </a>
+            @if (App\Support\Mode::isHub())
+                <button type="button" class="btn btn-ghost btn-lg" wire:click="printBill" wire:loading.attr="disabled">
+                    <svg aria-hidden="true"><use href="#i-print"/></svg>Print
+                </button>
+            @else
+                <a class="btn btn-ghost btn-lg" href="{{ $bill->invoiceUrl() }}?print=1" target="_blank" rel="noopener">
+                    <svg aria-hidden="true"><use href="#i-receipt"/></svg>Print
+                </a>
+            @endif
             <a class="btn btn-wa btn-lg" href="{{ $bill->whatsappUrl() }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
         </div>
+        @if ($kitchen && $kitchen['last'])
+            <button type="button" class="btn btn-ghost btn-block" wire:click="reprintSlip" wire:loading.attr="disabled">Print kitchen slip again</button>
+        @endif
         <button type="button" class="btn btn-go btn-lg btn-block" wire:click="closeSheet">Done</button>
         @if ($owner && $bill->status === \App\Models\Bill::PAID)
             <details wire:ignore.self class="more cancel-bill">

@@ -56,13 +56,18 @@ use App\Models\CreditEntry;
 use App\Models\Customer;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Models\KitchenSlip;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\PlaySession;
 use App\Models\Station;
 use App\Models\User;
+use App\Printing\Kitchen;
 use App\Printing\Printers;
 use App\Printing\PrinterSettings;
+use App\Printing\PrintSlip;
+use App\Printing\ReceiptPage;
+use App\Printing\SendToKitchen;
 use App\Support\IndianMobile;
 use App\Support\Mode;
 use App\Support\Money;
@@ -92,6 +97,9 @@ class Counter extends Component
     /** Which sheet is open: start, manage, bill, block, bills, bookings, booking or phone. */
     #[Locked]
     public ?string $sheet = null;
+
+    /** The one-line note going out with the next kitchen slip. */
+    public string $kitchenNote = '';
 
     /** The return to the internet this counter has already announced. */
     #[Locked]
@@ -286,6 +294,66 @@ class Counter extends Component
     {
         $this->open('cash');
         $this->reset('cashStep', 'payOutRupees', 'payOutCategory', 'payOutNote', 'countedRupees', 'leftRupees', 'countNote');
+    }
+
+    public function printBill(): void
+    {
+        $bill = $this->bill($this->billId);
+        if (! Mode::isHub() || $bill->isOpen()) {
+            return;
+        }
+        $printer = app(PrinterSettings::class)->bill();
+        if (! $printer) {
+            $this->toast('Choose a bill printer first.', 'error');
+
+            return;
+        }
+
+        app(Printers::class)->print($printer, app(ReceiptPage::class)->html($bill))
+            ? $this->toast("Bill sent to {$printer}.")
+            : $this->toast("The bill didn't print. Check the printer, then tap Print again.", 'error');
+    }
+
+    public function sendToKitchen(): void
+    {
+        if (! Mode::isHub()) {
+            return;
+        }
+        $bill = $this->bill($this->billId);
+
+        $this->attempt(function () use ($bill) {
+            $slip = app(SendToKitchen::class)->handle($bill, $this->kitchenNote, $this->user());
+            $this->kitchenNote = '';
+            $slip->printed_at
+                ? $this->toast("Kitchen slip {$slip->number} sent.")
+                : $this->toast("Kitchen slip {$slip->number} didn't print", 'error');
+        });
+    }
+
+    public function reprintSlip(): void
+    {
+        $slip = Mode::isHub() ? $this->lastSlip($this->bill($this->billId)) : null;
+        if (! $slip) {
+            return;
+        }
+
+        app(PrintSlip::class)->handle($slip, copy: (bool) $slip->printed_at)
+            ? $this->toast("Kitchen slip {$slip->number} printed again.")
+            : $this->toast("Kitchen slip {$slip->number} didn't print", 'error');
+    }
+
+    public function retrySlip(string $id): void
+    {
+        $slip = $this->slip($id);
+
+        app(PrintSlip::class)->handle($slip)
+            ? $this->toast("Kitchen slip {$slip->number} sent.")
+            : $this->toast("Kitchen slip {$slip->number} didn't print", 'error');
+    }
+
+    public function dismissSlip(string $id): void
+    {
+        $this->slip($id)->update(['dismissed_at' => now()]);
     }
 
     public function openPrinters(): void
@@ -834,6 +902,8 @@ class Counter extends Component
             'board' => $board,
             'now' => $now,
             'hub' => $hub,
+            'failedSlips' => $hub === null ? collect() : KitchenSlip::where('club_id', $this->club()->id)
+                ->whereNull('printed_at')->whereNull('dismissed_at')->orderBy('created_at')->get(),
             'owner' => Gate::allows('use-owner-pages'),
             'waiting' => count(array_filter($board['open_bills'], fn ($b) => ! $b['running'])),
         ] + $this->sheetData($board, $now));
@@ -984,6 +1054,7 @@ class Counter extends Component
 
         return [
             'bill' => $bill,
+            'kitchen' => $this->kitchenData($bill),
             'customerLine' => $bill->customer ? app(Customers::class)->summary($this->club(), $bill->customer) : null,
             'label' => CounterBoard::label($bill),
             'summary' => BillSummary::for($bill, $now),
@@ -1103,11 +1174,42 @@ class Counter extends Component
         $this->clash = null;
         $this->creditRefusal = null;
         $this->customerId = null;
+        $this->kitchenNote = '';
     }
 
     private function station(?int $id): Station
     {
         return $this->club()->stations()->findOrFail($id);
+    }
+
+    /**
+     * What this bill shows about the kitchen: nothing on the website.
+     *
+     * @return ?array{unsent: array<string, int>, count: int, sent: list<string>, last: ?KitchenSlip}
+     */
+    private function kitchenData(Bill $bill): ?array
+    {
+        if (! Mode::isHub() || $bill->isCancelled()) {
+            return null;
+        }
+        $unsent = collect(app(Kitchen::class)->unsent($bill))->mapWithKeys(fn (array $u) => [$u['line']->id => $u['qty']]);
+
+        return [
+            'unsent' => $unsent->all(),
+            'count' => $unsent->sum(),
+            'sent' => $bill->lines->where('sent_qty', '>', 0)->pluck('id')->all(),
+            'last' => $this->lastSlip($bill),
+        ];
+    }
+
+    private function lastSlip(Bill $bill): ?KitchenSlip
+    {
+        return KitchenSlip::where('bill_id', $bill->id)->orderByDesc('business_day')->orderByDesc('number')->first();
+    }
+
+    private function slip(string $id): KitchenSlip
+    {
+        return KitchenSlip::where('club_id', $this->club()->id)->findOrFail($id);
     }
 
     private function bill(?string $id): Bill
