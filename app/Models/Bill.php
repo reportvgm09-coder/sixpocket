@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 #[Fillable([
@@ -126,5 +127,19 @@ class Bill extends Model
     public function sessions(): HasMany
     {
         return $this->hasMany(PlaySession::class);
+    }
+
+    /**
+     * The GST in the prices, by rate, highest first: the invoice's tax table.
+     *
+     * @return Collection<int, array{taxable_paise: int, cgst_paise: int, sgst_paise: int}>
+     */
+    public function taxByRate(): Collection
+    {
+        return $this->lines->groupBy('tax_rate_bp')->sortKeysDesc()->map(fn ($lines) => [
+            'taxable_paise' => $lines->sum('taxable_paise'),
+            'cgst_paise' => $lines->sum('cgst_paise'),
+            'sgst_paise' => $lines->sum('sgst_paise'),
+        ]);
     }
 }
