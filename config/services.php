@@ -35,6 +35,14 @@ return [
         ],
     ],
 
+    // Fast2SMS, for login codes: see docs/sms-setup.md
+    'sms' => [
+        'key' => env('SMS_API_KEY'),
+        'sender_id' => env('SMS_SENDER_ID'),
+        'message_id' => env('SMS_MESSAGE_ID'),
+        'url' => env('SMS_API_URL', 'https://www.fast2sms.com'),
+    ],
+
     // Meta's WhatsApp Cloud API: see docs/whatsapp-setup.md
     'whatsapp' => [
         'token' => env('WHATSAPP_TOKEN'),

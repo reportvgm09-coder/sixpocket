@@ -34,6 +34,7 @@ use App\Models\PlaySession;
 use App\Models\Station;
 use App\Models\User;
 use App\Printing\Printers;
+use App\Sms\Sms;
 use App\Sync\SyncRow;
 use App\Sync\SyncTables;
 use App\WhatsApp\WhatsApp;
@@ -47,6 +48,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\FakePrinters;
 use Tests\Support\FakeRelayBoards;
+use Tests\Support\FakeSms;
 use Tests\Support\FakeWhatsApp;
 use Tests\TestCase;
 
@@ -399,6 +401,15 @@ function fakeWhatsApp(): FakeWhatsApp
 {
     $fake = new FakeWhatsApp;
     app()->instance(WhatsApp::class, $fake);
+
+    return $fake;
+}
+
+/** The SMS service, remembering the codes it was asked to send. */
+function fakeSms(): FakeSms
+{
+    $fake = new FakeSms;
+    app()->instance(Sms::class, $fake);
 
     return $fake;
 }

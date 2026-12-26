@@ -17,6 +17,8 @@ use App\Models\Club;
 use App\Models\User;
 use App\Printing\NativePrinters;
 use App\Printing\Printers;
+use App\Sms\Fast2Sms;
+use App\Sms\Sms;
 use App\Support\IndianMobile;
 use App\Support\Mode;
 use App\WhatsApp\CloudApi;
@@ -42,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(RelayBoard::class, TasmotaBoard::class);
         $this->app->bind(SecretBox::class, LaravelSecretBox::class);
         $this->app->bind(WhatsApp::class, CloudApi::class);
+        $this->app->bind(Sms::class, Fast2Sms::class);
 
         // The desktop app on the club PC: its own app key, made on first run,
         // and the counter token locked by Windows.

@@ -76,6 +76,7 @@ return [
         'DO_SPACES_*',
         '*_SECRET',
         'WHATSAPP_*',
+        'SMS_*',
         'BIFROST_*',
         'NATIVEPHP_UPDATER_PATH',
         'NATIVEPHP_APPLE_ID',
