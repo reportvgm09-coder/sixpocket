@@ -4,6 +4,7 @@ use App\Http\Controllers\Hub\PairController;
 use App\Http\Controllers\Hub\PhoneBookingController;
 use App\Http\Controllers\Hub\SnapshotController;
 use App\Http\Controllers\Hub\SyncController;
+use App\Http\Controllers\WhatsAppWebhookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -20,4 +21,10 @@ Route::middleware('mode:cloud')->prefix('hub')->group(function () {
         Route::post('sync', SyncController::class);
         Route::post('bookings', PhoneBookingController::class);
     });
+});
+
+// Meta's reports on the club's WhatsApp messages, and replies to them.
+Route::middleware('mode:cloud')->controller(WhatsAppWebhookController::class)->group(function () {
+    Route::get('whatsapp', 'verify');
+    Route::post('whatsapp', 'store');
 });

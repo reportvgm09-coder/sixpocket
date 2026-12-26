@@ -42,7 +42,8 @@ final class CloudApi implements WhatsApp
         $this->post([
             'messaging_product' => 'whatsapp',
             'recipient_type' => 'individual',
-            'to' => ltrim($to, '+'),
+            // Someone whose number WhatsApp hides is known by a user id instead.
+            ...(preg_match('/^\+?\d+$/', $to) ? ['to' => ltrim($to, '+')] : ['recipient' => $to]),
             'type' => 'text',
             'text' => ['preview_url' => false, 'body' => $text],
         ]);
