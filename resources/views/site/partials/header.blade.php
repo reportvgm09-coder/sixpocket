@@ -16,6 +16,14 @@
                 <a href="{{ route('menu') }}">Café menu</a>
                 <a href="{{ route('home') }}#visit">Visit</a>
                 <a href="{{ route('privacy') }}">Privacy</a>
+                @if (App\Members\CurrentMember::get(request()))
+                    <form method="POST" action="{{ route('member.logout') }}">
+                        @csrf
+                        <button type="submit">Sign out</button>
+                    </form>
+                @else
+                    <a href="{{ route('member.login') }}">Member login</a>
+                @endif
             </nav>
         </details>
     </div>

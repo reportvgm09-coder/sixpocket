@@ -100,6 +100,7 @@ it('has no public pages on the PC', function () {
     $this->get('/')->assertRedirect('/counter');
     $this->get('/menu')->assertNotFound();
     $this->get('/privacy')->assertNotFound();
+    $this->get('/member/login')->assertNotFound();
     $this->get('/api/live')->assertNotFound();
     $this->get('/api/availability?game=snooker&date=2026-12-10')->assertNotFound();
     $this->postJson('/api/bookings', [])->assertNotFound();

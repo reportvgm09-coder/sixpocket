@@ -36,6 +36,19 @@ return [
     ],
 
     /*
+    | Members signing in on the website with a code sent to their WhatsApp.
+    */
+    'members' => [
+        'code_minutes' => 5,
+        'code_tries' => 5,
+        'resend_seconds' => 30,
+        'codes_per_number' => 3,       // an hour
+        'codes_per_connection' => 10,  // an hour
+        'codes_per_day' => 200,        // sent, on the whole site
+        'signed_in_days' => 90,
+    ],
+
+    /*
     | Lights and TVs, switched by relay boards from the club PC.
     */
     'lights' => [

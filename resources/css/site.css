@@ -50,8 +50,8 @@ a { text-decoration: none; }
 .nav summary::-webkit-details-marker { display: none; }
 .nav[open] summary { background: var(--ink-3); border-color: var(--line-2); }
 .nav nav { position: absolute; right: 0; top: calc(100% + 8px); z-index: 25; display: grid; min-width: 210px; padding: 6px; border-radius: 16px; background: rgba(20, 20, 26, 0.97); border: 1px solid var(--line-2); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); }
-.nav nav a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; font-weight: 600; font-size: 15px; }
-.nav nav a:hover { background: rgba(255, 255, 255, 0.06); }
+.nav nav a, .nav nav button { display: flex; width: 100%; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; font-weight: 600; font-size: 15px; }
+.nav nav a:hover, .nav nav button:hover { background: rgba(255, 255, 255, 0.06); }
 
 /* ---------- buttons ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border-radius: 15px; font-weight: 700; font-size: 15px; }
@@ -432,6 +432,11 @@ body.sheet-open .sheet { transform: none; }
 .flash { margin-bottom: 16px; padding: 12px 14px; border-radius: 12px; font-weight: 600; }
 .flash-ok { background: rgba(46, 229, 157, 0.1); color: var(--free); }
 .flash-error { background: rgba(250, 2, 107, 0.12); color: var(--pink-2); }
+
+/* ---------- members ---------- */
+.member-page form .btn-pink { width: 100%; margin-top: 18px; }
+.member-page .lead b { color: #fff; white-space: nowrap; }
+.inp-code input { font-family: var(--display); font-weight: 700; font-size: 28px; letter-spacing: 0.3em; text-align: center; }
 
 /* ---------- menu and privacy pages ---------- */
 .page { padding: 18px 18px calc(40px + var(--safe-b)); }
