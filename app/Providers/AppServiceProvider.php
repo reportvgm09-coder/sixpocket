@@ -18,6 +18,8 @@ use App\Printing\NativePrinters;
 use App\Printing\Printers;
 use App\Support\IndianMobile;
 use App\Support\Mode;
+use App\WhatsApp\CloudApi;
+use App\WhatsApp\WhatsApp;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(Printers::class, NativePrinters::class);
         $this->app->bind(RelayBoard::class, TasmotaBoard::class);
         $this->app->bind(SecretBox::class, LaravelSecretBox::class);
+        $this->app->bind(WhatsApp::class, CloudApi::class);
 
         // The desktop app on the club PC: its own app key, made on first run,
         // and the counter token locked by Windows.

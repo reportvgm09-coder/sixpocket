@@ -32,6 +32,7 @@ use App\Models\User;
 use App\Printing\Printers;
 use App\Sync\SyncRow;
 use App\Sync\SyncTables;
+use App\WhatsApp\WhatsApp;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Seeders\ClubSetupSeeder;
@@ -42,6 +43,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\FakePrinters;
 use Tests\Support\FakeRelayBoards;
+use Tests\Support\FakeWhatsApp;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -384,4 +386,15 @@ function fakeBoards(): FakeRelayBoards
     app()->instance(RelayBoard::class, $boards);
 
     return $boards;
+}
+
+/**
+ * WhatsApp, remembering what it was asked to send.
+ */
+function fakeWhatsApp(): FakeWhatsApp
+{
+    $fake = new FakeWhatsApp;
+    app()->instance(WhatsApp::class, $fake);
+
+    return $fake;
 }
