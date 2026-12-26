@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 /**
  * Someone who booked, known by their mobile number. Shared across clubs.
  */
-#[Fillable(['uid', 'phone', 'name', 'blocked_at', 'no_shows'])]
+#[Fillable(['uid', 'phone', 'name', 'blocked_at', 'no_shows', 'messages_stopped_at', 'whatsapp_user_id'])]
 class Customer extends Model
 {
     use RecordsSync;

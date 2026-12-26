@@ -15,6 +15,7 @@ use App\Hub\TodayPause;
 use App\Members\CurrentMember;
 use App\Models\Booking;
 use App\Models\Club;
+use App\WhatsApp\SendBookingMessage;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -25,6 +26,8 @@ use Illuminate\Http\Response;
  * Online booking: the booking sheet's Book button, and the customer's own
  * booking page, which opens only with the booking's long token.
  */
+use function Illuminate\Support\defer;
+
 class BookingController extends Controller
 {
     public function store(Request $request, CreateBooking $create): JsonResponse
@@ -69,6 +72,9 @@ class BookingController extends Controller
         } catch (BookingException $e) {
             return self::refused($e);
         }
+
+        // After the answer: the customer never waits for WhatsApp.
+        defer(fn () => app(SendBookingMessage::class)->handle($booking, now()));
 
         return response()->json(BookingDetails::for($booking), 201);
     }

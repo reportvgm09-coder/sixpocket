@@ -24,6 +24,9 @@ final class FakeWhatsApp implements WhatsApp
 
     public int $tries = 0;
 
+    /** Runs while a message is on its way, as another process might. */
+    public ?\Closure $during = null;
+
     public function ready(): bool
     {
         return $this->ready;
@@ -32,6 +35,10 @@ final class FakeWhatsApp implements WhatsApp
     public function send(string $phone, Template $template, ?string $reference = null): string
     {
         $this->tries++;
+        if ($during = $this->during) {
+            $this->during = null;
+            $during();
+        }
         if ($this->fails) {
             throw $this->fails;
         }

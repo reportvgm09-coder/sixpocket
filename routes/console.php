@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Schedule;
 // Bookings nobody checked in for, by their start time plus the grace period.
 Schedule::command('bookings:mark-no-shows')->everyMinute()->withoutOverlapping();
 
+// Booking messages on WhatsApp, from the website only.
+Schedule::command('messages:send')->everyMinute()->withoutOverlapping(5)->when(fn () => Mode::isCloud());
+
 // The privacy notice: customer details go 12 months after their last booking.
 Schedule::command('customers:prune')->dailyAt('03:10');
 

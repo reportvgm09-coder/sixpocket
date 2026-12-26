@@ -30,7 +30,7 @@ final class RemoveCustomerDetails
             }
 
             LoginCode::where('phone', $customer->phone)->delete();
-            $customer->update(['name' => CustomerSync::REMOVED, 'phone' => null, 'blocked_at' => null]);
+            $customer->update(['name' => CustomerSync::REMOVED, 'phone' => null, 'blocked_at' => null, 'whatsapp_user_id' => null]);
             EndMembership::end($customer, $by);
             $customer->bookings()->whereNotNull('guest_name')->get()
                 ->each(fn (Booking $booking) => $booking->update(['guest_name' => null]));

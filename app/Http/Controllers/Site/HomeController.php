@@ -15,6 +15,7 @@ use App\Models\Rate;
 use App\Models\Station;
 use App\Support\Mode;
 use App\Support\Money;
+use App\WhatsApp\WhatsApp;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,6 +62,7 @@ final class HomeController extends Controller
 
         $page = response()->view('site.home', [
             'club' => $club,
+            'messages' => $club->messagesOn() && app(WhatsApp::class)->ready(),
             'status' => $live['paused'] ? 'Live view paused' : $live['open']['label'],
             'open' => $live['open']['open'],
             'paused' => $live['paused'],

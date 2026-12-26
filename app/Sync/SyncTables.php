@@ -29,6 +29,7 @@ final class SyncTables
     public const OMIT = [
         'bookings' => ['created_ip'],
         'users' => ['remember_token'],
+        'customers' => ['messages_stopped_at', 'whatsapp_user_id'],
     ];
 
     public static function travels(string $table): bool

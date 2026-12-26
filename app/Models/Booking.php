@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 /**
@@ -77,6 +78,12 @@ class Booking extends Model
     public function url(): string
     {
         return PublicUrl::to(route('booking.show', ['code' => $this->code, 'k' => $this->access_token], absolute: false));
+    }
+
+    /** @return HasMany<Message, $this> */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(Message::class);
     }
 
     /** @return BelongsTo<Station, $this> */

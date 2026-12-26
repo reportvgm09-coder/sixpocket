@@ -417,3 +417,18 @@ function signInMember(string $phone = '9876543210', string $name = 'Ravi Kumar')
 
     return $customer->fresh();
 }
+
+/** Turns every booking message on, from this moment. */
+function messagesOn(string ...$except): FakeWhatsApp
+{
+    foreach (['booked', 'reminder', 'changed', 'cancelled'] as $kind) {
+        Club::current()->update(["wa_{$kind}_since" => in_array($kind, $except, true) ? null : now()]);
+    }
+
+    return fakeWhatsApp();
+}
+
+function sendMessages(): void
+{
+    test()->artisan('messages:send')->assertSuccessful();
+}

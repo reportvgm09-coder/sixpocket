@@ -59,6 +59,9 @@
         <label class="hp" aria-hidden="true">Website <input id="website" name="website" tabindex="-1" autocomplete="off"></label>
         <div class="note"><svg width="18" height="18" aria-hidden="true"><use href="#i-shield"/></svg><span>No sign-up and no advance payment. You pay at the club after you play.</span></div>
         <div class="note bad" id="bookErr" role="alert" hidden></div>
+        @if ($messages)
+            <p class="agree">We’ll send your booking details on WhatsApp.</p>
+        @endif
         <p class="agree">By booking you agree to our <a href="{{ route('privacy') }}" target="_blank">privacy notice</a>.</p>
     </div>
 
