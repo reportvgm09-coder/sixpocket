@@ -39,6 +39,7 @@ final class HubSnapshot
         // Every customer and every entry: balances are never worked out from a window.
         $tables['customers'] = self::rows('customers', DB::table('customers'));
         $tables['credit_entries'] = self::rows('credit_entries', DB::table('credit_entries')->where('club_id', $club->id));
+        $tables['memberships'] = self::rows('memberships', DB::table('memberships')->where('club_id', $club->id));
         $tables['invoice_counters'] = self::rows('invoice_counters', DB::table('invoice_counters')->where('club_id', $club->id));
 
         return [

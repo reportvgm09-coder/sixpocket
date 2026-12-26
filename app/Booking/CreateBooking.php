@@ -109,7 +109,8 @@ final class CreateBooking
             $station = Availability::freeStation($club, $r->game, $station, $start, $end, $now)
                 ?? throw new BookingException('taken', 'Someone just booked that time.');
 
-            if ($name !== '') {
+            // Anyone can type a member's number: that never renames them.
+            if ($name !== '' && ! ($online && $customer->isMember())) {
                 $customer->update(['name' => $name]);
             }
             $rate = $station->rateFor($mode);

@@ -45,7 +45,7 @@ final class CounterBoard
     {
         $stations = $club->stations()->orderBy('sort')->orderBy('id')->get();
         $running = PlaySession::where('club_id', $club->id)->whereNull('ended_at')
-            ->with('segments', 'bill.customer')->get()->keyBy('station_id');
+            ->with('segments', 'bill.customer.memberships')->get()->keyBy('station_id');
         $bookings = self::todaysBookings($club, $now);
 
         // A booking waits for its customer until its start plus the grace
@@ -74,13 +74,14 @@ final class CounterBoard
      */
     public static function bookingRow(Booking $booking, ?Collection $sameDay = null): array
     {
-        $booking->loadMissing('station', 'customer');
+        $booking->loadMissing('station', 'customer.memberships');
         $phone = $booking->customer?->phone;
 
         return [
             'id' => $booking->id,
             'code' => $booking->code,
             'customer' => $booking->customerName(),
+            'member' => (bool) $booking->customer?->isMember($booking->club_id),
             'phone' => $phone ? IndianMobile::display($phone) : null,
             'station_id' => $booking->station_id,
             'station' => $booking->station->name,
@@ -153,7 +154,7 @@ final class CounterBoard
 
         return Booking::where('club_id', $club->id)
             ->where('starts_at', '>=', $from)->where('starts_at', '<', $to)
-            ->with(['station', 'customer' => fn ($q) => $q->withCount(['bookings as no_show_count' => fn ($q) => $q->where('status', Booking::NO_SHOW)])])
+            ->with(['station', 'customer.memberships', 'customer' => fn ($q) => $q->withCount(['bookings as no_show_count' => fn ($q) => $q->where('status', Booking::NO_SHOW)])])
             ->orderBy('starts_at')->orderBy('id')
             ->get();
     }
@@ -169,6 +170,7 @@ final class CounterBoard
             return $row + ['state' => 'in_use', 'session' => [
                 'id' => $session->id,
                 'customer' => $session->customer_name ?? $session->bill?->customer?->displayName(),
+                'member' => (bool) $session->bill?->customer?->isMember($station->club_id),
                 'started_at' => $session->started_at->toIso8601String(),
                 'expected_end_at' => $session->expected_end_at?->toIso8601String(),
                 'mode' => $session->segments->last()?->mode?->value,

@@ -68,6 +68,7 @@ class Activity extends Model
             $subject instanceof Rate => $subject->label(),
             $subject instanceof Hub => 'Club PC '.$subject->name,
             $subject instanceof SpecialDay => $subject->date?->format('j M Y'),
+            $subject instanceof Membership => $subject->customer?->displayName(),
             isset($subject->name) => (string) $subject->name,
             default => Str::headline(class_basename($subject)),
         };

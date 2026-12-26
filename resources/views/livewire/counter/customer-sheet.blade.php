@@ -16,6 +16,19 @@
         @endif
     </p>
 
+    @if ($membership)
+        <p class="muted-line"><span class="tag tag-member">Member</span> since {{ $membership->created_at->format('j M Y') }}</p>
+    @elseif ($customer->phone)
+        <fieldset class="group">
+            <legend>Membership</legend>
+            @if ($customer->name === App\Models\Customer::UNNAMED)
+                <input class="inp" wire:model="memberName" autocomplete="off" maxlength="40" placeholder="Their name" aria-label="Their name">
+            @endif
+            <button type="button" class="btn btn-ghost btn-block" wire:click="makeMember" wire:loading.attr="disabled">Make member</button>
+            <p class="muted-line">Members sign in on the website with a WhatsApp code and book without typing.</p>
+        </fieldset>
+    @endif
+
     <section class="cash-sum" aria-label="Account">
         <p class="cash-expected">
             @if ($balance > 0)

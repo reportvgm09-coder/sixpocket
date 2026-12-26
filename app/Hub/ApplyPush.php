@@ -35,7 +35,7 @@ final class ApplyPush
     ];
 
     /** Columns that name a staff login. */
-    private const USERS = ['opened_by', 'closed_by', 'started_by', 'ended_by', 'user_id', 'cancelled_by', 'created_by', 'recorded_by', 'counted_by'];
+    private const USERS = ['opened_by', 'closed_by', 'started_by', 'ended_by', 'user_id', 'cancelled_by', 'created_by', 'recorded_by', 'counted_by', 'added_by', 'ended_by'];
 
     /**
      * @param  list<array{id: int, table_name: string, row_id: string, op: string, row: ?array}>  $entries
@@ -76,7 +76,12 @@ final class ApplyPush
                         if ($table === 'credit_entries' && (($row['source'] ?? null) !== CreditEntry::COUNTER || ($stored && $stored->source !== CreditEntry::COUNTER))) {
                             throw new RefusedRow($id, 'The PC can only send entries made at the counter.');
                         }
-                        if ($table === 'customers') {
+                        if ($table === 'memberships') {
+                            // The PC only adds members; what the website has stands.
+                            if (! $stored) {
+                                SyncRow::apply($table, ['ended_at' => null, 'ended_by' => null] + $row, true);
+                            }
+                        } elseif ($table === 'customers') {
                             $this->applyCustomer($hub, $row);
                         } elseif ($table === 'bookings') {
                             $recoded = $this->applyBooking($hub, $row, $stored ? (array) $stored : null) + $recoded;

@@ -33,10 +33,12 @@ final class FullRefresh
 
             // Added to, never replaced. One this PC has changed and not yet
             // sent (a repayment just undone) is left as it is here.
-            $unsent = OutboxEntry::where('table_name', 'credit_entries')->pluck('row_id')->flip();
-            foreach ($snapshot['tables']['credit_entries'] ?? [] as $row) {
-                if (! $unsent->has($row['id'])) {
-                    SyncRow::apply('credit_entries', $row, false);
+            foreach (['credit_entries', 'memberships'] as $table) {
+                $unsent = OutboxEntry::where('table_name', $table)->pluck('row_id')->flip();
+                foreach ($snapshot['tables'][$table] ?? [] as $row) {
+                    if (! $unsent->has($row['id'])) {
+                        SyncRow::apply($table, $row, false);
+                    }
                 }
             }
             foreach ($snapshot['tables']['invoice_counters'] ?? [] as $row) {

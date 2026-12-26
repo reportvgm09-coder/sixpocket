@@ -9,12 +9,15 @@ use App\Credit\RemoveCustomerDetails;
 use App\Credit\TakeRepayment;
 use App\Credit\WriteOff;
 use App\Filament\Resources\Customers\CustomerResource;
+use App\Members\EndMembership;
+use App\Members\MakeMember;
 use App\Models\Activity;
 use App\Models\Bill;
 use App\Models\Club;
 use App\Models\CreditAccount;
 use App\Models\CreditEntry;
 use App\Models\Customer;
+use App\Models\Membership;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -59,6 +62,20 @@ class ViewCustomer extends ViewRecord
                         'customer' => $this->customer()->displayName(), 'allowed' => $account->active, 'limit_paise' => $account->limit_paise,
                     ]);
                 })),
+            Action::make('makeMember')->label('Make member')->icon('heroicon-o-user-plus')->color('gray')
+                ->visible(fn () => $this->customer()->phone !== null && $this->membership() === null)
+                ->fillForm(fn () => ['name' => $this->customer()->name === Customer::UNNAMED ? '' : $this->customer()->name])
+                ->schema([TextInput::make('name')->label('Name')->required()->minLength(2)->maxLength(40)])
+                ->action(fn (array $data) => $this->attempt('They’re a member now', fn () => app(MakeMember::class)->handle(
+                    Club::current(), $this->customer(), auth()->user(), $data['name'],
+                ))),
+            Action::make('endMembership')->label('End membership')->icon('heroicon-o-user-minus')->color('gray')
+                ->visible(fn () => $this->membership() !== null)
+                ->requiresConfirmation()
+                ->modalDescription('They’re signed out on every phone at once. They can still book with their number.')
+                ->action(fn () => $this->attempt('Membership ended', fn () => app(EndMembership::class)->handle(
+                    Club::current(), $this->customer(), auth()->user(),
+                ))),
             Action::make('recordRepayment')->label('Record repayment')->icon('heroicon-o-banknotes')->color('gray')
                 ->visible(fn () => $this->balance() > 0)
                 ->modalDescription('For money paid to you directly. Money taken at the counter is recorded there.')
@@ -100,6 +117,7 @@ class ViewCustomer extends ViewRecord
 
         return [
             'customer' => $customer,
+            'membership' => $this->membership(),
             'balance' => $this->balance(),
             'account' => $this->account(),
             'entries' => CreditEntry::where('club_id', $club->id)->where('customer_id', $customer->id)
@@ -115,6 +133,11 @@ class ViewCustomer extends ViewRecord
         $customer = $this->getRecord();
 
         return $customer;
+    }
+
+    private function membership(): ?Membership
+    {
+        return Membership::current(Club::current(), $this->customer());
     }
 
     private function balance(): int

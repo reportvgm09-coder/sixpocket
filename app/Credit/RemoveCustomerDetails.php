@@ -3,6 +3,7 @@
 namespace App\Credit;
 
 use App\Counter\CounterException;
+use App\Members\EndMembership;
 use App\Models\Activity;
 use App\Models\Booking;
 use App\Models\CreditAccount;
@@ -28,6 +29,7 @@ final class RemoveCustomerDetails
             }
 
             $customer->update(['name' => CustomerSync::REMOVED, 'phone' => null, 'blocked_at' => null]);
+            EndMembership::end($customer, $by);
             $customer->bookings()->whereNotNull('guest_name')->get()
                 ->each(fn (Booking $booking) => $booking->update(['guest_name' => null]));
             CreditAccount::where('customer_id', $customer->id)->get()

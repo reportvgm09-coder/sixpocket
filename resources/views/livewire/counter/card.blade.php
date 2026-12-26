@@ -34,7 +34,7 @@
             @endif
         </p>
         <p class="card-meta">
-            <span>{{ $session['customer'] ?? 'Walk-in' }}</span>
+            <span>{{ $session['customer'] ?? 'Walk-in' }}@if ($session['member']) <b class="tag tag-member">Member</b>@endif</span>
             <span class="{{ $late ? 'late' : '' }}">{{ $until ? ($late ? 'over since '.$until->format('g:i A') : 'till '.$until->format('g:i A')) : 'open' }}</span>
         </p>
         @if ($light)
@@ -60,7 +60,7 @@
             $wait = (int) round(now()->diffInSeconds($nextAt, false) / 60);
         @endphp
         <div class="card-booked">
-            <strong>{{ $next['customer'] ?? 'Booking '.$next['code'] }}</strong>
+            <strong>{{ $next['customer'] ?? 'Booking '.$next['code'] }}@if ($next['member']) <b class="tag tag-member">Member</b>@endif</strong>
             <span>{{ BookingDetails::timeRange($nextAt, Carbon::parse($next['ends_at'])) }}</span>
         </div>
         <p class="card-meta">

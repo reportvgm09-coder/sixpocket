@@ -10,7 +10,7 @@ final class SyncTables
     /** Written on the PC and sent up to the website. */
     public const UP = [
         'bookings', 'bills', 'play_sessions', 'session_segments', 'bill_lines',
-        'payments', 'station_blocks', 'activity_log', 'invoice_counters', 'expenses', 'cash_counts', 'customers', 'credit_entries',
+        'payments', 'station_blocks', 'activity_log', 'invoice_counters', 'expenses', 'cash_counts', 'customers', 'credit_entries', 'memberships',
     ];
 
     /** Written on the website and copied down to the PC, in foreign-key order. */
@@ -20,10 +20,10 @@ final class SyncTables
     ];
 
     /** Written on either side, so the website logs its changes to these too. */
-    public const BOTH = ['customers', 'bookings', 'credit_entries'];
+    public const BOTH = ['customers', 'bookings', 'credit_entries', 'memberships'];
 
     /** Rows that carry their customer with them instead of a local id. */
-    public const CUSTOMER_LINKED = ['bookings', 'bills', 'credit_accounts', 'credit_entries'];
+    public const CUSTOMER_LINKED = ['bookings', 'bills', 'credit_accounts', 'credit_entries', 'memberships'];
 
     /** Columns that never leave the database they were written in. */
     public const OMIT = [

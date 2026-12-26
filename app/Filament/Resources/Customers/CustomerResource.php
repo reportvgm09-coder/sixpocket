@@ -49,7 +49,7 @@ class CustomerResource extends OwnerResource
             ->withCount(['bills as visits' => fn (Builder $q) => $q->where('club_id', $club->id)->where('status', Bill::PAID)])
             ->withMax(['bills as last_visit' => fn (Builder $q) => $q->where('club_id', $club->id)->where('status', Bill::PAID)], 'paid_at')
             ->withSum(['creditEntries as owed_paise' => fn (Builder $q) => $q->where('club_id', $club->id)], 'amount_paise')
-            ->with(['creditAccounts' => fn ($q) => $q->where('club_id', $club->id)]);
+            ->with(['memberships', 'creditAccounts' => fn ($q) => $q->where('club_id', $club->id)]);
     }
 
     public static function getCreateAuthorizationResponse(): Response
@@ -70,7 +70,7 @@ class CustomerResource extends OwnerResource
             ->columns([
                 TextColumn::make('name')->searchable(['name', 'phone'])->sortable()
                     ->formatStateUsing(fn (Customer $record) => $record->displayName())
-                    ->description(fn (Customer $record) => $record->phone ? IndianMobile::display($record->phone) : null),
+                    ->description(fn (Customer $record) => $record->phone ? IndianMobile::display($record->phone).($record->isMember(Club::current()->id) ? ' · Member' : '') : null),
                 TextColumn::make('owed_paise')->label('Owes')->sortable()->placeholder('—')
                     ->formatStateUsing(fn (int|string $state) => self::owedText((int) $state)),
                 TextColumn::make('visits')->sortable(),
@@ -83,6 +83,8 @@ class CustomerResource extends OwnerResource
                     }),
             ])
             ->filters([
+                Filter::make('members')->label('Members')->toggle()
+                    ->query(fn (Builder $query) => $query->whereNotNull('phone')->whereHas('memberships', fn (Builder $q) => $q->where('club_id', Club::current()->id)->whereNull('ended_at'))),
                 Filter::make('owes')->label('Owes money')->toggle()
                     ->query(fn (Builder $query) => $query->whereIn('customers.id', Balance::owing(Club::current())->filter(fn (int $p) => $p > 0)->keys())),
                 Filter::make('approved')->label('Approved for credit')->toggle()

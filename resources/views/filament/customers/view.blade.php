@@ -12,6 +12,9 @@
     </div>
     <p class="sp-note">
         {{ $customer->phone ? IndianMobile::display($customer->phone) : 'No number' }}
+        @if ($membership)
+            · Member since {{ $membership->created_at->format('j M Y') }}
+        @endif
         @if ($customer->no_shows)
             · {{ $customer->no_shows }} {{ Str::plural('no-show', $customer->no_shows) }}
         @endif

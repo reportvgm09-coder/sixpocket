@@ -54,6 +54,19 @@ class Customer extends Model
         return $this->hasMany(CreditAccount::class);
     }
 
+    /** @return HasMany<Membership, $this> */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(Membership::class);
+    }
+
+    /** Whether they are a member at this club, or at any. */
+    public function isMember(?int $clubId = null): bool
+    {
+        return $this->phone !== null && $this->memberships
+            ->contains(fn (Membership $m) => $m->ended_at === null && ($clubId === null || $m->club_id === $clubId));
+    }
+
     /** @return HasMany<Booking, $this> */
     public function bookings(): HasMany
     {

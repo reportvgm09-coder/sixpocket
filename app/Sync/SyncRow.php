@@ -60,7 +60,7 @@ final class SyncRow
             'invoice_counters' => self::applyInvoiceCounter($row),
             'users' => self::applyUser($row),
             'customers' => self::applyCustomer($row, $fromHub),
-            'credit_entries' => self::upsert($table, self::linkCustomer($table, $fromHub ? $row : self::withoutMissingUser($row), $fromHub)),
+            'credit_entries', 'memberships' => self::upsert($table, self::linkCustomer($table, $fromHub ? $row : self::withoutMissingUser($row), $fromHub)),
             default => self::upsert($table, self::linkCustomer($table, $row, $fromHub)),
         };
     }
@@ -124,8 +124,10 @@ final class SyncRow
      */
     private static function withoutMissingUser(array $entry): array
     {
-        if (($entry['user_id'] ?? null) !== null && ! DB::table('users')->where('id', $entry['user_id'])->exists()) {
-            $entry['user_id'] = null;
+        foreach (['user_id', 'added_by', 'ended_by'] as $column) {
+            if (($entry[$column] ?? null) !== null && ! DB::table('users')->where('id', $entry[$column])->exists()) {
+                $entry[$column] = null;
+            }
         }
 
         return $entry;

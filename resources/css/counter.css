@@ -1037,6 +1037,11 @@ select.inp + .btn {
     border-radius: 10px;
 }
 
+.tag-member {
+    background: rgba(83, 189, 235, 0.14);
+    color: #7fd0f3;
+}
+
 .tag-live {
     background: rgba(250, 2, 107, 0.14);
     color: var(--pink-2);

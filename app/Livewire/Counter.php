@@ -48,6 +48,7 @@ use App\Hub\HubStatus;
 use App\Hub\OfflineLimits;
 use App\Hub\PhoneBookings;
 use App\Livewire\Concerns\ManagesLights;
+use App\Members\MakeMember;
 use App\Models\Bill;
 use App\Models\BillLine;
 use App\Models\Booking;
@@ -58,6 +59,7 @@ use App\Models\Customer;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\KitchenSlip;
+use App\Models\Membership;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\PlaySession;
@@ -211,6 +213,8 @@ class Counter extends Component
     public ?int $customerId = null;
 
     public string $customerSearch = '';
+
+    public string $memberName = '';
 
     public string $repayRupees = '';
 
@@ -423,6 +427,7 @@ class Counter extends Component
         $customer = Customer::findOrFail($id);
         $this->open('customer');
         $this->customerId = $customer->id;
+        $this->reset('memberName');
         $this->reset('repayRupees');
         $this->repayToken = strtolower((string) Str::ulid());
     }
@@ -820,6 +825,17 @@ class Counter extends Component
 
     // ---------- customers ----------
 
+    public function makeMember(): void
+    {
+        $customer = Customer::findOrFail($this->customerId);
+
+        $this->attempt(function () use ($customer) {
+            app(MakeMember::class)->handle($this->club(), $customer, $this->user(), $this->memberName);
+            $this->reset('memberName');
+            $this->toast($customer->fresh()->name.' is a member now.');
+        });
+    }
+
     public function takePayment(string $method): void
     {
         $customer = Customer::findOrFail($this->customerId);
@@ -1100,11 +1116,12 @@ class Counter extends Component
             $people = $first->concat($query->whereNotIn('id', $owes)->orderByDesc('updated_at')->limit(30)->get())->take(30);
         }
 
-        return $people->map(fn (Customer $c) => [
+        return $people->loadMissing('memberships')->map(fn (Customer $c) => [
             'id' => $c->id,
             'name' => $c->displayName(),
             'phone' => $c->phone ? IndianMobile::display($c->phone) : '',
             'balance' => $owing->get($c->id, 0),
+            'member' => $c->isMember($this->club()->id),
         ])->values()->all();
     }
 
@@ -1123,6 +1140,7 @@ class Counter extends Component
 
         return [
             'customer' => $customer,
+            'membership' => Membership::current($club, $customer),
             'visits' => (clone $paid)->count(),
             'visitWindow' => Mode::isHub() ? ' in '.config('sixpocket.hub.keep_days').' days' : '',
             'lastVisit' => $last ? CarbonImmutable::parse($last) : null,
