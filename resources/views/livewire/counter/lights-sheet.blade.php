@@ -29,6 +29,7 @@
     @if ($boards->isNotEmpty())
         <fieldset class="group">
             <legend>Which relay switches what</legend>
+            <p class="muted-line">Relay 2 may blink at power-up: fine for a lamp, not for a TV.</p>
             @foreach ($stations as $station)
                 @php($channel = $channels->get($station->id))
                 <div class="lt-row" wire:key="relay-{{ $station->id }}">
@@ -39,7 +40,7 @@
                             @foreach ($boards as $board)
                                 <optgroup label="{{ $board->name }}">
                                     @foreach (\App\Models\LightBoard::RELAYS as $relay)
-                                        <option value="{{ $board->id }}:{{ $relay }}" @selected($channel?->light_board_id === $board->id && $channel->relay === $relay)>{{ $board->name }} · {{ $relay }}{{ $relay === 2 ? ' (may blink at power-up)' : '' }}</option>
+                                        <option value="{{ $board->id }}:{{ $relay }}" @selected($channel?->light_board_id === $board->id && $channel->relay === $relay)>{{ $board->name }} · {{ $relay }}</option>
                                     @endforeach
                                 </optgroup>
                             @endforeach

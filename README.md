@@ -296,6 +296,20 @@ To try it without a printer, this runs a stand-in for the desktop app and record
 SITE_DB=/tmp/site.sqlite PC_DB=/tmp/hub.sqlite node tests/Browser/print-flow.mjs http://127.0.0.1:8000 http://127.0.0.1:8001
 ```
 
+### Lights and TVs
+
+The club's two ESP8266 relay boards run [Tasmota](https://tasmota.github.io/docs/). The club PC switches them over the local network, so they work without internet. Setting up a board is step 6 of `docs/club-pc-setup.md`.
+
+- `php artisan sixpocket:lights --loop` runs beside the sync in the desktop app. Every second it compares what should be on (a running session, or a light put on by hand) with what each board last reported, and sends only the difference. It asks each board for its real state every 10 seconds. Timings are in `config/sixpocket.php`.
+- The counter never calls a board. A silent board shows a warning after 20 seconds; play and billing carry on.
+- Boards and relays are stored on the PC only (`light_boards`, `light_channels`), and the passwords are sealed. Only the owner's login can change them, under **Lights**.
+
+To try it without boards, set up the two servers as in steps 1 and 2 above on fresh databases, then run this. It plays both boards itself:
+
+```bash
+SITE_DB=/tmp/site.sqlite PC_DB=/tmp/hub.sqlite node tests/Browser/lights-flow.mjs http://127.0.0.1:8000 http://127.0.0.1:8001
+```
+
 ### The desktop app and releases
 
 The app is built with [NativePHP](https://nativephp.com) (Electron). `.env.desktop.example` is the `.env` that goes into the installer: it has no app key or secrets. The app makes its own key on first run and keeps the PC's token in the Windows keychain.

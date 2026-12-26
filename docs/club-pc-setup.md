@@ -113,12 +113,88 @@ the network. One printer can print both bills and kitchen slips.
 
 Update the website before installing a new counter app on the PC.
 
+## 6. Lights and TVs
+
+Two ESP8266 relay boards switch the table lamps and the PS5 TVs. The counter
+works without them, so this can be done later.
+
+### The electrician's part
+
+**A licensed electrician does all the mains wiring.** Ask them to:
+
+- keep each board in a closed, insulated box, off the floor, with its own 5 V
+  supply
+- check each lamp and TV against the relays' marking, **7 A at 250 V AC**,
+  including the surge when it switches on
+- fit a **bypass switch** for each lamp and TV, inside the locked box, so the
+  club can play if a board fails
+- wire the **TV's** socket only, **never the PS5's**: cutting a console's power
+  can damage its data
+- wire one TV first and check that it comes on when its power returns. Some
+  stay on standby; look for a "power on" setting in the TV's menu
+
+Do the steps below **before** anything is connected to the relay terminals.
+
+### Each board
+
+1. Connect the board to a computer by USB. In Chrome, open
+   `https://tasmota.github.io/install/`, choose **Tasmota**, and install it.
+2. Give it the club's Wi-Fi name and password when asked. Use the club's
+   private Wi-Fi, not the one customers use. The board needs 2.4 GHz.
+3. Open the board's page (the installer shows its address), then **Tools →
+   Console** (or **Consoles → Console**), and enter these one at a time:
+
+   ```
+   Template {"NAME":"Six Pocket","GPIO":[0,0,225,0,0,224,0,0,227,0,226,0,0,0],"FLAG":0,"BASE":18}
+   ```
+
+   ```
+   Module 0
+   ```
+
+   It restarts. Then, with a password you choose (letters and numbers):
+
+   ```
+   Backlog PowerOnState 3; SetOption0 1; WebPassword YOUR-PASSWORD
+   ```
+
+4. In the router, **reserve the board's address** so it never changes.
+5. On the board's page, press each of the four buttons. The matching relay
+   should click, and its light on the board come on. If a relay is on when the
+   page says off, repeat step 3 with 257, 256, 259 and 258 in place of 225,
+   224, 227 and 226.
+
+### In the counter
+
+Sign in as the owner and press **Lights**.
+
+1. Add **Tables board** and **TV board**, each with its address and password.
+   Within a few seconds each says **Answering**.
+2. Choose the relays:
+
+   | Relay | Tables board | TV board |
+   |---|---|---|
+   | 1 | Snooker 1 | PS5 1 |
+   | 2 | Pool 2 | leave empty |
+   | 3 | Snooker 2 | PS5 2 |
+   | 4 | Pool 1 | leave empty |
+
+3. Press **Test** beside each. The right relay clicks on for about 3 seconds.
+4. After the electrician has wired the lamps, start and stop a game on each
+   table, then switch a board off and on during a game: its light should come
+   back by itself.
+
 ## Day to day
 
 - **"Kitchen slip … didn't print":** check the printer is on and has paper,
   then press **Try again**, or tell the kitchen and press **Dismiss**. The
   counter can't see that a printer is out of paper once Windows has taken the
   job: if the kitchen missed an order, open the bill and print the slip again.
+- **"Light isn't answering":** the game and the bill carry on. Check the board
+  has power and the Wi-Fi is up; until then, use the bypass switch in the
+  locked box. Put it back afterwards, or that light no longer follows the clock.
+- **Cleaning or a repair:** press **Light on** on a free table. It goes off by
+  itself after 15 minutes.
 - **Closing the app:** only the owner's login sees **Close app** in the top bar.
   Staff can't close or hide the counter.
 - **"This PC's clock is … minutes slow/fast":** fix the time in Windows
