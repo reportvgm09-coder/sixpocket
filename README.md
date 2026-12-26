@@ -15,7 +15,7 @@ This is the booking website, counter screen and owner pages for The Six Pocket s
 - No double bookings: two people pressing Book for the same time get one booking, and the second is told "Someone just booked that time."
 - One number can hold 2 upcoming online bookings. A table is held for 15 minutes after the start time; after that the booking is marked a no-show.
 - **The booking page** at `/b/{code}?k=…`: the booking, directions, add to calendar, share on WhatsApp, and cancel until the start time.
-- **Members** are added by the club, at the counter or in the owner pages. At `/member/login` they sign in with a 6-digit code sent to their WhatsApp, then book without typing anything. `/account` shows their bookings, past bills and what they owe.
+- **Members** are added by the club, at the counter or in the owner pages. At `/member/login` they sign in with a 6-digit code sent by SMS, then book without typing anything. `/account` shows their bookings, past bills and what they owe. A member is **Member** or **Exclusive**; for now Exclusive is only a badge, until the client names its benefits.
 - **WhatsApp messages**, if the owner switches them on: booked, a reminder 2 hours before, changed and cancelled. Replying STOP ends them. See [WhatsApp](#whatsapp) below.
 - `/menu` (the café menu) and `/privacy` (the privacy notice).
 - It works without JavaScript too, showing Call and WhatsApp instead of the map.
@@ -50,9 +50,9 @@ This is the booking website, counter screen and owner pages for The Six Pocket s
 **Customers and credit:**
 
 - **Mobile numbers** are optional on a walk-in and can be added to any open bill. A number shows the customer's name, visits, what they owe and no-shows. The same number typed with `0`, `+91` or spaces is one customer.
-- **On credit** is a way to pay, alone or as half of a split. Only customers the owner approved get it, up to their limit; the owner's login can allow more. The invoice shows what went on credit, never the total owed.
+- **On credit** is a way to pay, alone or as half of a split. It only shows for a member whose credit the owner switched on. One limit covers every member: **Booking rules** in the owner pages, ₹2,000 to start with. The invoice shows what went on credit, never the total owed.
 - **Customers** in the counter's top bar searches by name or number and takes a payment in cash, UPI or card. Cash counts in the drawer. A repayment can be undone for 10 minutes by whoever took it, until the cash is counted.
-- **Owner pages:** a customers list with what each owes, and on each customer: set the credit limit, record money paid to the owner, write off with a reason, record a refund, or delete their details (not while money is owed). **Home** shows what the club is owed; **Takings** shows credit given, collected and written off. Repayments are not takings: the bill already was.
+- **Owner pages:** a customers list with what each owes, and on each customer: make them a member, choose their type, switch credit on or off, record money paid to the owner, write off with a reason, record a refund, or delete their details (not while money is owed). **Home** shows what the club is owed; **Takings** shows credit given, collected and written off. Repayments are not takings: the bill already was.
 - All of it works on the club PC without internet, and syncs when it's back.
 - Customer details are removed 12 months after the last visit, unless money is owed.
 
@@ -204,19 +204,23 @@ A third check goes through credit at phone size: staff start a walk-in with the 
 node tests/Browser/credit-flow.mjs http://127.0.0.1:8000
 ```
 
-A fourth check goes through members and WhatsApp at 360 px wide, against a stand-in for WhatsApp that it starts itself on port 8767. Start the site on a freshly seeded demo database with these settings:
+A fourth check goes through members, SMS and WhatsApp at 360 px wide, against a stand-in for both services that it starts itself on port 8767. Start the site on a freshly seeded demo database with these settings:
 
 ```bash
-WHATSAPP_TOKEN=t WHATSAPP_PHONE_ID=1055 WHATSAPP_APP_SECRET=stand-in WHATSAPP_VERIFY_TOKEN=v WHATSAPP_API_URL=http://127.0.0.1:8767 php artisan serve --no-reload
+WHATSAPP_TOKEN=t WHATSAPP_PHONE_ID=1055 WHATSAPP_APP_SECRET=stand-in WHATSAPP_VERIFY_TOKEN=v WHATSAPP_API_URL=http://127.0.0.1:8767 SMS_API_KEY=k SMS_SENDER_ID=SIXPKT SMS_MESSAGE_ID=1 SMS_API_URL=http://127.0.0.1:8767 php artisan serve --no-reload
 ```
 
 ```bash
 node tests/Browser/member-flow.mjs http://127.0.0.1:8000
 ```
 
+## SMS
+
+Members' login codes go through Fast2SMS, from the website only. `docs/sms-setup.md` has the setup steps for the client and the exact text to register. Until the three `SMS_` lines in `.env` are filled in, member login says it isn't available, and booking works as usual. `php artisan sms:test` sends a test to your own number.
+
 ## WhatsApp
 
-Messages and member login codes go through Meta's WhatsApp Cloud API, from the website only. `docs/whatsapp-setup.md` has the setup steps for the client and the exact message texts Meta has to approve. Until the four `WHATSAPP_` lines in `.env` are filled in, nothing is sent, member login says it isn't available, and booking works as usual.
+Booking messages go through Meta's WhatsApp Cloud API, from the website only. `docs/whatsapp-setup.md` has the setup steps for the client and the exact message texts Meta has to approve. Until the four `WHATSAPP_` lines in `.env` are filled in, nothing is sent, and booking works as usual.
 
 `php artisan messages:send` runs every minute from the scheduler and sends what is due. Never put real tokens in this repository.
 
@@ -378,6 +382,6 @@ The workflow publishes the installer as a GitHub release, and the app installs i
 
 6. In the owner pages, set the real **Opening hours** and check the **Prices** and **Booking rules**. The seeder's hours (11 AM to 1 AM every day) are a placeholder.
 
-7. For WhatsApp messages and member login, follow `docs/whatsapp-setup.md`.
+7. For member login, follow `docs/sms-setup.md`. For WhatsApp booking messages, which are optional, follow `docs/whatsapp-setup.md`.
 
 The full deploy guide for Hostinger will come with the deploy step (design doc, section 16).

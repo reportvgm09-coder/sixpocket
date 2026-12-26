@@ -21,8 +21,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Customers and what they owe (customers design, 7). Opened here to set a
- * credit limit or change an account; never added or removed as rows.
+ * Customers and what they owe (customers design, 7). Opened here to change a
+ * membership or an account; never added or removed as rows.
  */
 class CustomerResource extends OwnerResource
 {

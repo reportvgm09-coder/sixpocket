@@ -1,5 +1,7 @@
 # Customers and credit: design (step 4)
 
+> Changed later: credit is one switch per member with one limit for the club. See `2026-12-26-member-types-sms-design.md`.
+
 Date: 2026-12-24. Builds on the main design (2026-12-11), the local hub (2026-12-16) and the admin
 panel (2026-12-17). Lines marked **[my call]** were not discussed; change any of them.
 

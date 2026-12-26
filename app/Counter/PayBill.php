@@ -133,7 +133,7 @@ final class PayBill
             throw new CounterException("Credit isn't switched on for {$customer->displayName()}.");
         }
         $limit = (int) $bill->club->credit_limit_paise;
-        $left = max(0, $limit - Balance::of($bill->club, $customer));
+        $left = max(0, $limit - Balance::locked($bill->club, $customer));
         if ($paise > $left) {
             throw new CounterException("That's over the club's credit limit. ".Money::format($left).' of '.Money::format($limit).' left.');
         }

@@ -19,6 +19,16 @@ final class Balance
     }
 
     /**
+     * The same, for use after taking the customer's lock inside a longer
+     * transaction: a plain read there can still see the balance from before
+     * the wait.
+     */
+    public static function locked(Club $club, Customer $customer): int
+    {
+        return (int) CreditEntry::where('club_id', $club->id)->where('customer_id', $customer->id)->lockForUpdate()->sum('amount_paise');
+    }
+
+    /**
      * @return Collection<int, int> customer id => paise, without the settled
      */
     public static function owing(Club $club): Collection

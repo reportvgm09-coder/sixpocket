@@ -1,6 +1,6 @@
 # Setting up WhatsApp
 
-This turns on two things on the website: booking messages, and login codes for members. Until it's done, nothing is sent and booking works as usual.
+This turns on booking messages on the website. It's optional: until it's done, no messages are sent and booking works as usual. Login codes for members go by SMS instead: see `docs/sms-setup.md`.
 
 The website must be live at `https://www.sixpocket.in` before step 5.
 
@@ -31,17 +31,9 @@ Treat the token like a password. Don't send it over chat or email, and never put
 
 ## 3. Add the message texts
 
-In **WhatsApp Manager**, **Message templates**, create these five. The language is **English** (`en`), not English (US) or (UK). The names, and the numbers in `{{ }}`, must be exactly as they are here. The sample values are what Meta asks for as examples.
+In **WhatsApp Manager**, **Message templates**, create these four. The language is **English** (`en`), not English (US) or (UK). The names, and the numbers in `{{ }}`, must be exactly as they are here. The sample values are what Meta asks for as examples.
 
 Meta checks each one, which can take from minutes to a day or more.
-
-### `login_code`
-
-Category: **Authentication**. Meta writes the text itself.
-
-- Code delivery: **Copy code**
-- Add the security recommendation: yes
-- Expiry time: 5 minutes
 
 ### `booking_confirmed`
 
@@ -193,6 +185,5 @@ This is how the website learns that a message arrived, and hears STOP.
 3. Reply `STOP` to it. You should get "You won't get booking messages any more." Then reply `START`.
 4. Turn on the messages you want and press **Save**. They cover bookings made from then on.
 5. Make a booking on the website with your own number. In **Bookings**, open it: the message should say **Delivered** or **Read**. If it stays on **Sent**, check step 5.
-6. Make yourself a member at the counter, then sign in at `https://www.sixpocket.in/member/login`.
 
 If a message doesn't go, **Messages** says why under **Didn't go**.

@@ -24,8 +24,9 @@
             <h2>Why</h2>
             <p>To hold your table, to show your booking to our staff at the counter, and to contact you about that booking, for example if a table has to change. We don't send marketing messages, and we never sell your details.</p>
 
-            <h2>WhatsApp messages</h2>
-            <p>We may send messages about your booking on WhatsApp: that it's booked, a reminder, or that it was changed or cancelled. Members also get their login code there. To deliver them, your number and the message go through <b>Meta</b>, the company that runs WhatsApp. We share your details with nobody else, unless the law requires it.</p>
+            <h2>Messages</h2>
+            <p><b>Members</b> get their login code by SMS. To deliver it, their number and the code go through <b>Fast2SMS</b>, an SMS company in India.</p>
+            <p>We may send messages about your booking on WhatsApp: that it's booked, a reminder, or that it was changed or cancelled. To deliver them, your number and the message go through <b>Meta</b>, the company that runs WhatsApp. We share your details with nobody else, unless the law requires it.</p>
             <p>Reply <b>STOP</b> to end booking messages, and <b>START</b> to get them again. You can also ask staff not to send them.</p>
 
             <h2>How long</h2>

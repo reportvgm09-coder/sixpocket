@@ -1,13 +1,13 @@
-// Members and WhatsApp in a real browser, at 360 px wide.
+// Members, SMS and WhatsApp in a real browser, at 360 px wide.
 //
 // Start the site on a freshly seeded demo database with the settings in the
-// README's "Browser check"; this script plays WhatsApp itself on port 8767.
+// README's "Browser check"; this script plays both services itself on port 8767.
 //
 //   node tests/Browser/member-flow.mjs http://127.0.0.1:8000 [screenshot folder]
 //
 // The owner switches messages on and sends a test; a guest books for tomorrow
-// with only a number and gets a message; staff make them a member; they sign
-// in with the code, book without typing, cancel in My account and sign out;
+// with only a number and gets a message; staff make them a member; the
+// owner makes them exclusive with credit; they sign in with the SMS code, book without typing, cancel in My account and sign out;
 // a STOP reply shows in the owner pages. Fails on any console error, and on
 // anything wider than the screen.
 
@@ -36,13 +36,20 @@ const fail = (msg) => {
 const ok = (msg) => console.log('  ok   ' + msg);
 const check = (cond, msg) => (cond ? ok(msg) : fail(msg));
 
-// --- WhatsApp's stand-in
+// --- stand-in for WhatsApp and the SMS service
 const sent = [];
+const texts = [];
 const whatsapp = createServer((req, res) => {
     let body = '';
     req.on('data', (d) => (body += d));
     req.on('end', () => {
         const message = JSON.parse(body);
+        if (req.url === '/dev/bulkV2') {
+            texts.push({ ...message, key: req.headers.authorization });
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ return: true, request_id: 'r1', message: ['SMS sent successfully.'] }));
+            return;
+        }
         message.id = `wamid.${sent.length + 1}`;
         sent.push(message);
         res.setHeader('Content-Type', 'application/json');
@@ -159,6 +166,24 @@ try {
     ok('staff make them a member');
     await look(staff, 'counter customer');
 
+    console.log('owner, type and credit');
+    await owner.goto(base + '/admin/customers', { waitUntil: 'networkidle' });
+    await owner.getByRole('link', { name: /Meera/ }).first().click();
+    await owner.getByRole('button', { name: 'Type and credit' }).click();
+    const dialog = owner.getByRole('dialog');
+    await dialog.getByLabel('Type').selectOption('exclusive');
+    await dialog.getByRole('switch').click();
+    await look(owner, 'type and credit');
+    await dialog.getByRole('button', { name: 'Submit' }).click();
+    await owner.getByText('Can play on credit, up to ₹2,000').waitFor({ timeout: 10000 });
+    check((await owner.textContent('main')).includes('Exclusive since'), 'the owner makes them exclusive, with credit');
+    await look(owner, 'customer page');
+    await staff.reload({ waitUntil: 'networkidle' });
+    await staff.locator('button.tb', { hasText: 'Customers' }).click();
+    await sheet.locator('input[type="search"]').fill(NUMBER);
+    await sheet.locator('.tag-exclusive').waitFor({ timeout: 10000 });
+    await look(staff, 'counter customers');
+
     console.log('member');
     const member = await open(browser);
     await member.goto(base + '/member/login', { waitUntil: 'networkidle' });
@@ -167,11 +192,17 @@ try {
     await member.fill('input[name="phone"]', NUMBER);
     await Promise.all([member.waitForNavigation(), member.getByRole('button', { name: 'Send code' }).click()]);
     await look(member, 'code');
-    const login = await message('login_code', before);
-    await member.fill('input[name="code"]', values(login, 'body')[0]);
+    for (let i = 0; i < 50 && !texts.length; i++) {
+        await new Promise((r) => setTimeout(r, 200));
+    }
+    check(texts.length === 1 && texts[0].numbers === NUMBER && texts[0].key === 'k', 'the code goes by SMS, once');
+    check(sent.length === before, 'and not by WhatsApp');
+    await member.fill('input[name="code"]', texts[0].variables_values);
     await Promise.all([member.waitForNavigation(), member.getByRole('button', { name: 'Sign in' }).click()]);
     check(member.url().endsWith('/account'), 'the code signs them in');
-    check((await member.textContent('main')).includes(code), 'My account shows the booking made as a guest');
+    const account = await member.textContent('main');
+    check(account.includes('Exclusive member') && /You owe\s*₹0\s*Nothing to pay/.test(account), 'My account shows their type and a ₹0 balance');
+    check(account.includes(code), 'My account shows the booking made as a guest');
 
     before = sent.length;
     await pickTomorrow(member, 'Pool 1');

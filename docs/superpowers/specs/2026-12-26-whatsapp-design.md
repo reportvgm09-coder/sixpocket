@@ -1,5 +1,7 @@
 # WhatsApp messages and member login (step 7): design
 
+> Changed later: login codes go by SMS, and members have a type. See `2026-12-26-member-types-sms-design.md`.
+
 Date: 2026-12-26. Status: approved.
 
 ## 1. Intent

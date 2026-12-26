@@ -100,3 +100,11 @@ it('tries a text from the command line, and says what went wrong', function () {
 it('leaves the key out of the club PC installer', function () {
     expect(config('nativephp.cleanup_env_keys'))->toContain('SMS_*');
 });
+
+it('has the text to register, and every setting, in the guide', function () {
+    $guide = file_get_contents(base_path('docs/sms-setup.md'));
+    $minutes = config('sixpocket.members.code_minutes');
+
+    expect($guide)->toContain("```text\n{#numeric#} is your code to sign in to The Six Pocket. It works for {$minutes} minutes. Don't share it with anyone.\n```")
+        ->toContain('`SMS_API_KEY`')->toContain('`SMS_SENDER_ID`')->toContain('`SMS_MESSAGE_ID`')->toContain('php artisan sms:test');
+});

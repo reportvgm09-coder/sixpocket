@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use function Illuminate\Support\defer;
 
 /**
- * Sends a sign-in code to a member's WhatsApp. Whether the number is a
+ * Sends a sign-in code to a member by SMS. Whether the number is a
  * member's is only looked up after the page has been answered, so neither
  * the answer nor its speed gives it away.
  */

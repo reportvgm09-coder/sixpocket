@@ -15,6 +15,7 @@ use App\Models\CreditEntry;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     Carbon::setTestNow(ist('2026-12-10 15:00'));
@@ -124,3 +125,13 @@ it('shows the club owes them when a repaid credit bill is cancelled', function (
     expect(Balance::of($this->club, $this->ravi))->toBe(-50000)
         ->and(app(Customers::class)->summary($this->club, $this->ravi))->toContain('club owes ₹500');
 });
+
+it('reads the balance with a lock, so two bills paid at once can\'t pass the limit', function () {
+    letPlayOnCredit($this->ravi);
+    $bill = openBill($this->ravi);
+    DB::enableQueryLog();
+    app(PayBill::class)->handle($bill, ['credit' => 50000], $this->staff);
+
+    $balance = collect(DB::getQueryLog())->pluck('query')->first(fn (string $sql) => str_contains($sql, 'credit_entries') && str_contains($sql, 'sum('));
+    expect($balance)->toContain('for update');
+})->skip(fn () => DB::getDriverName() === 'sqlite', 'SQLite lets one writer in at a time.');
