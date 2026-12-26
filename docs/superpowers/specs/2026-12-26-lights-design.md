@@ -27,18 +27,19 @@ or the club unable to play because a board, the PC or the Wi-Fi is down.
 A NodeMCU (ESP8266) on a 4-relay board from easyelectronics.in, powered by 5 V
 DC. Read from the photo:
 
-| Relay | NodeMCU pin | GPIO | Used for |
-|---|---|---|---|
-| 1 | D1 | 5 | a lamp or TV |
-| 2 | D4 | 2 | **left empty** |
-| 3 | D5 | 14 | a lamp or TV |
-| 4 | D6 | 12 | a lamp or TV |
+The client has two of these: one for the tables, one for the TVs.
+
+| Relay | NodeMCU pin | GPIO | Tables board | TV board |
+|---|---|---|---|---|
+| 1 | D1 | 5 | Snooker 1 | PS5 1 TV |
+| 2 | D4 | 2 | Pool 2 | empty |
+| 3 | D5 | 14 | Snooker 2 | PS5 2 TV |
+| 4 | D6 | 12 | Pool 1 | empty |
 
 GPIO 2 must be high while an ESP8266 starts, so relay 2 may switch on by itself
-for a moment at power-up. Two boards give six dependable relays, which is
-exactly 2 snooker + 2 pool + 2 TVs. Suggested: board A for the snooker tables
-and Pool 1, board B for Pool 2 and the TVs, or whatever makes the cables
-shortest.
+for a moment when its board gets power. On a lamp that is a harmless blink, so
+the tables board uses it. The TV board leaves it empty. Which station is on which
+relay is a setting, so the electrician can choose differently.
 
 The relays are marked 7 A at 250 V AC. The electrician checks each lamp's load
 against that, including the surge when it switches on.
@@ -93,7 +94,7 @@ A **Lights** button on the PC's counter opens a sheet:
 - **Boards:** name, address on the club's network, and password. Only private
   network addresses are accepted.
 - **Stations:** which board and relay each one uses. A relay can serve one
-  station. Relay 2 is offered last, with a note about the flicker.
+  station. Relay 2 carries a note about the blink at power-up.
 - **Test:** switches that relay on for 3 seconds, to find which lamp it is. Not
   offered while its table is playing.
 
