@@ -47,6 +47,7 @@ use App\Hub\HubState;
 use App\Hub\HubStatus;
 use App\Hub\OfflineLimits;
 use App\Hub\PhoneBookings;
+use App\Livewire\Concerns\ManagesLights;
 use App\Models\Bill;
 use App\Models\BillLine;
 use App\Models\Booking;
@@ -94,6 +95,8 @@ use Throwable;
 #[Title('Counter')]
 class Counter extends Component
 {
+    use ManagesLights;
+
     /** Which sheet is open: start, manage, bill, block, bills, bookings, booking or phone. */
     #[Locked]
     public ?string $sheet = null;
@@ -923,6 +926,7 @@ class Counter extends Component
             'bill' => $this->billData($now),
             'cash' => $this->cashData($now),
             'printers' => $this->printerData(),
+            'lights' => $this->lightsData(),
             'customers' => ['people' => $this->people()],
             'customer' => $this->customerData($now),
             'bills' => ['paidToday' => Gate::allows('use-owner-pages') ? $this->paidToday($now) : collect()],

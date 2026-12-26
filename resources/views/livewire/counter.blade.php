@@ -46,6 +46,9 @@
                 <button type="button" class="tb" wire:click="openPrinters">
                     <svg aria-hidden="true"><use href="#i-print"/></svg><span>Printers</span>
                 </button>
+                <button type="button" class="tb" wire:click="openLights">
+                    <svg aria-hidden="true"><use href="#i-bulb"/></svg><span>Lights</span>
+                </button>
             @endif
             <form method="POST" action="{{ route('logout') }}">
                 @csrf

@@ -1136,6 +1136,57 @@ select.inp + .btn {
     margin-top: 10px;
 }
 
+/* ---------- lights ---------- */
+.lt-board,
+.lt-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.lt-board p {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 2px;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.lt-board b {
+    color: #fff;
+    font-size: 16px;
+}
+
+.lt-board em {
+    font-style: normal;
+}
+
+.lt-board .is-ok {
+    color: var(--free);
+}
+
+.lt-board .is-bad {
+    color: var(--soon);
+}
+
+.lt-row > span {
+    width: 92px;
+    flex: none;
+    font-weight: 600;
+}
+
+.lt-row small {
+    display: block;
+    color: var(--muted);
+    font-weight: 400;
+}
+
+.lt-row .inp {
+    flex: 1;
+    min-width: 0;
+}
+
 /* ---------- toasts ---------- */
 .toasts {
     position: fixed;
