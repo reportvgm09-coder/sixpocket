@@ -36,6 +36,19 @@ return [
     ],
 
     /*
+    | Lights and TVs, switched by relay boards from the club PC.
+    */
+    'lights' => [
+        'check_seconds' => 10,       // each board is asked for its relays this often
+        'retry_seconds' => 10,       // a silent board is tried again after this
+        'connect_seconds' => 1,
+        'answer_seconds' => 3,
+        'warn_after_seconds' => 20,  // the counter warns after this long without an answer
+        'hand_minutes' => 15,        // a light put on by hand stays on this long
+        'test_seconds' => 3,
+    ],
+
+    /*
     | The booking rules the owner can't change (design, section 5.5). The
     | rest, and the minimum charge, are on the club (owner pages, Booking
     | rules). Times are in minutes.

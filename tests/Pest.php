@@ -21,6 +21,8 @@ use App\Models\Club;
 use App\Models\Customer;
 use App\Models\ExpenseCategory;
 use App\Models\Hub;
+use App\Models\LightBoard;
+use App\Models\LightChannel;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\PlaySession;
@@ -356,4 +358,20 @@ function fakePrinters(): FakePrinters
     app()->instance(Printers::class, $printers);
 
     return $printers;
+}
+
+/**
+ * A relay board on the club PC at the given address, with a relay for each
+ * named station.
+ *
+ * @param  array<string, int>  $relays  station name => relay
+ */
+function lightsOn(array $relays, string $address = '192.168.1.50', string $name = 'Tables board'): LightBoard
+{
+    $board = LightBoard::create(['name' => $name, 'address' => $address]);
+    foreach ($relays as $station => $relay) {
+        LightChannel::create(['light_board_id' => $board->id, 'station_id' => station($station)->id, 'relay' => $relay]);
+    }
+
+    return $board;
 }
