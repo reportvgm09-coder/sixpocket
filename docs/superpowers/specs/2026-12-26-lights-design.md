@@ -1,6 +1,6 @@
 # Lights and TVs (step 6): design
 
-Date: 2026-12-26. Status: waiting for approval. Hardware chosen in
+Date: 2026-12-26. Approved by the user. Hardware chosen in
 conversation: the client's own ESP8266 relay boards.
 
 ## 1. Intent
