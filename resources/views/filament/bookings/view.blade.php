@@ -26,7 +26,7 @@
         <x-filament::section>
             <x-slot name="heading">Customer</x-slot>
             <dl class="sp-dl">
-                <dt>Name</dt><dd>{{ $booking->customer?->name }}</dd>
+                <dt>Name</dt><dd>{{ $booking->customerName() }}</dd>
                 <dt>Phone</dt><dd><a href="tel:{{ $booking->customer?->phone }}" style="text-decoration: underline;">{{ $booking->customer?->phone }}</a></dd>
             </dl>
         </x-filament::section>

@@ -5,7 +5,7 @@
         @foreach ($bookings as $booking)
             <li>
                 {{ $booking->starts_at->format('D j M, g:i A') }} · {{ $booking->station->name }} ·
-                {{ $booking->customer?->name ?? 'Customer' }}
+                {{ $booking->customerName() }}
                 @if ($booking->customer?->phone)
                     · <a href="tel:{{ $booking->customer->phone }}" style="text-decoration:underline">{{ \App\Support\IndianMobile::display($booking->customer->phone) }}</a>
                 @endif

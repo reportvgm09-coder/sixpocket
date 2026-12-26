@@ -45,14 +45,14 @@
     <div class="sh-body" id="p2" hidden>
         <button type="button" class="chg" id="back"><svg width="16" height="16" aria-hidden="true"><use href="#i-back"/></svg>Change time</button>
         <div class="recap" id="recap"></div>
-        <label class="field" id="fName">
-            <span>Your name</span>
-            <div class="inp"><input id="nm" name="name" autocomplete="name" maxlength="40" placeholder="Full name"></div>
-            <p class="err" role="alert" hidden></p>
-        </label>
         <label class="field" id="fPhone">
             <span>Mobile number</span>
             <div class="inp"><em>+91</em><input id="ph" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16" placeholder="98765 43210"></div>
+            <p class="err" role="alert" hidden></p>
+        </label>
+        <label class="field" id="fName">
+            <span>Your name <i>optional</i></span>
+            <div class="inp"><input id="nm" name="name" autocomplete="name" maxlength="40" placeholder="So we can call you by name"></div>
             <p class="err" role="alert" hidden></p>
         </label>
         <label class="hp" aria-hidden="true">Website <input id="website" name="website" tabindex="-1" autocomplete="off"></label>

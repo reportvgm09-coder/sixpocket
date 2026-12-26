@@ -45,7 +45,7 @@ final class CounterBoard
     {
         $stations = $club->stations()->orderBy('sort')->orderBy('id')->get();
         $running = PlaySession::where('club_id', $club->id)->whereNull('ended_at')
-            ->with('segments')->get()->keyBy('station_id');
+            ->with('segments', 'bill.customer')->get()->keyBy('station_id');
         $bookings = self::todaysBookings($club, $now);
 
         // A booking waits for its customer until its start plus the grace
@@ -62,7 +62,7 @@ final class CounterBoard
             'open_bills' => self::openBills($club, $now),
             'bookings' => $bookings->map(fn (Booking $b) => self::bookingRow($b, $bookings))->values()->all(),
             'latest_online_id' => $latest?->id,
-            'latest_online_text' => $latest ? ($latest->customer?->name ?? 'Someone').' booked '.$latest->station->name.' for '.$latest->starts_at->format('D g:i A').'.' : null,
+            'latest_online_text' => $latest ? $latest->customerName().' booked '.$latest->station->name.' for '.$latest->starts_at->format('D g:i A').'.' : null,
         ];
     }
 
@@ -80,7 +80,7 @@ final class CounterBoard
         return [
             'id' => $booking->id,
             'code' => $booking->code,
-            'customer' => $booking->customer?->name,
+            'customer' => $booking->customerName(),
             'phone' => $phone ? IndianMobile::display($phone) : null,
             'station_id' => $booking->station_id,
             'station' => $booking->station->name,
@@ -168,7 +168,7 @@ final class CounterBoard
 
             return $row + ['state' => 'in_use', 'session' => [
                 'id' => $session->id,
-                'customer' => $session->customer_name,
+                'customer' => $session->customer_name ?? $session->bill?->customer?->displayName(),
                 'started_at' => $session->started_at->toIso8601String(),
                 'expected_end_at' => $session->expected_end_at?->toIso8601String(),
                 'mode' => $session->segments->last()?->mode?->value,

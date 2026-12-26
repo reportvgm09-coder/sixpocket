@@ -45,6 +45,7 @@ final class PhoneBookings
                 'minutes' => $r->minutes,
                 'name' => $r->name,
                 'phone' => $r->phone,
+                'whatsapp' => $r->whatsapp,
                 'user_id' => $r->by?->id,
             ]);
         } catch (HubRefused $e) {

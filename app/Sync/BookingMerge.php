@@ -16,6 +16,9 @@ final class BookingMerge
     /** Only the counter moves a booking, so the PC's copy wins for these. */
     public const PLACE_COLUMNS = ['station_id', 'starts_at', 'ends_at'];
 
+    /** The website removes someone's details, so its copy wins for these. */
+    public const GUEST_COLUMNS = ['guest_name', 'whatsapp'];
+
     /**
      * @param  array<string, mixed>|null  $local  the booking as this side has it
      * @param  array<string, mixed>  $incoming  the booking as the other side sent it
@@ -38,11 +41,9 @@ final class BookingMerge
             }
         }
 
-        if ($incomingFromHub) {
-            foreach (self::PLACE_COLUMNS as $column) {
-                if (array_key_exists($column, $incoming)) {
-                    $merged[$column] = $incoming[$column];
-                }
+        foreach ($incomingFromHub ? self::PLACE_COLUMNS : self::GUEST_COLUMNS as $column) {
+            if (array_key_exists($column, $incoming)) {
+                $merged[$column] = $incoming[$column];
             }
         }
 

@@ -42,6 +42,7 @@ class PhoneBookingController extends Controller
             'minutes' => ['required', 'integer'],
             'name' => ['required', 'string', 'max:60'],
             'phone' => ['required', 'string', 'max:20'],
+            'whatsapp' => ['sometimes', 'boolean'],
             'user_id' => ['required', 'integer'],
         ]);
 
@@ -64,6 +65,7 @@ class PhoneBookingController extends Controller
                 id: $data['id'],
                 code: $data['code'],
                 accessToken: $data['access_token'],
+                whatsapp: (bool) ($data['whatsapp'] ?? true),
             ), now());
         } catch (BookingException $e) {
             return response()->json(['error' => $e->reason, 'message' => $e->getMessage(), 'field' => $e->field], 422);

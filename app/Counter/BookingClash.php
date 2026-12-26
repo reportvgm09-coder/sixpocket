@@ -17,6 +17,6 @@ final class BookingClash extends CounterException
         public readonly ?Station $alternative,
     ) {
         $booking->loadMissing('station', 'customer');
-        parent::__construct(($booking->customer?->name ?? 'A customer')." has booked {$booking->station->name} at {$booking->starts_at->format('g:i A')}.");
+        parent::__construct($booking->customerName()." has booked {$booking->station->name} at {$booking->starts_at->format('g:i A')}.");
     }
 }

@@ -160,6 +160,8 @@ class Counter extends Component
 
     public string $phoneNumber = '';
 
+    public bool $phoneWhatsapp = true;
+
     #[Locked]
     public string $phoneToken = '';
 
@@ -264,7 +266,7 @@ class Counter extends Component
     {
         $station = $stationId ? $this->station($stationId) : null;
         $this->open('phone');
-        $this->reset('phoneMode', 'phoneTime', 'phoneMinutes', 'phoneName', 'phoneNumber');
+        $this->reset('phoneMode', 'phoneTime', 'phoneMinutes', 'phoneName', 'phoneNumber', 'phoneWhatsapp');
         $this->phoneGame = $station?->game->value ?? Game::Snooker->value;
         $this->phoneStation = $station ? (string) $station->id : 'any';
         $this->phoneDate = OpeningHours::businessDate($this->club(), now())->toDateString();
@@ -495,6 +497,7 @@ class Counter extends Component
                     source: Booking::PHONE,
                     by: $this->user(),
                     requestToken: $this->phoneToken,
+                    whatsapp: $this->phoneWhatsapp,
                 );
                 // On the club PC the website decides while it can be reached.
                 $booking = Mode::isHub()
@@ -510,7 +513,7 @@ class Counter extends Component
             }
 
             $this->open('booking', booking: $booking);
-            $this->toast("Booked {$booking->code} for {$booking->customer->name}.");
+            $this->toast("Booked {$booking->code} for {$booking->customerName()}.");
         });
     }
 

@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
  * start plus the grace period passes with nobody arriving.
  */
 #[Fillable([
-    'club_id', 'station_id', 'customer_id', 'code', 'access_token', 'source', 'mode',
+    'club_id', 'station_id', 'customer_id', 'guest_name', 'whatsapp', 'code', 'access_token', 'source', 'mode',
     'starts_at', 'ends_at', 'quoted_paise', 'status', 'checked_in_at', 'cancelled_at',
     'cancel_reason', 'cancelled_by', 'play_session_id', 'created_by', 'created_ip', 'request_token',
     'made_offline',
@@ -55,7 +55,14 @@ class Booking extends Model
             'cancelled_at' => 'immutable_datetime',
             'quoted_paise' => 'integer',
             'made_offline' => 'boolean',
+            'whatsapp' => 'boolean',
         ];
+    }
+
+    /** Who the counter calls out: the name typed for this booking, else who the number belongs to. */
+    public function customerName(): string
+    {
+        return $this->guest_name ?? $this->customer?->displayName() ?? Customer::UNNAMED;
     }
 
     public function minutes(): int

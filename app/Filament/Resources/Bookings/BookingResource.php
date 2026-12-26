@@ -46,7 +46,7 @@ class BookingResource extends ReadOnlyResource
             ->searchPlaceholder('Code or phone')
             ->columns([
                 TextColumn::make('code')->label('Booking')->weight('bold')
-                    ->description(fn (Booking $record) => $record->customer?->name)
+                    ->description(fn (Booking $record) => $record->customerName())
                     ->searchable(query: fn (Builder $query, string $search) => self::search($query, $search)),
                 TextColumn::make('starts_at')->label('When')->sortable()
                     ->formatStateUsing(fn (Booking $record) => $record->starts_at->format('D j M, g:i A').' – '.$record->ends_at->format('g:i A')),

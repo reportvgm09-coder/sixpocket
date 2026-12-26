@@ -83,6 +83,10 @@
         <span>Mobile</span>
         <input class="inp" wire:model="phoneNumber" inputmode="tel" autocomplete="off" maxlength="16" placeholder="98765 43210">
     </label>
+    <label class="check">
+        <input type="checkbox" wire:model="phoneWhatsapp">
+        <span>Send on WhatsApp</span>
+    </label>
 </div>
 
 <footer class="sheet-foot">

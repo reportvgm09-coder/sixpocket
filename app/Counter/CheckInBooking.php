@@ -5,6 +5,7 @@ namespace App\Counter;
 use App\Booking\OpeningHours;
 use App\Models\Activity;
 use App\Models\Booking;
+use App\Models\Customer;
 use App\Models\PlaySession;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -34,8 +35,10 @@ final class CheckInBooking
                 throw new CounterException("This booking is for {$booking->starts_at->format('D j M \a\t g:i A')}. Check it in on the day.");
             }
 
+            // The counter shows the number of someone without a name; their bill doesn't.
+            $known = $booking->customer && $booking->customer->name !== Customer::UNNAMED ? $booking->customer->name : null;
             $session = StartSession::begin(
-                $station, $by, $booking->customer?->name, $now->copy()->addMinutes($booking->minutes()), $booking->mode, $now, $booking->id,
+                $station, $by, $booking->guest_name ?? $known, $now->copy()->addMinutes($booking->minutes()), $booking->mode, $now, $booking->id,
                 // no number left once someone's details are deleted
                 $booking->customer?->phone ? $booking->customer : null,
             );

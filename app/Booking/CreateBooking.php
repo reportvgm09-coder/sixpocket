@@ -35,7 +35,9 @@ final class CreateBooking
         }
 
         $name = trim((string) preg_replace('/\s+/u', ' ', $r->name));
-        if (mb_strlen($name) < 2 || mb_strlen($name) > 40) {
+        // Online the number is enough; staff ask callers for a name.
+        $named = $name !== '' || $r->source !== Booking::ONLINE;
+        if ($named && (mb_strlen($name) < 2 || mb_strlen($name) > 40)) {
             throw BookingException::invalid('name', 'Enter your name (2 to 40 letters).');
         }
         $phone = IndianMobile::normalize($r->phone)
@@ -88,7 +90,7 @@ final class CreateBooking
             }
 
             $customer = Customer::where('phone', $phone)->first()
-                ?? Customer::createOrFirst(['phone' => $phone], ['name' => $name]);
+                ?? Customer::createOrFirst(['phone' => $phone], ['name' => $name !== '' ? $name : Customer::UNNAMED]);
             $customer = Customer::whereKey($customer->id)->lockForUpdate()->firstOrFail();
 
             if ($online && $customer->blocked_at) {
@@ -107,13 +109,17 @@ final class CreateBooking
             $station = Availability::freeStation($club, $r->game, $station, $start, $end, $now)
                 ?? throw new BookingException('taken', 'Someone just booked that time.');
 
-            $customer->update(['name' => $name]);
+            if ($name !== '') {
+                $customer->update(['name' => $name]);
+            }
             $rate = $station->rateFor($mode);
 
             $booking = new Booking([
                 'club_id' => $club->id,
                 'station_id' => $station->id,
                 'customer_id' => $customer->id,
+                'guest_name' => $online && $name !== '' ? $name : null,
+                'whatsapp' => $r->whatsapp,
                 'code' => $r->code && ! Booking::where('code', $r->code)->exists() ? $r->code : $this->freshCode(),
                 'access_token' => $r->accessToken,
                 'source' => $online ? Booking::ONLINE : Booking::PHONE,

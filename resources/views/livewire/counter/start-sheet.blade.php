@@ -47,7 +47,7 @@
             <p><svg aria-hidden="true"><use href="#i-alert"/></svg>{{ $clash['message'] }}</p>
             @if ($clashAlternative)
                 <button type="button" class="btn btn-go btn-block" wire:click="moveClashAndStart" wire:loading.attr="disabled">
-                    Move {{ $clashBooking->customer?->name ?? 'the' }}'s booking to {{ $clashAlternative->name }}
+                    Move {{ $clashBooking->customerName() }}'s booking to {{ $clashAlternative->name }}
                 </button>
             @endif
             @if ($clashBooking->starts_at->isFuture())
