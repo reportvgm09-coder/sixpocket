@@ -10,6 +10,8 @@ use App\Hub\LaravelSecretBox;
 use App\Hub\LocalAppKey;
 use App\Hub\NativeSecretBox;
 use App\Hub\SecretBox;
+use App\Lights\RelayBoard;
+use App\Lights\TasmotaBoard;
 use App\Models\Club;
 use App\Models\User;
 use App\Printing\NativePrinters;
@@ -34,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(HubTransport::class, HttpHubTransport::class);
         $this->app->bind(Printers::class, NativePrinters::class);
+        $this->app->bind(RelayBoard::class, TasmotaBoard::class);
         $this->app->bind(SecretBox::class, LaravelSecretBox::class);
 
         // The desktop app on the club PC: its own app key, made on first run,

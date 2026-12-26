@@ -15,6 +15,7 @@ use App\Hub\IssuePairingCode;
 use App\Hub\PairWithWebsite;
 use App\Hub\SyncCycle;
 use App\Hub\SyncResult;
+use App\Lights\RelayBoard;
 use App\Models\Bill;
 use App\Models\Booking;
 use App\Models\Club;
@@ -40,6 +41,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\FakePrinters;
+use Tests\Support\FakeRelayBoards;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -374,4 +376,12 @@ function lightsOn(array $relays, string $address = '192.168.1.50', string $name 
     }
 
     return $board;
+}
+
+function fakeBoards(): FakeRelayBoards
+{
+    $boards = new FakeRelayBoards;
+    app()->instance(RelayBoard::class, $boards);
+
+    return $boards;
 }
