@@ -1,6 +1,6 @@
 # WhatsApp messages and member login (step 7): design
 
-Date: 2026-12-26. Status: waiting for approval.
+Date: 2026-12-26. Status: approved.
 
 ## 1. Intent
 
@@ -109,7 +109,8 @@ staff turn it off if the customer doesn't want it.
 
 **Replies:** nobody reads this number. A reply gets one automatic answer a day:
 "This number only sends booking messages. Please call or WhatsApp us on …".
-Replying **STOP** ends all messages to that number except login codes.
+Replying **STOP** ends all messages to that number except login codes. **START** brings
+them back [my call].
 
 ## 5. Owner's panel
 
