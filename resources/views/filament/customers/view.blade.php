@@ -15,6 +15,9 @@
         @if ($membership)
             · Member since {{ $membership->created_at->format('j M Y') }}
         @endif
+        @if ($customer->messages_stopped_at)
+            · Messages stopped
+        @endif
         @if ($customer->no_shows)
             · {{ $customer->no_shows }} {{ Str::plural('no-show', $customer->no_shows) }}
         @endif

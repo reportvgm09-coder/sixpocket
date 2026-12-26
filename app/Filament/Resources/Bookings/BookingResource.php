@@ -9,7 +9,9 @@ use App\Filament\Resources\Bookings\Pages\ViewBooking;
 use App\Filament\Resources\Concerns\BusinessDayFilter;
 use App\Filament\Resources\ReadOnlyResource;
 use App\Models\Booking;
+use App\Models\Message;
 use App\Support\Money;
+use App\WhatsApp\WhatsApp;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\TextInput;
@@ -83,7 +85,7 @@ class BookingResource extends ReadOnlyResource
             ->color('danger')
             ->visible(fn (Booking $record) => $record->status === Booking::BOOKED)
             ->modalHeading(fn (Booking $record) => "Cancel booking {$record->code}?")
-            ->modalDescription('The customer isn’t told automatically: call or WhatsApp them. If the club PC is offline and checks them in before it hears about this, the check-in stands.')
+            ->modalDescription(fn (Booking $record) => self::cancelNote($record).' If the club PC is offline and checks them in before it hears about this, the check-in stands.')
             ->schema([
                 TextInput::make('reason')->label('Why')->required()->minLength(3)->maxLength(120)
                     ->validationMessages(['required' => 'Say why the booking is cancelled.', 'min' => 'Say why the booking is cancelled.']),
@@ -99,6 +101,14 @@ class BookingResource extends ReadOnlyResource
                 }
                 Notification::make()->success()->title("Booking {$record->code} cancelled.")->send();
             });
+    }
+
+    /** Whether the customer will hear of a cancel without being called. */
+    public static function cancelNote(Booking $booking): string
+    {
+        return app(WhatsApp::class)->ready() && $booking->willHear(Message::CANCELLED) && $booking->messages()->exists()
+            ? 'The customer will get a WhatsApp message within a minute or two.'
+            : 'The customer isn’t told automatically: call or WhatsApp them.';
     }
 
     /**

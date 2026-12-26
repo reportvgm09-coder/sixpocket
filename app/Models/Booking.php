@@ -66,6 +66,15 @@ class Booking extends Model
         return $this->guest_name ?? $this->customer?->displayName() ?? Customer::UNNAMED;
     }
 
+    /** Whether the owner has this message on for this booking, and its customer takes messages. */
+    public function willHear(string $kind): bool
+    {
+        $since = $this->club->{"wa_{$kind}_since"};
+
+        return $since !== null && $this->created_at->greaterThanOrEqualTo($since) && $this->starts_at->isFuture()
+            && $this->whatsapp && $this->customer?->phone !== null && $this->customer->messages_stopped_at === null;
+    }
+
     public function minutes(): int
     {
         return (int) round($this->starts_at->diffInMinutes($this->ends_at));

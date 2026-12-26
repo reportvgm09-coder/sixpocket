@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Bookings\Pages;
 use App\Filament\Resources\Bookings\BookingResource;
 use App\Models\Activity;
 use App\Models\Booking;
+use App\Models\Message;
 use Filament\Resources\Pages\ViewRecord;
 
 /**
@@ -33,6 +34,7 @@ class ViewBooking extends ViewRecord
 
         return [
             'booking' => $booking,
+            'messages' => $booking->messages()->where('status', '!=', Message::SKIPPED)->orderBy('sent_at')->orderBy('id')->get(),
             'history' => Activity::where('subject_type', $booking->getMorphClass())->where('subject_id', $booking->getKey())
                 ->with('user')->orderBy('created_at')->orderBy('id')->get(),
         ];

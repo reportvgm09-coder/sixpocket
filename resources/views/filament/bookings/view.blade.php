@@ -1,5 +1,6 @@
 @use('App\Support\Money')
 @use('App\Models\Activity')
+@use('App\Filament\Pages\Messages')
 @use('App\Filament\Resources\Bookings\BookingResource')
 <x-filament-panels::page>
     <div class="sp-grid">
@@ -31,6 +32,21 @@
             </dl>
         </x-filament::section>
     </div>
+
+    <x-filament::section>
+        <x-slot name="heading">WhatsApp messages</x-slot>
+        @forelse ($messages as $m)
+            <p>
+                <b>{{ Messages::KINDS[$m->kind] ?? $m->kind }}</b>
+                <span class="sp-small">· {{ $m->sent_at->format('j M, g:i A') }} · {{ Messages::STATUSES[$m->status] ?? $m->status }}</span>
+                @if ($m->reason)
+                    <span class="sp-small">· {{ $m->reason }}</span>
+                @endif
+            </p>
+        @empty
+            <p class="sp-small">No messages{{ $booking->customer?->messages_stopped_at ? ': this customer stopped them' : '' }}.</p>
+        @endforelse
+    </x-filament::section>
 
     <x-filament::section>
         <x-slot name="heading">History</x-slot>
