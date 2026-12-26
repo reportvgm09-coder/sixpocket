@@ -740,6 +740,14 @@ a.btn {
     color: #5c5c66;
 }
 
+select.inp {
+    color: #fff;
+}
+
+select.inp + .btn {
+    margin-top: 8px;
+}
+
 .muted-line {
     color: var(--muted);
     font-size: 14px;

@@ -61,6 +61,8 @@ use App\Models\MenuItem;
 use App\Models\PlaySession;
 use App\Models\Station;
 use App\Models\User;
+use App\Printing\Printers;
+use App\Printing\PrinterSettings;
 use App\Support\IndianMobile;
 use App\Support\Mode;
 use App\Support\Money;
@@ -284,6 +286,57 @@ class Counter extends Component
     {
         $this->open('cash');
         $this->reset('cashStep', 'payOutRupees', 'payOutCategory', 'payOutNote', 'countedRupees', 'leftRupees', 'countNote');
+    }
+
+    public function openPrinters(): void
+    {
+        // Printing is the desktop app's: the website has no printers.
+        if (Mode::isHub()) {
+            $this->open('printers');
+        }
+    }
+
+    public function choosePrinter(string $which, string $name): void
+    {
+        if (! Mode::isHub() || ! in_array($which, PrinterSettings::WHICH, true)) {
+            return;
+        }
+        if ($name !== '' && ! in_array($name, array_column(app(Printers::class)->all(), 'name'), true)) {
+            return;
+        }
+
+        app(PrinterSettings::class)->set($which, $name ?: null);
+    }
+
+    public function testPrint(string $which): void
+    {
+        if (! Mode::isHub() || ! in_array($which, PrinterSettings::WHICH, true)) {
+            return;
+        }
+        $printer = app(PrinterSettings::class)->{$which}();
+        if (! $printer) {
+            $this->toast("Choose a {$which} printer first.", 'error');
+
+            return;
+        }
+
+        $page = view('print.test', ['for' => $which === 'bill' ? 'Bills' : 'Kitchen slips'])->render();
+        app(Printers::class)->print($printer, $page)
+            ? $this->toast("Test page sent to {$printer}.")
+            : $this->toast("The test page didn't print.", 'error');
+    }
+
+    /**
+     * @return array{printers: list<array{name: string, label: string}>, chosen: array<string, ?string>}
+     */
+    private function printerData(): array
+    {
+        $settings = app(PrinterSettings::class);
+
+        return [
+            'printers' => app(Printers::class)->all(),
+            'chosen' => ['bill' => $settings->bill(), 'kitchen' => $settings->kitchen()],
+        ];
     }
 
     public function openCustomers(): void
@@ -799,6 +852,7 @@ class Counter extends Component
             'manage' => $this->manageData($board),
             'bill' => $this->billData($now),
             'cash' => $this->cashData($now),
+            'printers' => $this->printerData(),
             'customers' => ['people' => $this->people()],
             'customer' => $this->customerData($now),
             'bills' => ['paidToday' => Gate::allows('use-owner-pages') ? $this->paidToday($now) : collect()],

@@ -42,6 +42,11 @@
             <button type="button" class="tb" wire:click="openCash">
                 <svg aria-hidden="true"><use href="#i-cash"/></svg><span>Cash</span>
             </button>
+            @if ($hub)
+                <button type="button" class="tb" wire:click="openPrinters">
+                    <svg aria-hidden="true"><use href="#i-print"/></svg><span>Printers</span>
+                </button>
+            @endif
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button class="tb tb-quiet">Sign out</button>
