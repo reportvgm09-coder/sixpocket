@@ -14,6 +14,7 @@
 
 - Types: `member` (label **Member**) and `exclusive` (label **Exclusive**). A new membership is always `member`.
 - Only the owner changes the type. The type changes no price or rule.
+- Credit is one switch on the membership, off at first, and one limit for the club (₹2,000 at first). No override.
 - Only members can have credit. The refusal is "Make them a member first."
 - Code: 6 digits, 5 minutes, 5 tries, 30 seconds between codes, 3 an hour to a number, 10 an hour from a connection, 200 a day. Signed in for 90 days. These already work: don't change them.
 - SMS text: "123456 is your code to sign in to The Six Pocket. It works for 5 minutes. Don't share it with anyone."
@@ -33,59 +34,33 @@ Its documentation can't be opened from the build machine. This comes from search
 ## Review focus
 
 1. A club PC with an older copy of a membership sends it up: the website's type stays. (Task 1)
-2. A guest approved for credit before this change tries to use it: refused, also for the owner's override. (Task 2)
-3. A membership ends and is given again: the old credit approval doesn't come back by itself. (Task 2)
-4. Fast2SMS answers 200 but says the SMS was refused: treated as a failure. (Task 3)
-5. SMS works while WhatsApp isn't set up, and the other way round. (Task 4)
+2. A guest approved for credit before this change tries to use it: refused, also for the owner. (Task 1)
+3. A membership ends and is given again: credit doesn't come back by itself. (Task 1)
+4. Fast2SMS answers 200 but says the SMS was refused: treated as a failure. (Task 2)
+5. SMS works while WhatsApp isn't set up, and the other way round. (Task 3)
 
 ---
 
-### Task 1: Member and Exclusive
+### Task 1: Member types and simple credit
 
 **Files:**
-- Create: `database/migrations/2026_12_27_000005_add_type_to_memberships.php`, `app/Members/SetMemberType.php`, `resources/views/components/member-tag.blade.php`
-- Modify: `app/Models/{Membership,Customer,Activity}.php`, `app/Hub/ApplyPush.php`, `app/Counter/CounterBoard.php`, `app/Livewire/Counter.php`, the six counter views with `tag-member`, `resources/css/counter.css`, `CustomerResource`, `ViewCustomer` and its view, `site/member/account.blade.php`, `resources/css/site.css`
-- Test: `tests/Feature/Members/MemberTypeTest.php`, `tests/Feature/Hub/MembershipSyncTest.php`
+- Create: `database/migrations/2026_12_27_000005_add_type_and_credit_to_memberships.php`, `app/Members/SetMembership.php`, `resources/views/components/member-tag.blade.php`
+- Delete: `app/Models/CreditAccount.php`, `app/Credit/CreditRefused.php`
+- Modify: `Membership`, `Customer`, `Club`, `Activity`, `ApplyPush`, `SyncTables`, `RemoveCustomerDetails`, `PayBill`, `CounterBoard`, `Livewire\Counter`, the counter views, `BookingRules` page, `CustomerResource`, `ViewCustomer` and its view, `site/member/account.blade.php`, `counter.css`, `site.css`, `DemoSeeder`
+- Test: `tests/Feature/Members/SetMembershipTest.php`; adjust the credit, sync and page tests
 
 **Interfaces:**
-- `memberships.type` string(10), default `member`. `Membership::MEMBER`, `Membership::EXCLUSIVE`, `Membership::TYPES` (value to label), `label(): string`.
-- `Customer::memberLabel(?int $clubId = null): ?string`: `Member`, `Exclusive`, or null for a guest. `isMember()` stays.
-- `SetMemberType::handle(Club, Customer, User $by, string $type): void`. Refuses with `CounterException` on the PC, for anyone but the owner, for a guest, or for an unknown type. Records `member.type` when it changes.
-- The `member` value in the counter's data becomes the label or null. `<x-member-tag :label>` draws it, and nothing for null.
+- `memberships.type` string(10) default `member`; `memberships.credit` boolean default false; `clubs.credit_limit_paise` default 200000. The migration copies active credit accounts onto current memberships, then drops `credit_accounts`.
+- `Membership::MEMBER`, `EXCLUSIVE`, `TYPES` (value to label), `label(): string`. `Customer::memberLabel(?int $clubId = null): ?string`.
+- `SetMembership::handle(Club, Customer, User $by, string $type, bool $credit): void`. Refuses with `CounterException` on the PC, for anyone but the owner, for a guest, or for an unknown type. Records `member.changed` when something changes.
+- `PayBill::handle` loses `$override`. Refusals: "Add the customer's mobile number to use credit.", "Make them a member first.", "Credit isn't switched on for Ravi.", "That's over the club's credit limit. ₹100 of ₹600 left."
+- A membership pushed from the PC is always stored as `member` with credit off.
 
-- [ ] **Step 1: Write the failing tests**
-  - a new member is `member`; the owner makes them exclusive and back, once in the activity log each time
-  - staff, the PC, a guest and an unknown type are refused, and nothing changes
-  - they stay signed in, and their balance is the same
-  - ended and given again: `member`
-  - the counter's card, booking list, booking, customer list and customer show **Exclusive**, and never both badges
-  - owner's list shows the type, with filters Members (both types) and Exclusive; My account shows the badge
-  - the type reaches the PC by sync and by full refresh; a membership pushed from the PC as `exclusive` is stored as `member`; an older copy pushed up doesn't change the website's
-- [ ] **Step 2:** Run them. Expected: FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run them, then the whole suite. Expected: PASS.
-- [ ] **Step 5:** Commit "Members: member and exclusive".
-
-### Task 2: Credit for members only
-
-**Files:**
-- Modify: `app/Counter/PayBill.php`, `app/Members/EndMembership.php`, `ViewCustomer` and its view, `app/Livewire/Counter.php`, `customer-sheet.blade.php`, `database/seeders/DemoSeeder.php`
-- Test: `tests/Feature/Credit/MembersOnlyTest.php`; adjust the existing credit tests so their customers are members
-
-**Interfaces:**
-- `PayBill` throws a plain `CounterException('Make them a member first.')` for a guest before looking at the account, so the owner's override isn't offered.
-- `EndMembership::end()` also sets `active = false` on their credit account at that club.
-- **Credit limit** in the owner pages is disabled for a guest, and the card says "Make them a member to give credit."
-
-- [ ] **Step 1: Write the failing tests**
-  - a guest with an approved account is refused, with and without the owner's override; the bill stays open
-  - both types can use credit up to their limit
-  - ending a membership stops credit; what they owe stays; staff can take a repayment; given again, credit is off until the owner approves it
-  - the owner's page disables the limit for a guest
+- [ ] **Step 1: Write the failing tests** — type and credit set together, once in the log, nothing when unchanged; refused for staff, the PC, a guest and an unknown type; still signed in, balance the same; ended and given again starts as member with credit off; both types use credit up to the club's limit; every refusal, also for the owner; **On credit** hidden without credit; the Exclusive badge everywhere the Member badge was; filters; the limit in Booking rules; both values reach the PC, and none come back from it.
 - [ ] **Steps 2-4:** FAIL, implement, PASS; whole suite.
-- [ ] **Step 5:** Commit "Credit: members only".
+- [ ] **Step 5:** Commit "Members: exclusive type and one credit switch".
 
-### Task 3: Sending an SMS
+### Task 2: Sending an SMS
 
 **Files:**
 - Create: `app/Sms/{Sms,Fast2Sms,SmsFailed}.php`, `app/Console/Commands/SmsTestCommand.php`, `tests/Support/FakeSms.php`
@@ -102,7 +77,7 @@ Its documentation can't be opened from the build machine. This comes from search
 - [ ] **Steps 2-4:** FAIL, implement, PASS.
 - [ ] **Step 5:** Commit "SMS: sending through Fast2SMS".
 
-### Task 4: Members sign in by SMS
+### Task 3: Members sign in by SMS
 
 **Files:**
 - Move: `app/WhatsApp/Outage.php` to `app/Members/CodesDown.php`
@@ -118,7 +93,7 @@ Its documentation can't be opened from the build machine. This comes from search
 - [ ] **Steps 2-4:** FAIL, implement, PASS; whole suite.
 - [ ] **Step 5:** Commit "Members: sign in with an SMS code".
 
-### Task 5: Privacy, guides and browser check
+### Task 4: Privacy, guides and browser check
 
 **Files:**
 - Create: `docs/sms-setup.md`
@@ -128,5 +103,5 @@ Its documentation can't be opened from the build machine. This comes from search
 - [ ] **Step 1: Write the failing tests** — privacy says codes go by SMS through a provider, and WhatsApp only carries booking messages; the SMS guide has the exact text with `{#numeric#}`.
 - [ ] **Steps 2-4:** FAIL, implement, PASS.
 - [ ] **Step 5: Write `docs/sms-setup.md`** — DLT registration, sender name, the text with `{#numeric#}` in place of the code, the Fast2SMS account (papers, first ₹100 top-up, server address if API security is on), the three `.env` lines, `sms:test`.
-- [ ] **Step 6: Browser check** at 360 px with stand-ins for SMS and WhatsApp: guest books; staff add them; the owner makes them exclusive and gives credit; they sign in by SMS and see the badge and balance; no console errors; nothing wider than the screen. Run the other browser checks beside it.
+- [ ] **Step 6: Browser check** at 360 px with stand-ins for SMS and WhatsApp: guest books; staff add them; the owner makes them exclusive with credit on; they sign in by SMS and see the badge and balance; no console errors; nothing wider than the screen. Run the other browser checks beside it.
 - [ ] **Step 7:** Whole suite on SQLite and MariaDB; commit "Member types and SMS login: privacy, guides and browser check"; push; confirm the Windows build.

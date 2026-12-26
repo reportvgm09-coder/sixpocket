@@ -1,6 +1,6 @@
 # Guests, members and exclusive members, with SMS login: design
 
-Status: waiting for approval. It changes parts of
+Status: approved. Credit made simpler at the client's request (section 4). It changes parts of
 `2026-12-26-whatsapp-design.md` (login codes) and
 `2026-12-24-customers-credit-design.md` (who can have credit). Where they
 differ, this one counts. "[my call]" marks a decision the client hasn't made.
@@ -18,7 +18,7 @@ login codes by SMS, which reach every phone.
 | Login | None | Number, then SMS code | Same |
 | Book tables and PS5 | Yes, with a number | Yes, nothing to type | Same |
 | Balance (what they owe) and past bills | No | Yes | Same |
-| Credit | No [my call] | If the owner approves, up to a limit | Same |
+| Credit | No [my call] | If the owner switches it on | Same |
 | Other benefits | - | - | Later |
 
 **Not in this change:** the exclusive benefits. The client will name them later.
@@ -38,12 +38,22 @@ For now the type is stored and shown, and changes no price or rule.
 
 ## 4. Credit
 
-- Works the same for both types: the owner approves the person and sets a limit.
-- **Only members can be given credit** [my call]. Someone who owes money can
-  then always sign in and see it. For a guest, the counter and the owner pages
-  say "Make them a member first."
-- When a membership ends, new credit stops. What they owe stays on their
-  account until it is paid, and staff can still take the payment.
+The client asked for a less complicated credit system. It is now:
+
+- **One switch per member**, "Can play on credit", next to their type. It is off
+  until the owner turns it on, and works the same for both types.
+- **One limit for the whole club** [my call], in Booking rules: the most a member
+  can owe. It starts at ₹2,000.
+- **No exceptions at the counter** [my call]. "Allow anyway" is gone; the owner
+  raises the limit instead.
+- **On credit** shows on a bill only when the customer is a member with credit
+  on. Otherwise staff don't see it.
+- **Only members can have credit** [my call], so someone who owes money can
+  always sign in and see it.
+- Ending a membership ends credit. What they owe stays on their account until it
+  is paid, and staff can still take the payment. Given again, credit starts off.
+
+Taking repayments, writing off a debt and the records of both stay as they are.
 
 ## 5. Login by SMS
 
@@ -76,7 +86,11 @@ only that. The key lives in the server's `.env`, never in the code or database.
 
 ## 7. Data
 
-- `memberships`: the type, `member` or `exclusive`. Travels to the club PC.
+- `memberships`: the type, `member` or `exclusive`, and credit on or off. Both
+  travel to the club PC, which can't change them.
+- `clubs`: the credit limit.
+- The separate table of credit accounts goes. Members who were approved keep
+  credit; anyone approved who isn't a member has to become one.
 - Everyone who is a member now becomes Member.
 
 The privacy notice changes: login codes go by SMS through the provider, not by
