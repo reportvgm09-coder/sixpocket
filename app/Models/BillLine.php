@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    'bill_id', 'type', 'description', 'session_segment_id', 'menu_item_id', 'qty', 'unit_paise', 'total_paise',
+    'bill_id', 'type', 'description', 'session_segment_id', 'menu_item_id', 'qty', 'sent_qty', 'unit_paise', 'total_paise',
     'minutes', 'tax_category_id', 'discount_share_paise', 'tax_rate_bp', 'hsn_sac', 'taxable_paise', 'cgst_paise', 'sgst_paise',
 ])]
 class BillLine extends Model
@@ -23,7 +23,7 @@ class BillLine extends Model
     protected function casts(): array
     {
         return [
-            'qty' => 'integer', 'unit_paise' => 'integer', 'total_paise' => 'integer', 'minutes' => 'integer',
+            'qty' => 'integer', 'sent_qty' => 'integer', 'unit_paise' => 'integer', 'total_paise' => 'integer', 'minutes' => 'integer',
             'discount_share_paise' => 'integer', 'tax_rate_bp' => 'integer',
             'taxable_paise' => 'integer', 'cgst_paise' => 'integer', 'sgst_paise' => 'integer',
         ];

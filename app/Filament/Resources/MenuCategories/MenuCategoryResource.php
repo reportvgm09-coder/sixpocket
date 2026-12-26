@@ -13,6 +13,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -41,6 +42,8 @@ class MenuCategoryResource extends OwnerResource
                 ->options(fn () => Club::current()->taxCategories()->pluck('name', 'id')),
             TextInput::make('sort')->label('Order')->integer()->minValue(0)->maxValue(9999)->default(0)
                 ->helperText('Lower numbers come first.'),
+            Toggle::make('kitchen')->label('Sent to the kitchen')->default(true)
+                ->helperText('Turn off for things handed over at the counter, like bottled water.'),
         ]);
     }
 
