@@ -50,6 +50,7 @@ it('opens one full-screen counter window that staff cannot close, at sign-in, wi
     ]);
 
     $processes->assertArtisan(fn (array|string $cmd, string $alias, ?array $env = null, ?bool $persistent = null, mixed ...$rest) => $cmd === ['sixpocket:sync', '--loop'] && $alias === 'sync' && $persistent === true);
+    $processes->assertArtisan(fn (array|string $cmd, string $alias, ?array $env = null, ?bool $persistent = null, mixed ...$rest) => $cmd === ['sixpocket:lights', '--loop'] && $alias === 'lights' && $persistent === true);
     Http::assertSent(fn ($request) => str_ends_with($request->url(), 'app/open-at-login') && $request['open'] === true);
 });
 

@@ -9,8 +9,8 @@ use Native\Desktop\Facades\Window;
 
 /**
  * The club PC's desktop app: one full-screen counter window that staff can't
- * close or hide, started when Windows signs in, with the sync running beside
- * it. Only the owner can close the app, from the counter's top bar.
+ * close or hide, started when Windows signs in, with the sync and
+ * the lights running beside it. Only the owner can close the app, from the counter's top bar.
  */
 class NativeAppServiceProvider implements ProvidesPhpIni
 {
@@ -27,8 +27,9 @@ class NativeAppServiceProvider implements ProvidesPhpIni
 
         App::openAtLogin(true);
 
-        // Restarted by the app if it ever stops.
+        // Each is restarted by the app if it ever stops.
         ChildProcess::artisan(['sixpocket:sync', '--loop'], 'sync', persistent: true);
+        ChildProcess::artisan(['sixpocket:lights', '--loop'], 'lights', persistent: true);
     }
 
     public function phpIni(): array
