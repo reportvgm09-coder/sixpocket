@@ -12,6 +12,8 @@ use App\Hub\NativeSecretBox;
 use App\Hub\SecretBox;
 use App\Models\Club;
 use App\Models\User;
+use App\Printing\NativePrinters;
+use App\Printing\Printers;
 use App\Support\IndianMobile;
 use App\Support\Mode;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -31,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(HubTransport::class, HttpHubTransport::class);
+        $this->app->bind(Printers::class, NativePrinters::class);
         $this->app->bind(SecretBox::class, LaravelSecretBox::class);
 
         // The desktop app on the club PC: its own app key, made on first run,

@@ -26,6 +26,7 @@ use App\Models\MenuItem;
 use App\Models\PlaySession;
 use App\Models\Station;
 use App\Models\User;
+use App\Printing\Printers;
 use App\Sync\SyncRow;
 use App\Sync\SyncTables;
 use Carbon\CarbonImmutable;
@@ -36,6 +37,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Support\FakePrinters;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -346,4 +348,12 @@ function paidBillWith(MenuItem $item): Bill
 function category(string $name): ExpenseCategory
 {
     return ExpenseCategory::where('club_id', Club::current()->id)->where('name', $name)->firstOrFail();
+}
+
+function fakePrinters(): FakePrinters
+{
+    $printers = new FakePrinters;
+    app()->instance(Printers::class, $printers);
+
+    return $printers;
 }
