@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\IndianMobile;
 use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
@@ -48,23 +49,42 @@ class Customer extends Model
         return $this->hasMany(CreditEntry::class);
     }
 
-    /** @return HasMany<CreditAccount, $this> */
-    public function creditAccounts(): HasMany
-    {
-        return $this->hasMany(CreditAccount::class);
-    }
-
     /** @return HasMany<Membership, $this> */
     public function memberships(): HasMany
     {
         return $this->hasMany(Membership::class);
     }
 
+    /**
+     * Memberships not ended, at this club or at any. There can be two when the
+     * counter and the website each made one.
+     *
+     * @return Collection<int, Membership>
+     */
+    public function openMemberships(?int $clubId = null): Collection
+    {
+        return $this->phone === null ? new Collection : $this->memberships
+            ->filter(fn (Membership $m) => $m->ended_at === null && ($clubId === null || $m->club_id === $clubId))->values();
+    }
+
     /** Whether they are a member at this club, or at any. */
     public function isMember(?int $clubId = null): bool
     {
-        return $this->phone !== null && $this->memberships
-            ->contains(fn (Membership $m) => $m->ended_at === null && ($clubId === null || $m->club_id === $clubId));
+        return $this->openMemberships($clubId)->isNotEmpty();
+    }
+
+    /** "Member" or "Exclusive", or null for a guest. */
+    public function memberLabel(?int $clubId = null): ?string
+    {
+        $open = $this->openMemberships($clubId);
+
+        return ($open->firstWhere('type', Membership::EXCLUSIVE) ?? $open->first())?->label();
+    }
+
+    /** Whether the owner lets them play on credit. */
+    public function hasCredit(?int $clubId = null): bool
+    {
+        return $this->openMemberships($clubId)->contains('credit', true);
     }
 
     /** @return HasMany<Booking, $this> */

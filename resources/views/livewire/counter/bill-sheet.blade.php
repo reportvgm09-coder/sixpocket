@@ -178,18 +178,12 @@
         @elseif ($total === 0)
             <button type="button" class="btn btn-go btn-lg btn-block" wire:click="pay('cash', 0)" wire:loading.attr="disabled">Close bill · ₹0</button>
         @else
-            @if ($creditRefusal)
-                <div class="clash" role="alert">
-                    <p><svg aria-hidden="true"><use href="#i-alert"/></svg>{{ $creditRefusal['message'] }}</p>
-                    <button type="button" class="btn btn-ghost btn-block" wire:click="payAnyway" wire:loading.attr="disabled">Allow anyway</button>
-                </div>
-            @endif
             @if ($kitchen && $kitchen['count'])
                 <p class="foot-note unsent">{{ $kitchen['count'] }} {{ Str::plural('item', $kitchen['count']) }} not sent to the kitchen</p>
             @endif
             <p class="foot-label">Paid in full by</p>
             <div class="pay">
-                @foreach (Payment::METHODS as $method => $name)
+                @foreach ($methods as $method => $name)
                     <button type="button" class="btn btn-pay" wire:click="pay('{{ $method }}', {{ $total }})" wire:loading.attr="disabled">
                         {{ $name }}<small>{{ Money::format($total) }}</small>
                     </button>
@@ -198,7 +192,7 @@
             <details wire:ignore.self class="more split">
                 <summary>Split between two</summary>
                 <div class="more-body split-body">
-                    @foreach (Payment::METHODS as $method => $name)
+                    @foreach ($methods as $method => $name)
                         <label class="split-field"><span>{{ $name }} ₹</span><input class="inp" wire:model="split.{{ $method }}" inputmode="decimal" placeholder="0"></label>
                     @endforeach
                     <button type="button" class="btn btn-go" wire:click="pay" wire:loading.attr="disabled">Take split payment</button>

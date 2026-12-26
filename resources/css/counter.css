@@ -1042,6 +1042,11 @@ select.inp + .btn {
     color: #7fd0f3;
 }
 
+.tag-exclusive {
+    background: rgba(255, 200, 87, 0.16);
+    color: #ffd27a;
+}
+
 .tag-live {
     background: rgba(250, 2, 107, 0.14);
     color: var(--pink-2);

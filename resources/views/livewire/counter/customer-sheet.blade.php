@@ -17,7 +17,7 @@
     </p>
 
     @if ($membership)
-        <p class="muted-line"><span class="tag tag-member">Member</span> since {{ $membership->created_at->format('j M Y') }}</p>
+        <p class="muted-line"><x-member-tag :label="$customer->memberLabel($membership->club_id)"/> since {{ $membership->created_at->format('j M Y') }}</p>
     @elseif ($customer->phone)
         <fieldset class="group">
             <legend>Membership</legend>
@@ -39,7 +39,7 @@
                 <span>Nothing owed</span><strong>{{ Money::format(0) }}</strong>
             @endif
         </p>
-        <p class="muted-line">{{ $limit === null ? 'Not approved for credit' : 'Credit limit '.Money::format($limit) }}</p>
+        <p class="muted-line">{{ $limit === null ? 'No credit' : 'Can play on credit, up to '.Money::format($limit) }}</p>
     </section>
 
     @if ($entries->isNotEmpty())

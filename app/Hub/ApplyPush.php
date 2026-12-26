@@ -6,6 +6,7 @@ use App\Booking\BookingCode;
 use App\Models\CreditEntry;
 use App\Models\Expense;
 use App\Models\Hub;
+use App\Models\Membership;
 use App\Sync\BookingMerge;
 use App\Sync\SyncRecorder;
 use App\Sync\SyncRow;
@@ -77,9 +78,9 @@ final class ApplyPush
                             throw new RefusedRow($id, 'The PC can only send entries made at the counter.');
                         }
                         if ($table === 'memberships') {
-                            // The PC only adds members; what the website has stands.
+                            // The PC only adds plain members; what the website has stands.
                             if (! $stored) {
-                                SyncRow::apply($table, ['ended_at' => null, 'ended_by' => null] + $row, true);
+                                SyncRow::apply($table, ['type' => Membership::MEMBER, 'credit' => false, 'ended_at' => null, 'ended_by' => null] + $row, true);
                             }
                         } elseif ($table === 'customers') {
                             $this->applyCustomer($hub, $row);

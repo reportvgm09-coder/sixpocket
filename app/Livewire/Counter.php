@@ -37,7 +37,6 @@ use App\Counter\SwitchPlayers;
 use App\Counter\UnblockStation;
 use App\Counter\UndoPayOut;
 use App\Credit\Balance;
-use App\Credit\CreditRefused;
 use App\Credit\Customers;
 use App\Credit\TakeRepayment;
 use App\Credit\UndoRepayment;
@@ -53,7 +52,6 @@ use App\Models\Bill;
 use App\Models\BillLine;
 use App\Models\Booking;
 use App\Models\Club;
-use App\Models\CreditAccount;
 use App\Models\CreditEntry;
 use App\Models\Customer;
 use App\Models\Expense;
@@ -62,6 +60,7 @@ use App\Models\KitchenSlip;
 use App\Models\Membership;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
+use App\Models\Payment;
 use App\Models\PlaySession;
 use App\Models\Station;
 use App\Models\User;
@@ -78,6 +77,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -176,14 +176,6 @@ class Counter extends Component
 
     /** @var array{cash: string, upi: string, card: string, credit: string} rupees, as typed */
     public array $split = ['cash' => '', 'upi' => '', 'card' => '', 'credit' => ''];
-
-    /**
-     * A credit payment just refused, for the owner to allow.
-     *
-     * @var array{bill_id: string, payments: array<string, int>, message: string}|null
-     */
-    #[Locked]
-    public ?array $creditRefusal = null;
 
     public string $buyerGstin = '';
 
@@ -767,34 +759,11 @@ class Counter extends Component
     }
 
     /**
-     * The owner pays a refused bill on credit all the same.
-     */
-    public function payAnyway(): void
-    {
-        $refused = $this->creditRefusal;
-        if (! $refused || $refused['bill_id'] !== $this->billId) {
-            return;
-        }
-        $bill = $this->bill($this->billId);
-
-        $this->attempt(fn () => $this->takePaymentFor($bill, $refused['payments'], override: true));
-    }
-
-    /**
      * @param  array<string, int>  $payments
      */
-    private function takePaymentFor(Bill $bill, array $payments, bool $override = false): void
+    private function takePaymentFor(Bill $bill, array $payments): void
     {
-        $this->creditRefusal = null;
-        try {
-            $paid = app(PayBill::class)->handle($bill, $payments, $this->user(), $this->buyerGstin, $this->buyerName, $override);
-        } catch (CreditRefused $refused) {
-            if (Gate::allows('use-owner-pages')) {
-                $this->creditRefusal = ['bill_id' => $bill->id, 'payments' => $payments, 'message' => $refused->getMessage()];
-            }
-
-            throw $refused;
-        }
+        $paid = app(PayBill::class)->handle($bill, $payments, $this->user(), $this->buyerGstin, $this->buyerName);
         $this->toast("Paid · {$paid->invoice_number}");
     }
 
@@ -1078,6 +1047,8 @@ class Counter extends Component
 
         return [
             'bill' => $bill,
+            // Credit is only offered to someone who has it.
+            'methods' => $bill->customer?->hasCredit($bill->club_id) ? Payment::METHODS : Arr::except(Payment::METHODS, 'credit'),
             'kitchen' => $this->kitchenData($bill),
             'customerLine' => $bill->customer ? app(Customers::class)->summary($this->club(), $bill->customer) : null,
             'label' => CounterBoard::label($bill),
@@ -1121,7 +1092,7 @@ class Counter extends Component
             'name' => $c->displayName(),
             'phone' => $c->phone ? IndianMobile::display($c->phone) : '',
             'balance' => $owing->get($c->id, 0),
-            'member' => $c->isMember($this->club()->id),
+            'member' => $c->memberLabel($this->club()->id),
         ])->values()->all();
     }
 
@@ -1136,7 +1107,6 @@ class Counter extends Component
         $club = $this->club();
         $paid = Bill::where('club_id', $club->id)->where('customer_id', $customer->id)->where('status', Bill::PAID);
         $last = (clone $paid)->max('paid_at');
-        $account = CreditAccount::where('club_id', $club->id)->where('customer_id', $customer->id)->first();
 
         return [
             'customer' => $customer,
@@ -1146,7 +1116,7 @@ class Counter extends Component
             'lastVisit' => $last ? CarbonImmutable::parse($last) : null,
             'spent' => (int) (clone $paid)->sum('total_paise'),
             'balance' => Balance::of($club, $customer),
-            'limit' => $account?->active ? $account->limit_paise : null,
+            'limit' => $customer->hasCredit($club->id) ? (int) $club->credit_limit_paise : null,
             'entries' => CreditEntry::where('club_id', $club->id)->where('customer_id', $customer->id)
                 ->orderByDesc('created_at')->orderByDesc('id')->limit(10)->get(),
             'undoableEntry' => fn (CreditEntry $entry) => UndoRepayment::offered($entry, $this->user(), $now),
@@ -1198,7 +1168,6 @@ class Counter extends Component
         $this->billId = $bill?->id;
         $this->bookingId = $booking?->id;
         $this->clash = null;
-        $this->creditRefusal = null;
         $this->customerId = null;
         $this->kitchenNote = '';
     }

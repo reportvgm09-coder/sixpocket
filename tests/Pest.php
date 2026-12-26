@@ -27,6 +27,7 @@ use App\Models\Hub;
 use App\Models\LightBoard;
 use App\Models\LightChannel;
 use App\Models\MemberLogin;
+use App\Models\Membership;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\PlaySession;
@@ -431,4 +432,16 @@ function messagesOn(string ...$except): FakeWhatsApp
 function sendMessages(): void
 {
     test()->artisan('messages:send')->assertSuccessful();
+}
+
+/** Makes them a member who can play on credit, up to the club's limit. */
+function letPlayOnCredit(Customer $customer, int $limitRupees = 2000): Membership
+{
+    $club = Club::current();
+    $club->update(['credit_limit_paise' => $limitRupees * 100]);
+    $membership = Membership::current($club, $customer)
+        ?? Membership::create(['club_id' => $club->id, 'customer_id' => $customer->id]);
+    $membership->update(['credit' => true]);
+
+    return $membership;
 }

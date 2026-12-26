@@ -34,6 +34,7 @@ final class AccountController extends Controller
         return response()->view('site.member.account', [
             'club' => $membership->club,
             'customer' => $membership->customer,
+            'label' => $membership->customer->memberLabel($membership->club_id),
             'bookings' => Booking::where($mine)->where('status', Booking::BOOKED)->where('ends_at', '>', $now)
                 ->with('station', 'club')->orderBy('starts_at')->get()
                 ->map(fn (Booking $booking) => [

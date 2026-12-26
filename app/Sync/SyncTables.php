@@ -16,14 +16,14 @@ final class SyncTables
     /** Written on the website and copied down to the PC, in foreign-key order. */
     public const DOWN = [
         'clubs', 'users', 'club_user', 'tax_categories', 'expense_categories', 'stations', 'rates',
-        'menu_categories', 'menu_items', 'opening_hours', 'special_days', 'credit_accounts',
+        'menu_categories', 'menu_items', 'opening_hours', 'special_days',
     ];
 
     /** Written on either side, so the website logs its changes to these too. */
     public const BOTH = ['customers', 'bookings', 'credit_entries', 'memberships'];
 
     /** Rows that carry their customer with them instead of a local id. */
-    public const CUSTOMER_LINKED = ['bookings', 'bills', 'credit_accounts', 'credit_entries', 'memberships'];
+    public const CUSTOMER_LINKED = ['bookings', 'bills', 'credit_entries', 'memberships'];
 
     /** Columns that never leave the database they were written in. */
     public const OMIT = [

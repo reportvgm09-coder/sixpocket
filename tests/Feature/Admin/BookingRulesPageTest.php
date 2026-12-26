@@ -4,6 +4,7 @@ use App\Booking\BookingRules;
 use App\Counter\SessionCharges;
 use App\Filament\Pages\BookingRules as BookingRulesPage;
 use App\Models\Activity;
+use App\Models\Club;
 use App\Models\SyncChange;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -84,4 +85,12 @@ it('is the owner\'s page only', function () {
     $this->actingAs(User::factory()->staff(readyClub())->create())
         ->get('/admin/booking-rules')
         ->assertForbidden();
+});
+
+it('sets how much a member can owe, in rupees', function () {
+    owner();
+    Livewire::test(BookingRulesPage::class)->assertFormSet(['credit_limit_rupees' => 2000])
+        ->fillForm(['credit_limit_rupees' => 3500])->call('save')->assertHasNoFormErrors();
+
+    expect((int) Club::current()->credit_limit_paise)->toBe(350000);
 });

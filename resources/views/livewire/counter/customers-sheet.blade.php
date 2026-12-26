@@ -10,9 +10,7 @@
                 <strong>{{ $p['name'] }}</strong>
                 <span>{{ $p['phone'] }}</span>
             </span>
-            @if ($p['member'])
-                <span class="tag tag-member">Member</span>
-            @endif
+            <x-member-tag :label="$p['member']"/>
             @if ($p['balance'] > 0)
                 <span class="flag">Owes {{ Money::format($p['balance']) }}</span>
             @elseif ($p['balance'] < 0)

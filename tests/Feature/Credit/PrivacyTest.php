@@ -3,7 +3,6 @@
 use App\Counter\CounterException;
 use App\Credit\Customers;
 use App\Credit\RemoveCustomerDetails;
-use App\Models\CreditAccount;
 use App\Models\CreditEntry;
 use App\Models\Customer;
 use Illuminate\Support\Carbon;
@@ -46,7 +45,7 @@ it('keeps someone while money is owed either way, or they paid a bill this year'
 
 it('refuses to delete details while money is owed, and keeps the entries after', function () {
     $customer = known('9800000001', 5000);
-    CreditAccount::create(['club_id' => $this->club->id, 'customer_id' => $customer->id, 'active' => true, 'limit_paise' => 100000]);
+    letPlayOnCredit($customer);
     $remove = app(RemoveCustomerDetails::class);
 
     expect(fn () => $remove->handle($customer, null))
@@ -56,7 +55,7 @@ it('refuses to delete details while money is owed, and keeps the entries after',
     $remove->handle($customer, null);
 
     expect($customer->fresh())->name->toBe('Removed')->phone->toBeNull()
-        ->and(CreditAccount::sole())->active->toBeFalse()->limit_paise->toBe(0)
+        ->and($customer->fresh()->hasCredit($this->club->id))->toBeFalse()
         ->and(CreditEntry::where('customer_id', $customer->id)->count())->toBe(2);
 });
 

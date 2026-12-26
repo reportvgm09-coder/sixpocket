@@ -7,13 +7,13 @@
         <div class="sp-card sp-card-lead">
             <p class="sp-card-label">{{ $balance < 0 ? 'The club owes them' : 'Owes' }}</p>
             <p class="sp-card-figure">{{ Money::format(abs($balance)) }}</p>
-            <p class="sp-card-note">{{ $account?->active ? 'Credit limit '.Money::format($account->limit_paise) : 'Not approved for credit' }}</p>
+            <p class="sp-card-note">{{ $limit === null ? 'No credit' : 'Can play on credit, up to '.Money::format($limit) }}</p>
         </div>
     </div>
     <p class="sp-note">
         {{ $customer->phone ? IndianMobile::display($customer->phone) : 'No number' }}
         @if ($membership)
-            · Member since {{ $membership->created_at->format('j M Y') }}
+            · {{ $label }} since {{ $membership->created_at->format('j M Y') }}
         @endif
         @if ($customer->messages_stopped_at)
             · Messages stopped

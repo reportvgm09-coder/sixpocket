@@ -37,7 +37,7 @@ it('marks members in the list, on bookings and while they play', function () {
     app(MakeMember::class)->handle($this->club, Customer::where('phone', '+919800000001')->sole(), $this->staff);
 
     $board = CounterBoard::for($this->club, now());
-    expect(array_column($board['bookings'], 'member'))->toBe([true, false]);
+    expect(array_column($board['bookings'], 'member'))->toBe(['Member', null]);
 
     Livewire::test(Counter::class)->call('openCustomers')->assertSeeHtml('tag tag-member')
         ->call('openBooking', $guest->id)->assertDontSeeHtml('<dt>Customer</dt>')
@@ -45,5 +45,19 @@ it('marks members in the list, on bookings and while they play', function () {
 
     app(CheckInBooking::class)->handle($booking, $this->staff, now());
     $card = collect(CounterBoard::for($this->club, now())['stations'])->firstWhere('name', 'Snooker 1');
-    expect($card['session']['member'])->toBeTrue();
+    expect($card['session']['member'])->toBe('Member');
+});
+
+it('shows Exclusive in place of Member everywhere', function () {
+    $booking = bookingAt(station('Snooker 1'), '2026-12-10 15:10');
+    $customer = Customer::where('phone', '+919800000001')->sole();
+    app(MakeMember::class)->handle($this->club, $customer, $this->staff)->update(['type' => Membership::EXCLUSIVE]);
+    $badge = '<b class="tag tag-exclusive">Exclusive</b>';
+
+    $page = Livewire::test(Counter::class);
+    foreach ([['openCustomers'], ['openCustomer', $customer->id], ['openBooking', $booking->id]] as $open) {
+        $page->call(...$open)->assertSeeHtml($badge)->assertDontSeeHtml('tag-member');
+    }
+    app(CheckInBooking::class)->handle($booking, $this->staff, now());
+    Livewire::test(Counter::class)->assertSeeHtml($badge)->assertDontSeeHtml('tag-member');
 });

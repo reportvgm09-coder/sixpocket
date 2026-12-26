@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['name', 'slug', 'legal_name', 'gstin', 'address', 'state', 'state_code', 'invoice_prefix', 'phone', 'whatsapp', 'maps_url',
-    'window_days', 'staff_window_days', 'durations', 'min_minutes', 'max_upcoming_per_phone', 'grace_minutes', 'walkin_hold_minutes', 'billing_minimum_minutes',
+    'window_days', 'staff_window_days', 'durations', 'min_minutes', 'max_upcoming_per_phone', 'grace_minutes', 'walkin_hold_minutes', 'billing_minimum_minutes', 'credit_limit_paise',
     'wa_booked_since', 'wa_reminder_since', 'wa_changed_since', 'wa_cancelled_since'])]
 class Club extends Model
 {

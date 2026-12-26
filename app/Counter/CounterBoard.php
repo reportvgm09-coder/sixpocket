@@ -81,7 +81,7 @@ final class CounterBoard
             'id' => $booking->id,
             'code' => $booking->code,
             'customer' => $booking->customerName(),
-            'member' => (bool) $booking->customer?->isMember($booking->club_id),
+            'member' => $booking->customer?->memberLabel($booking->club_id),
             'phone' => $phone ? IndianMobile::display($phone) : null,
             'station_id' => $booking->station_id,
             'station' => $booking->station->name,
@@ -170,7 +170,7 @@ final class CounterBoard
             return $row + ['state' => 'in_use', 'session' => [
                 'id' => $session->id,
                 'customer' => $session->customer_name ?? $session->bill?->customer?->displayName(),
-                'member' => (bool) $session->bill?->customer?->isMember($station->club_id),
+                'member' => $session->bill?->customer?->memberLabel($station->club_id),
                 'started_at' => $session->started_at->toIso8601String(),
                 'expected_end_at' => $session->expected_end_at?->toIso8601String(),
                 'mode' => $session->segments->last()?->mode?->value,

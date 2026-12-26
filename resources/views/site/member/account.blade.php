@@ -13,6 +13,7 @@
 
             <p class="eyebrow">My account</p>
             <h1 class="page-h">{{ $customer->displayName() }}</h1>
+            <p class="member-type">{{ $label }}{{ $label === 'Exclusive' ? ' member' : '' }}</p>
 
             @if ($balance !== 0)
                 <p class="note warn">{{ $balance > 0 ? 'You owe '.Money::format($balance).'. Pay at the counter.' : 'The club owes you '.Money::format(-$balance).'.' }}</p>

@@ -11,13 +11,13 @@ use App\Credit\WriteOff;
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Members\EndMembership;
 use App\Members\MakeMember;
-use App\Models\Activity;
+use App\Members\SetMembership;
 use App\Models\Bill;
 use App\Models\Club;
-use App\Models\CreditAccount;
 use App\Models\CreditEntry;
 use App\Models\Customer;
 use App\Models\Membership;
+use App\Support\Money;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -25,6 +25,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Components\Component;
+use Illuminate\Support\Facades\DB;
 
 /**
  * One customer: their account and history, and what the owner can do to it.
@@ -43,32 +45,25 @@ class ViewCustomer extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('creditLimit')->label('Credit limit')->icon('heroicon-o-check-badge')
-                ->visible(fn () => $this->customer()->phone !== null)
-                ->fillForm(fn () => [
-                    'active' => (bool) $this->account()?->active,
-                    'rupees' => $this->account() ? intdiv($this->account()->limit_paise, 100) : 2000,
-                ])
-                ->schema([
-                    Toggle::make('active')->label('Can play on credit'),
-                    TextInput::make('rupees')->label('Limit (₹)')->required()->integer()->minValue(0)->maxValue(1000000),
-                ])
-                ->action(fn (array $data) => $this->attempt('Saved', function () use ($data) {
-                    $account = CreditAccount::updateOrCreate(
-                        ['club_id' => Club::current()->id, 'customer_id' => $this->customer()->id],
-                        ['active' => (bool) $data['active'], 'limit_paise' => (int) $data['rupees'] * 100],
-                    );
-                    Activity::record('credit.limit_set', $account, auth()->user(), [
-                        'customer' => $this->customer()->displayName(), 'allowed' => $account->active, 'limit_paise' => $account->limit_paise,
-                    ]);
-                })),
             Action::make('makeMember')->label('Make member')->icon('heroicon-o-user-plus')->color('gray')
                 ->visible(fn () => $this->customer()->phone !== null && $this->membership() === null)
-                ->fillForm(fn () => ['name' => $this->customer()->name === Customer::UNNAMED ? '' : $this->customer()->name])
-                ->schema([TextInput::make('name')->label('Name')->required()->minLength(2)->maxLength(40)])
-                ->action(fn (array $data) => $this->attempt('They’re a member now', fn () => app(MakeMember::class)->handle(
-                    Club::current(), $this->customer(), auth()->user(), $data['name'],
-                ))),
+                ->fillForm(fn () => [
+                    'name' => $this->customer()->name === Customer::UNNAMED ? '' : $this->customer()->name,
+                    'type' => Membership::MEMBER, 'credit' => false,
+                ])
+                ->schema([TextInput::make('name')->label('Name')->required()->minLength(2)->maxLength(40), ...$this->memberFields()])
+                ->action(fn (array $data) => $this->attempt('They’re a member now', fn () => DB::transaction(function () use ($data) {
+                    app(MakeMember::class)->handle(Club::current(), $this->customer(), auth()->user(), $data['name']);
+                    $this->setMembership($data);
+                }))),
+            Action::make('memberSettings')->label('Type and credit')->icon('heroicon-o-check-badge')
+                ->visible(fn () => $this->membership() !== null)
+                ->fillForm(fn () => [
+                    'type' => $this->customer()->memberLabel(Club::current()->id) === Membership::TYPES[Membership::EXCLUSIVE] ? Membership::EXCLUSIVE : Membership::MEMBER,
+                    'credit' => $this->customer()->hasCredit(Club::current()->id),
+                ])
+                ->schema($this->memberFields())
+                ->action(fn (array $data) => $this->attempt('Saved', fn () => $this->setMembership($data))),
             Action::make('endMembership')->label('End membership')->icon('heroicon-o-user-minus')->color('gray')
                 ->visible(fn () => $this->membership() !== null)
                 ->requiresConfirmation()
@@ -119,7 +114,8 @@ class ViewCustomer extends ViewRecord
             'customer' => $customer,
             'membership' => $this->membership(),
             'balance' => $this->balance(),
-            'account' => $this->account(),
+            'label' => $customer->memberLabel($club->id),
+            'limit' => $customer->hasCredit($club->id) ? (int) $club->credit_limit_paise : null,
             'entries' => CreditEntry::where('club_id', $club->id)->where('customer_id', $customer->id)
                 ->with('user', 'bill')->orderByDesc('created_at')->orderByDesc('id')->limit(100)->get(),
             'bills' => Bill::where('club_id', $club->id)->where('customer_id', $customer->id)
@@ -145,9 +141,19 @@ class ViewCustomer extends ViewRecord
         return Balance::of(Club::current(), $this->customer());
     }
 
-    private function account(): ?CreditAccount
+    /** @return array<int, Component> */
+    private function memberFields(): array
     {
-        return CreditAccount::where('club_id', Club::current()->id)->where('customer_id', $this->customer()->id)->first();
+        return [
+            Select::make('type')->label('Type')->required()->options(Membership::TYPES),
+            Toggle::make('credit')->label('Can play on credit')
+                ->helperText(fn () => 'Up to '.Money::format((int) Club::current()->credit_limit_paise).', the limit for every member. Change it in Booking rules.'),
+        ];
+    }
+
+    private function setMembership(array $data): void
+    {
+        app(SetMembership::class)->handle(Club::current(), $this->customer(), auth()->user(), $data['type'], (bool) $data['credit']);
     }
 
     private function amount(): TextInput
@@ -165,6 +171,7 @@ class ViewCustomer extends ViewRecord
     {
         try {
             $change();
+            $this->customer()->unsetRelation('memberships');
         } catch (CounterException $refused) {
             Notification::make()->danger()->title($refused->getMessage())->send();
 

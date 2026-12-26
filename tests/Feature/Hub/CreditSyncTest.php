@@ -1,17 +1,16 @@
 <?php
 
 use App\Counter\AddMenuItem;
+use App\Counter\CounterException;
 use App\Counter\OpenCafeBill;
 use App\Counter\PayBill;
 use App\Credit\Balance;
-use App\Credit\CreditRefused;
 use App\Credit\Customers;
 use App\Credit\TakeRepayment;
 use App\Credit\UndoRepayment;
 use App\Hub\HubState;
 use App\Models\Bill;
 use App\Models\Club;
-use App\Models\CreditAccount;
 use App\Models\CreditEntry;
 use App\Models\Customer;
 use App\Models\MenuItem;
@@ -56,10 +55,7 @@ function approveOnCloud(string $phone = '9876543210', int $rupees = 2000): Custo
     return onCloud(function () use ($phone, $rupees) {
         menuItem(Club::current(), 'Platter', 500); // the menu comes from the website
         $customer = app(Customers::class)->forPhone($phone, 'Ravi');
-        CreditAccount::updateOrCreate(
-            ['club_id' => Club::current()->id, 'customer_id' => $customer->id],
-            ['active' => true, 'limit_paise' => $rupees * 100],
-        );
+        letPlayOnCredit($customer, $rupees);
 
         return $customer;
     });
@@ -82,7 +78,7 @@ it('sends a walk-in, their credit bill and a repayment up', function () {
     expect(onHub(fn () => owed()))->toBe(30000);
 });
 
-it('brings approvals and owner repayments down, and enforces the limit offline', function () {
+it('brings credit and owner repayments down, and enforces the limit offline', function () {
     pairedPc($this->transport);
     approveOnCloud(rupees: 600);
     syncPc();
@@ -95,7 +91,7 @@ it('brings approvals and owner repayments down, and enforces the limit offline',
     syncPc();
     expect(onHub(fn () => owed()))->toBe(40000);
 
-    expect(fn () => creditBillOnPc('9876543210'))->toThrow(CreditRefused::class, '₹200 of ₹600 left.');
+    expect(fn () => creditBillOnPc('9876543210'))->toThrow(CounterException::class, '₹200 of ₹600 left.');
 });
 
 it('merges one number added on both sides, keeping the website\'s record', function () {
@@ -171,11 +167,11 @@ it('refuses a PC change to an entry made in the owner pages', function () {
         ->and(onHub(fn () => HubState::load()->stopped))->toContain('made at the counter');
 });
 
-it('gives a newly paired PC every customer, account and entry', function () {
+it('gives a newly paired PC every customer, member and entry', function () {
     onCloud(function () {
         $club = readyClub();
         $customer = app(Customers::class)->forPhone('9876543210', 'Ravi');
-        CreditAccount::create(['club_id' => $club->id, 'customer_id' => $customer->id, 'active' => true, 'limit_paise' => 200000]);
+        letPlayOnCredit($customer, 700);
         CreditEntry::create(['club_id' => $club->id, 'customer_id' => $customer->id, 'type' => 'charge', 'amount_paise' => 12300, 'source' => 'counter']);
     });
     // another customer, so local ids can't happen to line up
@@ -185,7 +181,8 @@ it('gives a newly paired PC every customer, account and entry', function () {
 
     onHub(function () {
         expect(owed())->toBe(12300)
-            ->and(CreditAccount::where('customer_id', customer()->id)->sole())->active->toBeTrue()->limit_paise->toBe(200000);
+            ->and(customer()->hasCredit(Club::current()->id))->toBeTrue()
+            ->and((int) Club::current()->credit_limit_paise)->toBe(70000);
     });
 });
 

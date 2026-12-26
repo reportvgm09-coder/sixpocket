@@ -439,6 +439,7 @@ body.sheet-open .sheet { transform: none; }
 [hidden].field { display: none; }
 .as-member { margin-top: 16px; color: var(--muted); }
 .as-member b { color: #fff; }
+.member-type { margin-top: 4px; color: var(--muted); }
 .member-book { width: 100%; margin-top: 22px; }
 .member-h { margin-top: 32px; font-family: var(--display); font-weight: 800; font-size: 28px; text-transform: uppercase; }
 .member-page .ticket { margin-top: 12px; overflow: hidden; }

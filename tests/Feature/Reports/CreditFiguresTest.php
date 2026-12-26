@@ -7,7 +7,6 @@ use App\Credit\Customers;
 use App\Credit\TakeRepayment;
 use App\Credit\WriteOff;
 use App\Models\Club;
-use App\Models\CreditAccount;
 use App\Reports\DayRange;
 use App\Reports\TakingsReport;
 use App\Reports\TodaySummary;
@@ -18,7 +17,7 @@ beforeEach(function () {
     $this->owner = owner();
     $this->club = Club::current();
     $this->ravi = app(Customers::class)->forPhone('9876543210', 'Ravi');
-    CreditAccount::create(['club_id' => $this->club->id, 'customer_id' => $this->ravi->id, 'active' => true, 'limit_paise' => 500000]);
+    letPlayOnCredit($this->ravi, 5000);
 });
 
 /** A ₹500 café bill put on Ravi's account. */

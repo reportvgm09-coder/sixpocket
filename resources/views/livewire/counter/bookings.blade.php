@@ -14,9 +14,7 @@
                 <strong>{{ $b['station'] }}</strong>
                 <span>{{ $b['customer'] ?? $b['code'] }} · {{ BookingDetails::duration($minutes) }}{{ $b['source'] === 'phone' ? ' · by phone' : '' }}</span>
             </span>
-            @if ($b['member'])
-                <span class="tag tag-member">Member</span>
-            @endif
+            <x-member-tag :label="$b['member']"/>
             @if ($b['clash'])
                 <span class="flag">Double-booked</span>
             @endif

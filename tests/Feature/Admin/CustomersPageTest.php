@@ -8,9 +8,9 @@ use App\Filament\Resources\Customers\Pages\ListCustomers;
 use App\Filament\Resources\Customers\Pages\ViewCustomer;
 use App\Models\Activity;
 use App\Models\Club;
-use App\Models\CreditAccount;
 use App\Models\CreditEntry;
 use App\Models\Customer;
+use App\Models\Membership;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
@@ -30,7 +30,7 @@ function viewing(Customer $customer)
 }
 
 it('lists customers with what they owe, and filters', function () {
-    CreditAccount::create(['club_id' => $this->club->id, 'customer_id' => $this->meera->id, 'active' => true, 'limit_paise' => 100000]);
+    letPlayOnCredit($this->meera);
 
     Livewire::test(ListCustomers::class)
         ->assertCanSeeTableRecords([$this->ravi, $this->meera])
@@ -38,15 +38,30 @@ it('lists customers with what they owe, and filters', function () {
         ->filterTable('owes')
         ->assertCanSeeTableRecords([$this->ravi])->assertCanNotSeeTableRecords([$this->meera])
         ->resetTableFilters()
-        ->filterTable('approved')
+        ->filterTable('credit')
         ->assertCanSeeTableRecords([$this->meera])->assertCanNotSeeTableRecords([$this->ravi]);
 });
 
-it('allows credit up to a limit, and logs it', function () {
-    viewing($this->ravi)->callAction('creditLimit', ['active' => true, 'rupees' => 2000])->assertHasNoActionErrors();
+it('makes a member with their type and credit in one go, and changes both later', function () {
+    viewing($this->ravi)->assertActionHidden('memberSettings')
+        ->callAction('makeMember', ['name' => 'Ravi', 'type' => 'exclusive', 'credit' => true])->assertHasNoActionErrors()
+        ->assertSee('Exclusive')->assertSee('Can play on credit, up to ₹2,000');
+    expect(Membership::sole())->type->toBe('exclusive')->credit->toBeTrue();
 
-    expect(CreditAccount::sole())->active->toBeTrue()->limit_paise->toBe(200000)->customer_id->toBe($this->ravi->id)
-        ->and(Activity::where('action', 'credit.limit_set')->sole()->user_id)->toBe($this->owner->id);
+    viewing($this->ravi)->callAction('memberSettings', ['type' => 'member', 'credit' => false])->assertHasNoActionErrors()
+        ->assertSee('No credit');
+    expect(Membership::sole())->type->toBe('member')->credit->toBeFalse()
+        ->and(Activity::where('action', 'member.changed')->count())->toBe(2);
+});
+
+it('filters members and exclusive members', function () {
+    letPlayOnCredit($this->ravi);
+    letPlayOnCredit($this->meera)->update(['type' => Membership::EXCLUSIVE]);
+
+    Livewire::test(ListCustomers::class)->assertSee('Exclusive')
+        ->filterTable('members')->assertCanSeeTableRecords([$this->ravi, $this->meera])
+        ->resetTableFilters()
+        ->filterTable('exclusive')->assertCanSeeTableRecords([$this->meera])->assertCanNotSeeTableRecords([$this->ravi]);
 });
 
 it('records a repayment made to the owner, which leaves the drawer alone', function () {
@@ -82,8 +97,8 @@ it('refuses staff', function () {
 });
 
 it('shows money in the activity log in rupees', function () {
-    viewing($this->ravi)->callAction('creditLimit', ['active' => true, 'rupees' => 2000]);
+    viewing($this->ravi)->callAction('writeOff', ['rupees' => 500, 'reason' => 'Moved away']);
 
-    expect(Activity::where('action', 'credit.limit_set')->sole()->details())
-        ->toContain('limit: ₹2,000')->not->toContain('200000');
+    expect(Activity::where('action', 'credit.written_off')->sole()->details())
+        ->toContain('₹500')->not->toContain('50000');
 });

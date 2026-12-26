@@ -14,7 +14,7 @@
             <div><dt>Players</dt><dd>{{ $row['mode'] === 'double' ? '2 players' : '1 player' }}</dd></div>
         @endif
         @if ($row['member'])
-            <div><dt>Customer</dt><dd><span class="tag tag-member">Member</span></dd></div>
+            <div><dt>Customer</dt><dd><x-member-tag :label="$row['member']"/></dd></div>
         @endif
         @if ($row['phone'])
             <div><dt>Mobile</dt><dd><a class="link" href="tel:{{ str_replace(' ', '', $row['phone']) }}">{{ $row['phone'] }}</a></dd></div>

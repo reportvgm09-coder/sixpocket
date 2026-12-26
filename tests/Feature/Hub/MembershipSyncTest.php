@@ -4,6 +4,7 @@ use App\Credit\Customers;
 use App\Hub\FullRefresh;
 use App\Members\EndMembership;
 use App\Members\MakeMember;
+use App\Members\SetMembership;
 use App\Models\Club;
 use App\Models\Customer;
 use App\Models\Membership;
@@ -80,4 +81,35 @@ it('only ends one on the website', function () {
     onHub(fn () => memberHere());
     expect(fn () => onHub(fn () => app(EndMembership::class)->handle(Club::current(), Customer::where('phone', '+919876543210')->firstOrFail(), User::findOrFail($this->staff->id))))
         ->toThrow('Only the owner');
+});
+
+it('brings the type and credit down, and never takes them from the PC', function () {
+    $membership = onHub(fn () => memberHere());
+    onHub(fn () => Membership::findOrFail($membership->id)->update(['type' => Membership::EXCLUSIVE, 'credit' => true]));
+    syncPc();
+    expect(onCloud(fn () => Membership::sole()))->type->toBe('member')->credit->toBeFalse();
+
+    $set = fn (string $type, bool $credit) => onCloud(fn () => app(SetMembership::class)->handle(
+        Club::current(), Customer::where('phone', '+919876543210')->firstOrFail(), User::findOrFail($this->boss->id), $type, $credit,
+    ));
+    $set('exclusive', true);
+    syncPc();
+    expect(onHub(fn () => Membership::sole()))->type->toBe('exclusive')->credit->toBeTrue();
+
+    // an older copy sent up again changes nothing
+    onHub(fn () => SyncRecorder::resend(Membership::findOrFail($membership->id)));
+    $set('exclusive', false);
+    syncPc();
+    expect(onCloud(fn () => Membership::sole()))->type->toBe('exclusive')->credit->toBeFalse();
+
+    onHub(fn () => app(FullRefresh::class)->run(now()));
+    expect(onHub(fn () => Membership::sole()))->type->toBe('exclusive')->credit->toBeFalse();
+});
+
+it('changes nobody on the PC', function () {
+    onHub(fn () => memberHere());
+    onHub(fn () => app(FullRefresh::class)->run(now())); // the owner's login reaches the PC
+    expect(fn () => onHub(fn () => app(SetMembership::class)->handle(
+        Club::current(), Customer::where('phone', '+919876543210')->firstOrFail(), User::findOrFail($this->boss->id), 'exclusive', true,
+    )))->toThrow('Only the owner');
 });
