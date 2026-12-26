@@ -22,6 +22,8 @@ test('the page reaches the printer whole, with any character in it', function ()
         && $r['html'] === rawurlencode($html)
         && ! str_contains($r['html'], '#')
         && $r['settings']['silent'] === true
+        // Without this Electron lays the page out on a full sheet, not the roll.
+        && $r['settings']['usePrinterDefaultPageSize'] === true
         && $r->hasHeader('X-NativePHP-Secret', 'test-secret'));
 });
 

@@ -6,6 +6,7 @@ use App\Counter\StopSession;
 use App\Models\Bill;
 use App\Models\Booking;
 use App\Models\Customer;
+use App\Models\KitchenSlip;
 use App\Models\OutboxEntry;
 use App\Models\PlaySession;
 use App\Models\SessionSegment;
@@ -64,6 +65,22 @@ it('removes floor records older than 90 days once sent, never one a kept row poi
         ->and(Customer::where('phone', '+919800000006')->exists())->toBeTrue() // customers are never pruned
         ->and(Customer::where('phone', '+919800000005')->exists())->toBeTrue()
         ->and(OutboxEntry::where('op', 'delete')->count())->toBe(0); // nothing is sent as a deletion
+});
+
+it('removes kitchen slips older than the PC keeps records', function () {
+    config(['sixpocket.mode' => 'hub']);
+    $slip = fn (int $number) => KitchenSlip::create([
+        'club_id' => $this->club->id, 'bill_id' => '01JXXXXXXXXXXXXXXXXXXXXXXX', 'business_day' => now()->toDateString(), 'number' => $number,
+        'kind' => KitchenSlip::ORDER, 'items' => [['qty' => 1, 'name' => 'Tea']], 'place' => 'Café',
+    ]);
+    Carbon::setTestNow(ist('2026-09-10 15:00'));
+    $old = $slip(1);
+    Carbon::setTestNow(ist('2026-12-10 15:00'));
+    $new = $slip(2);
+
+    $this->artisan('sixpocket:hub-prune')->assertSuccessful();
+
+    expect(KitchenSlip::find($old->id))->toBeNull()->and(KitchenSlip::find($new->id))->not->toBeNull();
 });
 
 it('never prunes the website', function () {

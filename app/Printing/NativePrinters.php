@@ -35,7 +35,8 @@ final class NativePrinters implements Printers
                 'printer' => $printer,
                 // The app loads this as a data: address without encoding it.
                 'html' => rawurlencode($html),
-                'settings' => ['silent' => true, 'margins' => ['marginType' => 'none']],
+                // The paper is the one set in the printer's Windows driver: an 80 mm roll.
+                'settings' => ['silent' => true, 'margins' => ['marginType' => 'none'], 'usePrinterDefaultPageSize' => true],
             ])->successful();
         } catch (ConnectionException) {
             return false;

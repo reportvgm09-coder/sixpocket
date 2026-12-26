@@ -23,8 +23,10 @@ use RuntimeException;
 class DemoSeeder extends Seeder
 {
     private const MENU = [
-        'Drinks' => [['Masala chai', 30, true], ['Cold coffee', 90, true], ['Lime soda', 50, true], ['Water', 20, true]],
+        'Drinks' => [['Masala chai', 30, true], ['Cold coffee', 90, true], ['Lime soda', 50, true]],
         'Food' => [['Cheese Maggi', 80, true], ['Fries', 100, true], ['Club sandwich', 120, false]],
+        // Handed over at the counter: no kitchen slip.
+        'Bottles' => [['Water', 20, true]],
     ];
 
     public function run(): void
@@ -54,7 +56,7 @@ class DemoSeeder extends Seeder
         foreach (array_keys(self::MENU) as $sort => $name) {
             $category = MenuCategory::firstOrCreate(
                 ['club_id' => $club->id, 'name' => $name],
-                ['sort' => $sort, 'tax_category_id' => $cafe->id],
+                ['sort' => $sort, 'tax_category_id' => $cafe->id, 'kitchen' => $name !== 'Bottles'],
             );
             foreach (self::MENU[$name] as $i => [$item, $rupees, $veg]) {
                 MenuItem::firstOrCreate(

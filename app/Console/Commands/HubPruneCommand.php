@@ -44,6 +44,7 @@ class HubPruneCommand extends Command
             $counts['cash counts'] = DB::table('cash_counts')->where('counted_at', '<', $cutoff)
                 ->when($latest, fn ($q) => $q->where('id', '!=', $latest))
                 ->whereNotIn('id', $this->waiting('cash_counts'))->delete();
+            $counts['kitchen slips'] = DB::table('kitchen_slips')->where('created_at', '<', $cutoff)->delete();
             $counts['bookings'] = $this->pruneBookings();
 
             return $counts;

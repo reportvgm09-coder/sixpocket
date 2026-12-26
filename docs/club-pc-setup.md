@@ -94,8 +94,31 @@ Do this with the club open, so the website's pause can be seen.
 If anything here doesn't happen, note what the screen said and call the
 developer.
 
+## 5. Printers
+
+Any 80 mm thermal receipt printer that Windows can print to will do, on USB or
+the network. One printer can print both bills and kitchen slips.
+
+1. Install the maker's Windows driver and print Windows' own test page
+   (Settings → Bluetooth & devices → Printers & scanners → the printer → Print
+   test page).
+2. In the same place, open **Printing preferences** and set the paper to 80 mm
+   roll, with the cutter on if the printer has one.
+3. In the counter, press **Printers**, choose the printer for **Bills** and for
+   **Kitchen slips**, and press **Test print** for each. The dashed line should
+   reach both edges, and ₹ and the Hindi word should be readable.
+4. Make a café bill, add an item and press **Send to kitchen**; then take a
+   payment and press **Print**. Check the text size and where the paper is cut.
+   Cancel the test bill with the owner's login.
+
+Update the website before installing a new counter app on the PC.
+
 ## Day to day
 
+- **"Kitchen slip … didn't print":** check the printer is on and has paper,
+  then press **Try again**, or tell the kitchen and press **Dismiss**. The
+  counter can't see that a printer is out of paper once Windows has taken the
+  job: if the kitchen missed an order, open the bill and print the slip again.
 - **Closing the app:** only the owner's login sees **Close app** in the top bar.
   Staff can't close or hide the counter.
 - **"This PC's clock is … minutes slow/fast":** fix the time in Windows

@@ -1,6 +1,6 @@
 {{-- Everything a printed page needs: it is loaded from memory and can fetch nothing. --}}
 <style>
-    @page { size: 80mm auto; margin: 0; }
+    @page { margin: 0; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { width: 72mm; margin: 0 auto; padding: 2mm 0 6mm; color: #000; background: #fff;
         font: 12px/1.35 'Segoe UI', 'Nirmala UI', Arial, sans-serif; overflow-wrap: break-word; }

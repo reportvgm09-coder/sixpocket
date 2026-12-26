@@ -28,7 +28,7 @@ test('the receipt carries the whole tax invoice and needs no other file', functi
 
     $html = app(ReceiptPage::class)->html($bill);
 
-    expect($html)->toContain($bill->invoice_number, '27AAAAA0000A1Z5', 'Platter', 'CGST', 'SGST', '₹500', 'Cash', '80mm', '<style>')
+    expect($html)->toContain($bill->invoice_number, '27AAAAA0000A1Z5', 'Platter', 'CGST', 'SGST', '₹500', 'Cash', '72mm', '<style>')
         ->and($html)->toContain($bill->lines->first()->hsn_sac)
         ->and($html)->not->toContain('<link', '<script', 'CANCELLED');
 });

@@ -281,6 +281,21 @@ SITE_DB=/tmp/site.sqlite PC_DB=/tmp/hub.sqlite node tests/Browser/hub-flow.mjs h
 
 It takes about two minutes. The club has to be open while it runs, because the pause only applies then; late at night, set a later closing time in the website's `opening_hours` before pairing.
 
+### Printing
+
+Printing is the desktop app's: it prints straight to the printers Windows has, with no dialog and no internet. The website's counter only opens the invoice page.
+
+- **Printers** in the top bar chooses the printer for bills and the one for kitchen slips (one printer can do both), with a test print.
+- **Send to kitchen** on a bill puts every unsent café item on one numbered slip. Menu categories can be kept off the kitchen in the owner's panel.
+- Removing an item that was already sent prints a **CANCEL** slip.
+- A slip Windows refuses stays on the counter with **Try again** and **Dismiss**. A printer that runs out of paper after accepting a job can't be detected.
+
+To try it without a printer, this runs a stand-in for the desktop app and records each page. Set up the two servers as in steps 1 and 2 above on fresh databases, starting the PC's with `NATIVEPHP_API_URL=http://127.0.0.1:4555/api/` added, then:
+
+```bash
+SITE_DB=/tmp/site.sqlite PC_DB=/tmp/hub.sqlite node tests/Browser/print-flow.mjs http://127.0.0.1:8000 http://127.0.0.1:8001
+```
+
 ### The desktop app and releases
 
 The app is built with [NativePHP](https://nativephp.com) (Electron). `.env.desktop.example` is the `.env` that goes into the installer: it has no app key or secrets. The app makes its own key on first run and keeps the PC's token in the Windows keychain.
