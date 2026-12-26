@@ -120,6 +120,7 @@ async function main() {
         await button('Send to kitchen').click();
         await p.locator('.slip-failed').waitFor({ timeout: 10000 });
         await sheet.locator('button.x').click();
+        await sheet.waitFor({ state: 'hidden' });
         await shot('3-failed');
         check(await p.locator('.slip-failed', { hasText: "Kitchen slip 3 didn't print" }).isVisible(), 'the counter says slip 3 did not print');
         const before = printed.length;
