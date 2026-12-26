@@ -30,7 +30,7 @@ function counterWithChai(): array
     return [$counter, $bill];
 }
 
-function onThePc(): void
+function pcWithPrinters(): void
 {
     pcState();
     (new PrinterSettings)->set('bill', 'POS-80');
@@ -38,7 +38,7 @@ function onThePc(): void
 }
 
 test('an order is flagged until it is sent, with its note', function () {
-    onThePc();
+    pcWithPrinters();
     [$counter] = counterWithChai();
 
     $counter->assertSee(['2 items not sent to the kitchen', 'Send to kitchen'])
@@ -56,7 +56,7 @@ test('an order is flagged until it is sent, with its note', function () {
 });
 
 test('a paid bill can still be sent and is printed on the bill printer', function () {
-    onThePc();
+    pcWithPrinters();
     [$counter, $bill] = counterWithChai();
 
     $counter->call('pay', 'cash', 6000)->assertSee('Send to kitchen')
@@ -69,7 +69,7 @@ test('a paid bill can still be sent and is printed on the bill printer', functio
 });
 
 test('a bill is not printed without a printer, while open, or silently when it fails', function () {
-    onThePc();
+    pcWithPrinters();
     [$counter] = counterWithChai();
 
     $counter->call('printBill');
@@ -85,7 +85,7 @@ test('a bill is not printed without a printer, while open, or silently when it f
 });
 
 test('a slip that did not print stays on screen until it prints', function () {
-    onThePc();
+    pcWithPrinters();
     [$counter] = counterWithChai();
     $this->printers->fails = true;
 
@@ -101,7 +101,7 @@ test('a slip that did not print stays on screen until it prints', function () {
 });
 
 test('a dismissed slip goes, even after its bill is discarded', function () {
-    onThePc();
+    pcWithPrinters();
     [$counter] = counterWithChai();
     $this->printers->fails = true;
     $counter->call('sendToKitchen');
@@ -117,7 +117,7 @@ test('a dismissed slip goes, even after its bill is discarded', function () {
 });
 
 test("another club's slip can't be touched", function () {
-    onThePc();
+    pcWithPrinters();
     $other = Club::factory()->create();
     $slip = KitchenSlip::create([
         'club_id' => $other->id, 'bill_id' => '01JXXXXXXXXXXXXXXXXXXXXXXX', 'business_day' => '2026-12-10', 'number' => 1,
