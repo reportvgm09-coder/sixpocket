@@ -12,6 +12,7 @@ use App\Hub\NativeSecretBox;
 use App\Hub\SecretBox;
 use App\Lights\RelayBoard;
 use App\Lights\TasmotaBoard;
+use App\Members\CurrentMember;
 use App\Models\Club;
 use App\Models\User;
 use App\Printing\NativePrinters;
@@ -75,7 +76,8 @@ class AppServiceProvider extends ServiceProvider
                 'error' => 'throttled',
                 'message' => 'Too many tries. Please wait a few minutes or call us.',
             ], 429);
-            $phone = IndianMobile::normalize((string) $request->input('phone', ''));
+            $phone = CurrentMember::get($request)?->customer->phone
+                ?? IndianMobile::normalize((string) $request->input('phone', ''));
 
             return array_filter([
                 Limit::perHour(10)->by('booking-ip:'.$request->ip())->response($tooMany),

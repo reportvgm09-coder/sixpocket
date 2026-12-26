@@ -17,6 +17,7 @@
                 <a href="{{ route('home') }}#visit">Visit</a>
                 <a href="{{ route('privacy') }}">Privacy</a>
                 @if (App\Members\CurrentMember::get(request()))
+                    <a href="{{ route('member.account') }}">My account</a>
                     <form method="POST" action="{{ route('member.logout') }}">
                         @csrf
                         <button type="submit">Sign out</button>

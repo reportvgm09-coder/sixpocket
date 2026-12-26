@@ -9,6 +9,7 @@ use App\Counter\OpenCafeBill;
 use App\Counter\PayBill;
 use App\Counter\StartSession;
 use App\Counter\StopSession;
+use App\Credit\Customers;
 use App\Hub\HubState;
 use App\Hub\HubTransport;
 use App\Hub\IssuePairingCode;
@@ -16,6 +17,7 @@ use App\Hub\PairWithWebsite;
 use App\Hub\SyncCycle;
 use App\Hub\SyncResult;
 use App\Lights\RelayBoard;
+use App\Members\MakeMember;
 use App\Models\Bill;
 use App\Models\Booking;
 use App\Models\Club;
@@ -24,6 +26,7 @@ use App\Models\ExpenseCategory;
 use App\Models\Hub;
 use App\Models\LightBoard;
 use App\Models\LightChannel;
+use App\Models\MemberLogin;
 use App\Models\MenuCategory;
 use App\Models\MenuItem;
 use App\Models\PlaySession;
@@ -397,4 +400,20 @@ function fakeWhatsApp(): FakeWhatsApp
     app()->instance(WhatsApp::class, $fake);
 
     return $fake;
+}
+
+/** Signs this test's browser in as a member with this number, as the site's cookie does. */
+function signInMember(string $phone = '9876543210', string $name = 'Ravi Kumar'): Customer
+{
+    $club = Club::current();
+    $customer = app(Customers::class)->forPhone($phone, $name);
+    $membership = app(MakeMember::class)->handle($club, $customer, User::factory()->staff($club)->create());
+    $token = Str::random(60);
+    MemberLogin::create([
+        'membership_id' => $membership->id, 'phone' => $customer->phone, 'token_hash' => hash('sha256', $token),
+        'last_seen_at' => now(), 'expires_at' => now()->addDays(90),
+    ]);
+    test()->withCredentials()->withCookie('member', $token);
+
+    return $customer->fresh();
 }

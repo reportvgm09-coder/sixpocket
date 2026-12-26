@@ -8,6 +8,7 @@ use App\Booking\OpeningHours;
 use App\Enums\Game;
 use App\Http\Controllers\Controller;
 use App\Hub\TodayPause;
+use App\Members\CurrentMember;
 use App\Models\Club;
 use App\Models\MenuItem;
 use App\Models\Rate;
@@ -16,9 +17,10 @@ use App\Support\Mode;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
-use Illuminate\View\View;
 
 /**
  * The homepage: the live map, station cards, prices, café and visit
@@ -29,7 +31,7 @@ final class HomeController extends Controller
 {
     private const DOTS = ['in_use' => 'busy', 'soon' => 'soon', 'free' => 'free', 'off' => 'off', 'unknown' => 'off'];
 
-    public function __invoke(): View|RedirectResponse
+    public function __invoke(Request $request): Response|RedirectResponse
     {
         // The club PC has no customer site: it opens on the counter.
         if (Mode::isHub()) {
@@ -55,7 +57,9 @@ final class HomeController extends Controller
             'price' => $this->cardPrice($station->game, $rates),
         ]);
 
-        return view('site.home', [
+        $member = CurrentMember::get($request)?->customer;
+
+        $page = response()->view('site.home', [
             'club' => $club,
             'status' => $live['paused'] ? 'Live view paused' : $live['open']['label'],
             'open' => $live['open']['open'],
@@ -72,6 +76,7 @@ final class HomeController extends Controller
             'jsonLd' => $this->json($this->jsonLd($club)),
             'data' => $this->json([
                 'csrf' => csrf_token(),
+                'member' => $member ? Str::before($member->displayName(), ' ') : null,
                 'stations' => $stations->map(fn (Station $s) => [
                     'id' => $s->id, 'slug' => Str::slug($s->name), 'name' => $s->name,
                     'game' => $s->game->value, 'number' => $s->number,
@@ -91,6 +96,8 @@ final class HomeController extends Controller
                 ],
             ]),
         ]);
+
+        return $member ? $page->header('Cache-Control', 'no-store, private') : $page;
     }
 
     /**

@@ -436,6 +436,18 @@ body.sheet-open .sheet { transform: none; }
 /* ---------- members ---------- */
 .member-page form .btn-pink { width: 100%; margin-top: 18px; }
 .member-page .lead b { color: #fff; white-space: nowrap; }
+[hidden].field { display: none; }
+.as-member { margin-top: 16px; color: var(--muted); }
+.as-member b { color: #fff; }
+.member-book { width: 100%; margin-top: 22px; }
+.member-h { margin-top: 32px; font-family: var(--display); font-weight: 800; font-size: 28px; text-transform: uppercase; }
+.member-page .ticket { margin-top: 12px; overflow: hidden; }
+.mine-link { display: flex; justify-content: space-between; gap: 16px; padding: 14px 16px; }
+.mine-link + .mine-link, .mine form, .mine-note { border-top: 1px solid var(--line); }
+.mine-link small { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; }
+.mine-r { text-align: right; flex: none; }
+.mine .btn-quiet { width: 100%; min-height: 44px; font-size: 14px; }
+.mine-note { padding: 12px 16px; color: var(--muted); font-size: 13px; }
 .inp-code input { font-family: var(--display); font-weight: 700; font-size: 28px; letter-spacing: 0.3em; text-align: center; }
 
 /* ---------- menu and privacy pages ---------- */

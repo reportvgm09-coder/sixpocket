@@ -45,6 +45,7 @@
     <div class="sh-body" id="p2" hidden>
         <button type="button" class="chg" id="back"><svg width="16" height="16" aria-hidden="true"><use href="#i-back"/></svg>Change time</button>
         <div class="recap" id="recap"></div>
+        <p class="as-member" id="asMember" hidden>Booking as <b id="memberName"></b></p>
         <label class="field" id="fPhone">
             <span>Mobile number</span>
             <div class="inp"><em>+91</em><input id="ph" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16" placeholder="98765 43210"></div>

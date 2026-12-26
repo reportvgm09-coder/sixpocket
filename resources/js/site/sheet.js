@@ -235,8 +235,11 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
             ],
             money(price()),
         );
+        $('#asMember').hidden = !data.member;
+        $('#memberName').textContent = data.member ?? '';
         for (const [field, id] of [['name', '#fName'], ['phone', '#fPhone']]) {
             const el = $(id);
+            el.hidden = !!data.member;
             el.classList.toggle('bad', !!st.fields[field]);
             el.querySelector('.err').hidden = !st.fields[field];
             el.querySelector('.err').textContent = st.fields[field] ?? '';
@@ -395,8 +398,7 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
                 date: st.date,
                 at: st.at,
                 minutes: st.minutes,
-                name: $('#nm').value,
-                phone: $('#ph').value.replace(/\D/g, ''),
+                ...(data.member ? { member: true } : { name: $('#nm').value, phone: $('#ph').value.replace(/\D/g, '') }),
                 website: $('#website').value,
                 request_token: st.token,
             });
@@ -411,6 +413,14 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
     }
 
     function fail(e) {
+        if (e.code === 'signed_out') {
+            // their sign-in ended while the page was open: carry on as a guest
+            data.member = null;
+            st.fields = { phone: e.message };
+            render();
+            $('#ph').focus();
+            return;
+        }
         if (e.field === 'name' || e.field === 'phone') {
             st.fields = { [e.field]: e.message };
             render();

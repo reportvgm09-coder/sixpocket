@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Hub\DesktopController;
 use App\Http\Controllers\Hub\SetupController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\Site\AccountController;
 use App\Http\Controllers\Site\AvailabilityController;
 use App\Http\Controllers\Site\BookingController;
 use App\Http\Controllers\Site\HomeController;
@@ -31,6 +32,8 @@ Route::middleware('mode:cloud')->group(function () {
         Route::post('/code', 'check')->middleware('throttle:30,1');
         Route::post('/logout', 'destroy')->name('member.logout');
     });
+
+    Route::get('/account', AccountController::class)->name('member.account');
 
     // The booking site's JSON endpoints and the customer's booking page.
     Route::get('/api/live', LiveController::class)->name('api.live');

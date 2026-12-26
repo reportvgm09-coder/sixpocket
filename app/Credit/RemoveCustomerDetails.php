@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Models\CreditAccount;
 use App\Models\CreditEntry;
 use App\Models\Customer;
+use App\Models\LoginCode;
 use App\Models\User;
 use App\Sync\CustomerSync;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,7 @@ final class RemoveCustomerDetails
                 throw new CounterException("Settle what's owed before deleting their details.");
             }
 
+            LoginCode::where('phone', $customer->phone)->delete();
             $customer->update(['name' => CustomerSync::REMOVED, 'phone' => null, 'blocked_at' => null]);
             EndMembership::end($customer, $by);
             $customer->bookings()->whereNotNull('guest_name')->get()

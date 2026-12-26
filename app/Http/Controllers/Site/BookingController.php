@@ -12,6 +12,7 @@ use App\Enums\Game;
 use App\Enums\PlayerMode;
 use App\Http\Controllers\Controller;
 use App\Hub\TodayPause;
+use App\Members\CurrentMember;
 use App\Models\Booking;
 use App\Models\Club;
 use Carbon\CarbonImmutable;
@@ -45,6 +46,12 @@ class BookingController extends Controller
             return self::refused(BookingException::invalid(null, 'Please pick a time again.'));
         }
 
+        // A member's name and number come from their sign-in, never the form.
+        $member = CurrentMember::get($request)?->customer;
+        if (! $member && $request->boolean('member')) {
+            return self::refused(new BookingException('signed_out', 'You’re signed out. Enter your mobile number to book.'));
+        }
+
         try {
             $booking = $create->handle(Club::current(), new BookingRequest(
                 game: $game,
@@ -53,8 +60,8 @@ class BookingController extends Controller
                 date: $date,
                 startsAt: $at,
                 minutes: $minutes,
-                name: (string) $request->input('name'),
-                phone: (string) $request->input('phone'),
+                name: $member ? '' : (string) $request->input('name'),
+                phone: $member ? $member->phone : (string) $request->input('phone'),
                 source: Booking::ONLINE,
                 ip: $request->ip(),
                 requestToken: $token,
@@ -87,14 +94,15 @@ class BookingController extends Controller
     public function cancel(Request $request, string $code, CancelBooking $cancel): RedirectResponse
     {
         $booking = self::find($request, $code);
+        $back = $request->input('from') === 'account' ? route('member.account') : $booking->url();
 
         try {
             $cancel->handle($booking, now());
         } catch (BookingException $e) {
-            return redirect($booking->url())->with('error', $e->getMessage());
+            return redirect($back)->with('error', $e->getMessage());
         }
 
-        return redirect($booking->url())->with('status', 'Booking cancelled.');
+        return redirect($back)->with('status', 'Booking cancelled.');
     }
 
     public function calendar(Request $request, string $code): Response

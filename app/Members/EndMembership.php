@@ -8,6 +8,7 @@ use App\Enums\Role;
 use App\Models\Activity;
 use App\Models\Club;
 use App\Models\Customer;
+use App\Models\MemberLogin;
 use App\Models\Membership;
 use App\Models\User;
 use App\Support\Mode;
@@ -39,6 +40,7 @@ final class EndMembership
 
         foreach ($open as $membership) {
             $membership->update(['ended_at' => now(), 'ended_by' => $by?->id]);
+            MemberLogin::where('membership_id', $membership->id)->delete();
         }
         foreach ($open->unique('club_id') as $membership) {
             Activity::record('member.ended', $membership, $by);

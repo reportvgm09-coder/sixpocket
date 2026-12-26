@@ -242,7 +242,7 @@ it('signs them out when their number changes', function () {
 it('signs them out when their details are deleted', function () {
     $cookie = memberCookie();
     app(RemoveCustomerDetails::class)->handle($this->ravi, $this->boss);
-    expect(signedIn($cookie))->toBeFalse();
+    expect(signedIn($cookie))->toBeFalse()->and(MemberLogin::count())->toBe(0)->and(LoginCode::count())->toBe(0);
 });
 
 it('refuses a code when the membership ended after it was sent', function () {

@@ -23,7 +23,7 @@ final class MemberLoginController extends Controller
     public function create(Request $request, SendLoginCode $codes): View|RedirectResponse
     {
         return CurrentMember::get($request)
-            ? redirect()->route('home')
+            ? redirect()->route('member.account')
             : view('site.member.login', ['club' => Club::current(), 'available' => $codes->available()]);
     }
 
@@ -75,7 +75,7 @@ final class MemberLoginController extends Controller
         $request->session()->forget(self::SESSION);
         $request->session()->regenerate();
 
-        return redirect()->route('home')->withCookie(Cookie::make(
+        return redirect()->route('member.account')->withCookie(Cookie::make(
             CurrentMember::COOKIE, $token, config('sixpocket.members.signed_in_days') * 24 * 60,
             secure: config('session.secure') ?? $request->isSecure(), httpOnly: true, sameSite: 'lax',
         ));
