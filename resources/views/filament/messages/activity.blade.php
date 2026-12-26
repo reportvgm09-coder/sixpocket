@@ -1,10 +1,11 @@
 @use('App\Filament\Pages\Messages')
 @use('App\Filament\Resources\Bookings\BookingResource')
+@php($failures = $this->failures())
 <div style="display: grid; gap: 1.5rem;">
     <x-filament::section>
         <x-slot name="heading">Sent in {{ now()->format('F') }}</x-slot>
         <dl class="sp-dl">
-            @foreach ($counts as $kind => $n)
+            @foreach ($this->counts() as $kind => $n)
                 <dt>{{ Messages::KINDS[$kind] }}</dt><dd>{{ $n }}</dd>
             @endforeach
         </dl>

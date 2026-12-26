@@ -16,6 +16,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
@@ -92,11 +93,17 @@ class Messages extends SettingsPage
 
     protected function below(): array
     {
-        return [View::make('filament.messages.activity')->viewData([
-            'counts' => $this->counts(),
-            'failures' => Message::where('club_id', Club::current()->id)->where('status', Message::FAILED)
-                ->with('booking')->orderByDesc('sent_at')->orderByDesc('id')->limit(20)->get(),
-        ])];
+        // Read by the view itself, so a test just sent shows at once.
+        return [View::make('filament.messages.activity')];
+    }
+
+    /**
+     * @return Collection<int, Message>
+     */
+    public function failures(): Collection
+    {
+        return Message::where('club_id', Club::current()->id)->where('status', Message::FAILED)
+            ->with('booking')->orderByDesc('sent_at')->orderByDesc('id')->limit(20)->get();
     }
 
     protected function load(): array

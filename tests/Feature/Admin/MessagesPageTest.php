@@ -67,7 +67,8 @@ it('sends a test message, and explains one that fails', function () {
 
     $this->wa->fails = new SendFailed("This number can't get WhatsApp messages.", SendFailed::NEVER);
     Livewire::test(Messages::class)->callAction('test', ['phone' => '98765 43210'])
-        ->assertNotified("This number can't get WhatsApp messages.")->assertSee('Test');
+        ->assertNotified("This number can't get WhatsApp messages.")
+        ->assertSeeText("This number can't get WhatsApp messages.")->assertDontSee('Nothing has failed');
     expect(Message::where('status', 'failed')->count())->toBe(1);
 });
 

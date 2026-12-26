@@ -11,10 +11,12 @@ This is the booking website, counter screen and owner pages for The Six Pocket s
 **The booking site** at `/`, for customers on their phones:
 
 - A live 3D map of the club. Tables in use are lit, with a player at the table; free ones are dark. It refreshes every 20 seconds while it's on screen.
-- **Book** in three steps, with no account: the game (and 1 or 2 players on a PS5), a table or "Any", today or the next 2 days, a start time, a length, then a name and mobile number. Only free times are shown.
+- **Book** in three steps, with no account: the game (and 1 or 2 players on a PS5), a table or "Any", today or the next 2 days, a start time, a length, then a mobile number (the name is optional). Only free times are shown.
 - No double bookings: two people pressing Book for the same time get one booking, and the second is told "Someone just booked that time."
 - One number can hold 2 upcoming online bookings. A table is held for 15 minutes after the start time; after that the booking is marked a no-show.
 - **The booking page** at `/b/{code}?k=…`: the booking, directions, add to calendar, share on WhatsApp, and cancel until the start time.
+- **Members** are added by the club, at the counter or in the owner pages. At `/member/login` they sign in with a 6-digit code sent to their WhatsApp, then book without typing anything. `/account` shows their bookings, past bills and what they owe.
+- **WhatsApp messages**, if the owner switches them on: booked, a reminder 2 hours before, changed and cancelled. Replying STOP ends them. See [WhatsApp](#whatsapp) below.
 - `/menu` (the café menu) and `/privacy` (the privacy notice).
 - It works without JavaScript too, showing Call and WhatsApp instead of the map.
 
@@ -81,6 +83,7 @@ After updating an existing copy, run `php artisan migrate`.
   - **Bills** and **Bookings**: search and open them. A booking can be cancelled with a reason, even while the club PC is offline; a check-in made on the PC first still wins.
   - When the club has a PC that hasn't sent its records in the last minute, these pages say since when.
 - **Club:** tables (with a map preview), prices, opening hours and special days, booking rules, the café menu with photos, tax categories, and club and GST details with a checklist of what payment still needs.
+- **Messages** (under Club): a switch for each WhatsApp message, a test message, this month's count and what failed.
 - **People and devices:** staff logins (add, switch off, reset a password, sign out everywhere), the club PC (pairing code, status, disconnect) and the activity log.
 - Anything in use is switched off or hidden, never deleted, so old bills and reports stay right. Every change is logged with who made it.
 
@@ -200,6 +203,22 @@ A third check goes through credit at phone size: staff start a walk-in with the 
 ```bash
 node tests/Browser/credit-flow.mjs http://127.0.0.1:8000
 ```
+
+A fourth check goes through members and WhatsApp at 360 px wide, against a stand-in for WhatsApp that it starts itself on port 8767. Start the site on a freshly seeded demo database with these settings:
+
+```bash
+WHATSAPP_TOKEN=t WHATSAPP_PHONE_ID=1055 WHATSAPP_APP_SECRET=stand-in WHATSAPP_VERIFY_TOKEN=v WHATSAPP_API_URL=http://127.0.0.1:8767 php artisan serve --no-reload
+```
+
+```bash
+node tests/Browser/member-flow.mjs http://127.0.0.1:8000
+```
+
+## WhatsApp
+
+Messages and member login codes go through Meta's WhatsApp Cloud API, from the website only. `docs/whatsapp-setup.md` has the setup steps for the client and the exact message texts Meta has to approve. Until the four `WHATSAPP_` lines in `.env` are filled in, nothing is sent, member login says it isn't available, and booking works as usual.
+
+`php artisan messages:send` runs every minute from the scheduler and sends what is due. Never put real tokens in this repository.
 
 ## Club PC
 
@@ -345,7 +364,7 @@ The workflow publishes the installer as a GitHub release, and the app installs i
    php artisan sixpocket:create-owner
    ```
 
-4. Add the scheduler to the server's cron, once a minute. It marks no-shows every minute and removes old customer details at 3:10 AM each night. On Hostinger this goes in hPanel under Advanced, Cron Jobs, with the path to the site's folder:
+4. Add the scheduler to the server's cron, once a minute. It marks no-shows and sends WhatsApp messages every minute, and removes old customer details at 3:10 AM each night. On Hostinger this goes in hPanel under Advanced, Cron Jobs, with the path to the site's folder:
 
    ```bash
    * * * * * cd /path/to/sixpocket && php artisan schedule:run >> /dev/null 2>&1
@@ -358,5 +377,7 @@ The workflow publishes the installer as a GitHub release, and the app installs i
    The counter refuses payment and names what's missing until then, and the Club & GST details page shows the same checklist.
 
 6. In the owner pages, set the real **Opening hours** and check the **Prices** and **Booking rules**. The seeder's hours (11 AM to 1 AM every day) are a placeholder.
+
+7. For WhatsApp messages and member login, follow `docs/whatsapp-setup.md`.
 
 The full deploy guide for Hostinger will come with the deploy step (design doc, section 16).
