@@ -22,11 +22,6 @@ final readonly class Template
         $this->body = array_map(self::line(...), $body);
     }
 
-    public static function loginCode(string $code): self
-    {
-        return new self('login_code', null, [$code], $code);
-    }
-
     /** @param  string  $link  the booking's page, after /b/ */
     public static function confirmed(string $name, string $code, string $table, string $when, string $price, int $holdMinutes, string $link): self
     {

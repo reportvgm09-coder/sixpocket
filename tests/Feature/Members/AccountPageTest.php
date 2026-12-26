@@ -40,7 +40,7 @@ it('shows their own bookings and bills only', function () {
         ->assertDontSee($gone->code)->assertDontSee($other->code)
         ->assertSee('TSP/26-27/1')->assertSee($bill->invoiceUrl())->assertSee('₹360')
         ->assertDontSee('TSP/26-27/2')->assertDontSee('ELSE/1')->assertDontSee('TSP/26-27/3')
-        ->assertDontSee('owe');
+        ->assertSee('You owe')->assertSee('₹0')->assertSee('Nothing to pay');
     expect($page->headers->get('Cache-Control'))->toContain('no-store');
 });
 
@@ -48,9 +48,9 @@ it('says what is owed, either way', function () {
     $ravi = signInMember();
     $entry = fn (int $paise) => CreditEntry::create(['club_id' => $this->club->id, 'customer_id' => $ravi->id, 'type' => 'charge', 'amount_paise' => $paise, 'source' => 'counter']);
     $entry(45000);
-    $this->get('/account')->assertSee('You owe ₹450');
+    $this->get('/account')->assertSeeInOrder(['You owe', '₹450', 'Pay at the counter']);
     $entry(-50000);
-    $this->get('/account')->assertSee('The club owes you ₹50');
+    $this->get('/account')->assertSeeInOrder(['The club owes you', '₹50'])->assertDontSee('You owe');
 });
 
 it('cancels a booking, but not today while the club PC is out of touch', function () {

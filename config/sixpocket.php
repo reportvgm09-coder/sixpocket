@@ -36,7 +36,7 @@ return [
     ],
 
     /*
-    | Members signing in on the website with a code sent to their WhatsApp.
+    | Members signing in on the website with a code sent by SMS.
     */
     'members' => [
         'code_minutes' => 5,

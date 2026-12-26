@@ -30,7 +30,7 @@ function waSend(Template $template, ?string $reference = null): string
 function waFailure(): SendFailed
 {
     try {
-        waSend(Template::loginCode('481516'));
+        waSend(Template::reminder('Ravi', '7:00 PM', 'Snooker 1', 'Sat 26 Dec', 'SP-7K2M?k=481516'));
     } catch (SendFailed $e) {
         return $e;
     }
@@ -42,18 +42,20 @@ function waAnswers(int $status, ?int $code = null): void
     Http::fake(['*' => Http::response($code ? ['error' => ['code' => $code, 'message' => 'x '.SECRET_TOKEN]] : [], $status)]);
 }
 
-it('sends a login code as Meta asks', function () {
+it('sends a message as Meta asks', function () {
     Http::fake(['*' => Http::response(['messages' => [['id' => 'wamid.A']]])]);
 
-    expect(waSend(Template::loginCode('481516')))->toBe('wamid.A');
+    expect(waSend(Template::reminder('Ravi', '7:00 PM', 'Snooker 1', 'Sat 26 Dec', 'SP-7K2M?k=abc')))->toBe('wamid.A');
 
+    $text = fn (string $value) => ['type' => 'text', 'text' => $value];
     Http::assertSent(fn (Request $r) => $r->url() === 'https://graph.facebook.com/v26.0/1055/messages'
         && $r->hasHeader('Authorization', 'Bearer '.SECRET_TOKEN)
         && $r->data() === [
             'messaging_product' => 'whatsapp', 'recipient_type' => 'individual', 'to' => '919876543210', 'type' => 'template',
-            'template' => ['name' => 'login_code', 'language' => ['code' => 'en'], 'components' => [
-                ['type' => 'body', 'parameters' => [['type' => 'text', 'text' => '481516']]],
-                ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => [['type' => 'text', 'text' => '481516']]],
+            'template' => ['name' => 'booking_reminder', 'language' => ['code' => 'en'], 'components' => [
+                ['type' => 'header', 'parameters' => [$text('7:00 PM')]],
+                ['type' => 'body', 'parameters' => [$text('Ravi'), $text('Snooker 1'), $text('Sat 26 Dec')]],
+                ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => [$text('SP-7K2M?k=abc')]],
             ]],
         ]);
 });

@@ -52,18 +52,12 @@ it('has every message text in the setup guide, with the values the site sends', 
     $part = fn (string $label) => preg_match("/^\*\*{$label}[^*]*\*\*[^`]*```text\n(.*?)\n```/ms", $found[1], $m) ? $m[1] : null;
     $vars = fn (?string $text) => preg_match_all('/\{\{(\d+)\}\}/', (string) $text, $m) ? array_map('intval', $m[1]) : [];
 
-    if ($template->name === 'login_code') {
-        expect($found[1])->toContain('Authentication')->toContain('Copy code');
-
-        return;
-    }
     expect($vars($part('Body')))->toBe(range(1, count($template->body)))
         ->and($vars($part('Header')))->toBe([1])
         ->and($part('Body'))->not->toMatch('/^\{\{|\}\}$/')
         ->and($part('Button'))->toBe($template->button === null ? null : 'https://www.sixpocket.in/b/{{1}}')
         ->and($found[1])->toContain('Utility');
 })->with([
-    'code' => [fn () => Template::loginCode('123456')],
     'booked' => [fn () => Template::confirmed('Ravi', 'SP-1', 'T', 'W', '₹1', 15, 'l')],
     'reminder' => [fn () => Template::reminder('Ravi', '7 PM', 'T', 'W', 'l')],
     'changed' => [fn () => Template::changed('Ravi', 'SP-1', 'T', 'W', 'l')],

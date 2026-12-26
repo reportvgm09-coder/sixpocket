@@ -6,10 +6,8 @@ use App\Models\Club;
 use App\Models\Customer;
 use App\Models\LoginCode;
 use App\Models\Membership;
-use App\WhatsApp\Outage;
-use App\WhatsApp\SendFailed;
-use App\WhatsApp\Template;
-use App\WhatsApp\WhatsApp;
+use App\Sms\Sms;
+use App\Sms\SmsFailed;
 use Illuminate\Support\Facades\RateLimiter;
 
 use function Illuminate\Support\defer;
@@ -31,11 +29,11 @@ final class SendLoginCode
 
     private const DAY = 86400;
 
-    public function __construct(private readonly WhatsApp $whatsapp) {}
+    public function __construct(private readonly Sms $sms) {}
 
     public function available(): bool
     {
-        return $this->whatsapp->ready() && ! Outage::now();
+        return $this->sms->ready() && ! CodesDown::now();
     }
 
     /**
@@ -82,10 +80,10 @@ final class SendLoginCode
         $login->update(['code_hash' => $login->hashOf($code)]);
 
         try {
-            $this->whatsapp->send($login->phone, Template::loginCode($code));
-        } catch (SendFailed $e) {
+            $this->sms->sendCode($login->phone, $code);
+        } catch (SmsFailed $e) {
             if ($e->everyone) {
-                Outage::noticed();
+                CodesDown::noticed();
             }
             report($e);
         }

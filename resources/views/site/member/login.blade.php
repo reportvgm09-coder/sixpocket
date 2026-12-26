@@ -7,7 +7,7 @@
             <h1 class="page-h">Sign in</h1>
 
             @if ($available)
-                <p class="lead">We’ll send a 6-digit code to your WhatsApp.</p>
+                <p class="lead">We’ll send a 6-digit code by SMS.</p>
                 <form method="POST" action="{{ route('member.login') }}">
                     @csrf
                     <label class="field @error('phone') bad @enderror">

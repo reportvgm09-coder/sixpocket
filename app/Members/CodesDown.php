@@ -1,16 +1,16 @@
 <?php
 
-namespace App\WhatsApp;
+namespace App\Members;
 
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Remembers for two minutes that WhatsApp isn't taking messages, so the
+ * Remembers for two minutes that the SMS service isn't sending, so the
  * login page can say so instead of leaving people waiting for a code.
  */
-final class Outage
+final class CodesDown
 {
-    private const KEY = 'whatsapp:down';
+    private const KEY = 'member-codes:down';
 
     public static function noticed(): void
     {

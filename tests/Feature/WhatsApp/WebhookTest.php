@@ -176,6 +176,7 @@ it('still sends login codes to someone who stopped messages', function () {
     $ravi = signInMember(HOOK_FROM);
     $ravi->update(['messages_stopped_at' => now()]);
     $this->flushSession();
+    $sms = fakeSms();
     $this->withCookie('member', 'none')->post('/member/login', ['phone' => HOOK_FROM]);
-    expect($this->wa->names())->toBe(['login_code']);
+    expect($sms->sent)->toHaveCount(1)->and($this->wa->sent)->toBe([]);
 });

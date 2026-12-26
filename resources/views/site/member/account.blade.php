@@ -15,9 +15,11 @@
             <h1 class="page-h">{{ $customer->displayName() }}</h1>
             <p class="member-type">{{ $label }}{{ $label === 'Exclusive' ? ' member' : '' }}</p>
 
-            @if ($balance !== 0)
-                <p class="note warn">{{ $balance > 0 ? 'You owe '.Money::format($balance).'. Pay at the counter.' : 'The club owes you '.Money::format(-$balance).'.' }}</p>
-            @endif
+            <section class="owed {{ $balance > 0 ? 'is-owing' : '' }}" aria-label="Balance">
+                <span>{{ $balance < 0 ? 'The club owes you' : 'You owe' }}</span>
+                <strong>{{ Money::format(abs($balance)) }}</strong>
+                <small>{{ $balance > 0 ? 'Pay at the counter' : ($balance < 0 ? 'Ask at the counter' : 'Nothing to pay') }}</small>
+            </section>
 
             <a class="btn btn-pink member-book" href="{{ route('home') }}#book">Book a table</a>
 

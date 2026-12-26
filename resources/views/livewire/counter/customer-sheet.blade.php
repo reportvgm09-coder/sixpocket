@@ -25,7 +25,7 @@
                 <input class="inp" wire:model="memberName" autocomplete="off" maxlength="40" placeholder="Their name" aria-label="Their name">
             @endif
             <button type="button" class="btn btn-ghost btn-block" wire:click="makeMember" wire:loading.attr="disabled">Make member</button>
-            <p class="muted-line">Members sign in on the website with a WhatsApp code and book without typing.</p>
+            <p class="muted-line">Members sign in on the website with an SMS code and book without typing.</p>
         </fieldset>
     @endif
 

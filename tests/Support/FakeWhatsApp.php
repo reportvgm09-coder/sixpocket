@@ -58,12 +58,4 @@ final class FakeWhatsApp implements WhatsApp
     {
         return array_map(fn (array $m) => $m['template']->name, $this->sent);
     }
-
-    /** The code in the last login message. */
-    public function lastCode(): ?string
-    {
-        $codes = array_filter($this->sent, fn (array $m) => $m['template']->name === 'login_code');
-
-        return $codes === [] ? null : end($codes)['template']->body[0];
-    }
 }
