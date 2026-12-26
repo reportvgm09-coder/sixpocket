@@ -5,6 +5,7 @@
     $state = $s['state'];
     $label = ['free' => 'Free', 'booked' => 'Booked', 'in_use' => 'Playing', 'blocked' => 'Blocked', 'off' => 'Off'][$state];
     $session = $s['session'] ?? null;
+    $light = $lights[$s['id']] ?? null;
     $next = $s['next'];
     $nextAt = $next ? Carbon::parse($next['starts_at']) : null;
     $mode = $session['mode'] ?? ($state === 'booked' ? $next['mode'] : null);
@@ -36,6 +37,9 @@
             <span>{{ $session['customer'] ?? 'Walk-in' }}</span>
             <span class="{{ $late ? 'late' : '' }}">{{ $until ? ($late ? 'over since '.$until->format('g:i A') : 'till '.$until->format('g:i A')) : 'open' }}</span>
         </p>
+        @if ($light)
+            @include('livewire.counter.card-light', ['light' => $light, 'playing' => true, 'id' => $s['id'], 'name' => $s['name']])
+        @endif
         @if ($s['overrun'])
             <button type="button" class="card-warn" wire:click="openBooking('{{ $next['id'] }}')">
                 <svg aria-hidden="true"><use href="#i-alert"/></svg>{{ $next['customer'] ?? 'A booking' }} booked {{ $nextAt->format('g:i A') }}
@@ -63,6 +67,9 @@
             <span>{{ $next['code'] }} · {{ $next['source'] === 'phone' ? 'by phone' : 'online' }}</span>
             <span class="{{ $wait < 0 ? 'late' : '' }}">{{ $wait > 0 ? "in {$wait} min" : ($wait === 0 ? 'due now' : abs($wait).' min late') }}</span>
         </p>
+        @if ($light)
+            @include('livewire.counter.card-light', ['light' => $light, 'playing' => false, 'id' => $s['id'], 'name' => $s['name']])
+        @endif
         @if ($next['no_shows'] >= 2)
             <p class="flag"><svg aria-hidden="true"><use href="#i-alert"/></svg>{{ $next['no_shows'] }} no-shows on this number</p>
         @endif
@@ -77,13 +84,20 @@
     @elseif ($state === 'blocked')
         <p class="card-note"><svg aria-hidden="true"><use href="#i-lock"/></svg>{{ $s['block']['reason'] }}</p>
         <p class="card-meta"><span>{{ $s['block']['until'] ? 'till '.Carbon::parse($s['block']['until'])->format('g:i A') : 'until unblocked' }}</span></p>
+        @if ($light)
+            @include('livewire.counter.card-light', ['light' => $light, 'playing' => false, 'id' => $s['id'], 'name' => $s['name']])
+        @endif
         <div class="card-actions">
             <button type="button" class="btn btn-ghost" wire:click="unblock({{ $s['id'] }})">Unblock</button>
         </div>
     @elseif ($state === 'off')
         <p class="card-note">Switched off by the owner.</p>
     @else
-        <p class="card-idle">Lights off · ready</p>
+        @if ($light)
+            @include('livewire.counter.card-light', ['light' => $light, 'playing' => false, 'id' => $s['id'], 'name' => $s['name'], 'idle' => $light['noun'] === 'TV' ? 'TV off · ready' : 'Light off · ready'])
+        @else
+            <p class="card-idle">Lights off · ready</p>
+        @endif
         @if ($next)
             <p class="card-next">Next: {{ $next['customer'] ?? 'booking' }} · {{ $nextAt->format('g:i A') }}</p>
         @endif

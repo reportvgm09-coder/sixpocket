@@ -3,13 +3,16 @@
 namespace App\Livewire\Concerns;
 
 use App\Counter\CounterException;
+use App\Enums\Game;
 use App\Hub\SecretBox;
 use App\Lights\BoardAddress;
 use App\Lights\WantedLights;
+use App\Models\Activity;
 use App\Models\LightBoard;
 use App\Models\LightChannel;
 use App\Models\Station;
 use App\Support\Mode;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -153,6 +156,60 @@ trait ManagesLights
             $channel->update(['test_until' => now()->addSeconds((int) config('sixpocket.lights.test_seconds'))]);
             $this->toast("{$station->name} should come on for a moment.");
         });
+    }
+
+    /** Lights a table nobody is playing on, for cleaning or a repair. */
+    public function lightOn(int $stationId): void
+    {
+        $this->byHand($stationId, true);
+    }
+
+    public function lightOff(int $stationId): void
+    {
+        $this->byHand($stationId, false);
+    }
+
+    private function byHand(int $stationId, bool $on): void
+    {
+        if (! Mode::isHub()) {
+            return;
+        }
+
+        $this->attempt(function () use ($stationId, $on) {
+            $station = $this->station($stationId);
+            $channel = $this->channelFor($station) ?? throw new CounterException("{$station->name} has no relay.");
+            if ($channel->isPlayedOn()) {
+                throw new CounterException("The light follows the clock while {$station->name} is being played on.");
+            }
+
+            $until = $on ? now()->addMinutes((int) config('sixpocket.lights.hand_minutes')) : null;
+            $channel->update(['hand_until' => $until]);
+            Activity::record($on ? 'light.on' : 'light.off', $station, $this->user(), array_filter(['until' => $until?->toIso8601String()]));
+        });
+    }
+
+    /**
+     * What each card says about its light, by station. A board that hasn't
+     * answered lately, or a lights process that has stopped, is a warning.
+     *
+     * @return array<int, array{noun: string, on: ?bool, hand_until: ?CarbonInterface, warning: bool}>
+     */
+    private function lights(CarbonInterface $now): array
+    {
+        if (! Mode::isHub()) {
+            return [];
+        }
+
+        $games = $this->club()->stations()->pluck('game', 'id');
+        $limit = $now->copy()->subSeconds((int) config('sixpocket.lights.warn_after_seconds'));
+
+        return LightChannel::with('board')->whereIn('station_id', $games->keys())->get()
+            ->mapWithKeys(fn (LightChannel $channel) => [$channel->station_id => [
+                'noun' => $games[$channel->station_id] === Game::Ps5 ? 'TV' : 'Light',
+                'on' => $channel->is_on,
+                'hand_until' => $channel->hand_until?->greaterThan($now) ? $channel->hand_until : null,
+                'warning' => ($channel->board->last_answered_at ?? $channel->board->created_at)->lessThan($limit),
+            ]])->all();
     }
 
     private function lightsData(): array

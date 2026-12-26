@@ -908,6 +908,7 @@ class Counter extends Component
             'failedSlips' => $hub === null ? collect() : KitchenSlip::where('club_id', $this->club()->id)
                 ->whereNull('printed_at')->whereNull('dismissed_at')->orderBy('created_at')->get(),
             'owner' => Gate::allows('use-owner-pages'),
+            'lights' => $this->lights($now),
             'waiting' => count(array_filter($board['open_bills'], fn ($b) => ! $b['running'])),
         ] + $this->sheetData($board, $now));
     }

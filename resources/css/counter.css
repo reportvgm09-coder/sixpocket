@@ -1137,6 +1137,36 @@ select.inp + .btn {
 }
 
 /* ---------- lights ---------- */
+.card-light {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.card-light.is-idle {
+    flex: 1;
+    font-size: 15px;
+}
+
+.card-light span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.card-light svg {
+    width: 16px;
+    height: 16px;
+    color: #ffe9b0;
+}
+
+.card-light .btn {
+    flex: none;
+}
+
 .lt-board,
 .lt-row {
     display: flex;
