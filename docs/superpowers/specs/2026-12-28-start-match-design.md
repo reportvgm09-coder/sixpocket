@@ -1,4 +1,4 @@
-# Starting a match: booking code, members, teams and a customer screen
+# Starting a match: booking code, members and teams
 
 Status: waiting for approval. "[my call]" marks a decision the client hasn't made.
 
@@ -6,11 +6,12 @@ Status: waiting for approval. "[my call]" marks a decision the client hasn't mad
 
 Starting a table is one tap today, and a game stores one name. The client wants
 the person who booked to prove it with their code, and wants to know which
-members played, in which teams. Staff start tables on the counter; customers
-can also start their own on a customer screen.
+members played, in which teams. A table can be started from three places only:
+the counter, a staff login on the website, and the owner's login on the website.
+Customers never start a table.
 
 **Not in this change:** scores, winners, rankings, splitting a bill between
-players, starting a table from the customer's own phone, a second monitor.
+players, any screen for customers to start a table.
 
 ## 2. The steps
 
@@ -19,8 +20,8 @@ players, starting a table from the customer's own phone, a second monitor.
 - "SP-" is already there; 4 characters to type, capitals or not.
 - Wrong code: "That code isn't for this table." If it belongs to another of
   today's bookings, it says which table and time. A cancelled or used code says so.
-- **Skip code** is for staff only (section 4). Every skip goes in the activity
-  log with who did it.
+- **Skip code** is there because only staff and the owner can open these screens.
+  Every skip goes in the activity log with who did it and from where.
 - A free table skips this step. "I have a booking code" is there for someone
   who comes early. [my call]
 
@@ -55,55 +56,58 @@ stay: a booking that would clash, and a no-show who arrives late.
 - Staff can change the players while the game runs, from the "..." menu. [my call]
 - Deleting a customer's details turns them into "Guest" in past games.
 
-## 4. Counter and customer screen
+## 4. The three places
 
-| | Counter (staff) | Customer screen |
-|---|---|---|
-| Sees | Everything, as today | The six tables: free, booked or playing |
-| Bills, cash, numbers, names on tables | Yes | Never |
-| Booked table | Code, or tap **Skip code** | Code, or a staff PIN |
-| Free table | Start | Needs a staff PIN [my call] |
-| Adding a member | By name or number | By full mobile number; then only their first name shows |
-| Stop a table, bills | Yes | No |
+| | Counter (club PC) | Staff login, website | Owner login, website |
+|---|---|---|---|
+| Start a table, all three steps | Yes | Yes | Yes |
+| Skip the code | Yes, logged | Yes, logged | Yes, logged |
+| Stop, bill, take payment | Yes | At the counter [my call] | At the counter [my call] |
+| Needs internet | No | Yes | Yes |
 
-- **Where it runs:** in the club PC app, because only the PC can start tables
-  once it is connected. Staff tap **Customer screen** on the counter, and that
-  screen turns into it. It works without internet.
-- **Getting back** needs a staff PIN. Closing or restarting the app opens the
-  customer screen again if it was on, not the counter.
-- **Free tables need a PIN** so nobody can start a table and walk off unseen.
-- It returns to the six tables after 60 seconds without a touch.
-- 5 wrong codes or PINs: it waits 1 minute and says to ask the staff.
-- On the counter, a table a customer started is marked "Started by customer"
-  until staff open it.
+**Today** the website's counter is switched off while a club PC is connected,
+because two places changing the same tables would disagree. So:
 
-**Staff PIN:** 4 digits, one per person, no two the same. The owner sets it on the
-Staff page. It is stored scrambled, never shown again, and works only on the
-customer screen. No PIN set: that person can't unlock it. The counter refuses
-to switch until at least one person on the PC has a PIN.
+- Staff and the owner get a **Tables** page on the website: the six tables,
+  live, with **Start** on the free and booked ones. The owner also reaches it
+  from Home in the owner pages.
+- Pressing **Start** sends the request to the club PC. The PC checks it against
+  what is really happening at the club, starts the table and its light, and
+  answers. It normally takes about 5 seconds; the page shows "Starting...".
+- The clock starts when the PC starts the table, not when the button is pressed.
+- If someone at the counter was faster: "Pool 2 is already playing."
+- If the PC doesn't answer in 30 seconds, the request is dropped and can't start
+  the table later: "The club PC isn't answering. Start it at the counter."
+- The activity log says who started the table and from which of the three places.
+- A club without a PC keeps the whole counter on the website, as now, with the
+  new steps.
+
+Stopping and payment stay at the counter because that is where the customer
+pays, the cash drawer is and bills are numbered.
 
 ## 5. Approaches
 
-1. **Both screens in the PC app, sharing the same steps (chosen).** Works
-   offline, nothing to buy, one set of rules. Cost: with one screen, staff and
-   customers take turns.
-2. A tablet or the customer's phone through the website. More convenient, but
-   the website can't start tables while the PC runs them, and it would stop
-   working without internet.
-3. A separate app on a tablet talking to the PC over Wi-Fi. The best fit for a
-   busy club, but the PC app would have to accept connections from the club's
-   network, which needs its own security work. Can come later.
+1. **The website asks the club PC (chosen).** One place decides, so a table can't
+   be started twice, and the counter keeps working without internet. Cost: about
+   5 seconds, and it needs the PC to be on.
+2. The website starts tables by itself and tells the PC. Instant, but both could
+   start the same table, and the lights and clock would lag or disagree.
+3. Only the counter starts tables. Simplest, but not what the client wants.
 
 ## 6. For the builder
 
 - New table for a game's players (session, customer or none, team, position),
   written on the PC and sent up, carrying the customer as bills do. A kind of
-  match on the session. The PIN is a hash on the user, sent down.
+  match on the session.
+- Start requests live on the website and are handed out in the PC's normal sync,
+  once. The request's id becomes the session's id, so a lost answer can't
+  start a table twice.
 - Starting and checking in keep their present locks and rules; players are
   saved in the same transaction.
-- Update the website before the PC app.
+- Update the website before the PC app. With an older app on the PC, the
+  website's Start stays off and says to update it.
 - Tests to include: a code for another table; a skip in the log; the same member
-  twice; 3 players; a guest booker; a PS5 price with 1 and 2 players; the
-  customer screen refusing every counter action without a PIN; its table page never
-  containing a name, number or bill; players arriving on the website after
-  playing offline; an older PC app still syncing.
+  twice; 3 players; a guest booker; a PS5 price with 1 and 2 players; two people
+  starting one table at once; a request the PC picks up too late; an answer
+  that gets lost; a customer or member login refused; players arriving on the
+  website after playing offline; an older PC app still syncing.
