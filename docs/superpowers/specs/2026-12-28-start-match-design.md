@@ -60,10 +60,10 @@ stay: a booking that would clash, and a no-show who arrives late.
 | | Counter (staff) | Customer screen |
 |---|---|---|
 | Sees | Everything, as today | The six tables: free, booked or playing |
-| Bills, cash, names, numbers | Yes | Never |
+| Bills, cash, numbers, names on tables | Yes | Never |
 | Booked table | Code, or tap **Skip code** | Code, or a staff PIN |
 | Free table | Start | Needs a staff PIN [my call] |
-| Finding a member | By name or number | By full mobile number only |
+| Adding a member | By name or number | By full mobile number; then only their first name shows |
 | Stop a table, bills | Yes | No |
 
 - **Where it runs:** in the club PC app, because only the PC can start tables
@@ -104,6 +104,6 @@ to switch until at least one person on the PC has a PIN.
 - Update the website before the PC app.
 - Tests to include: a code for another table; a skip in the log; the same member
   twice; 3 players; a guest booker; a PS5 price with 1 and 2 players; the
-  customer screen refusing every counter action without a PIN; its page never
+  customer screen refusing every counter action without a PIN; its table page never
   containing a name, number or bill; players arriving on the website after
   playing offline; an older PC app still syncing.
