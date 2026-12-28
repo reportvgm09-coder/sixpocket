@@ -11,8 +11,7 @@ the counter, a staff login on the website, and the owner's login on the website.
 Staff and the owner can also stop it, bill it and take payment from the website.
 Customers never start a table.
 
-**Not in this change:** scores, winners, rankings, splitting a bill between
-players, any screen for customers to start a table.
+**Not in this change:** scores, winners, rankings, any screen for customers to start a table.
 
 ## 2. The steps
 
@@ -49,21 +48,58 @@ stay: a booking that would clash, and a no-show who arrives late.
 ## 3. What is kept
 
 - Each game stores its kind of match and its players: member or guest, and team.
-- One bill, in player 1's name when they're a member, else the first member's.
-  Staff can change it before payment, as today. [my call]
-- The game counts as one visit for every member who played. Only the person
-  billed sees the bill. My account shows the others "Played: Snooker 1, 26 Dec". [my call]
+- While the game runs there is one open bill. Who it belongs to is decided when
+  the table is closed (section 4).
+- The game counts as one visit for every member who played. Each person
+  sees only their own bill. My account shows the others "Played: Snooker 1, 26 Dec". [my call]
 - The table's card shows the players: "Arjun & Kabir v Meera & Guest".
 - Staff can change the players while the game runs, from the "..." menu. [my call]
 - Deleting a customer's details turns them into "Guest" in past games.
 
-## 4. The three places
+## 4. Closing the table
+
+**Stop & bill** stops the clock and frees the table at once. What follows depends
+on the kind of match.
+
+**Members match: "Who pays?"** The players are listed, all ticked.
+- One ticked: that player gets the whole bill.
+- All ticked: split equally, a bill for each player. In a team match that is 4 bills.
+- Two or three ticked: split between those, for "losers pay". [my call]
+- A café item can be given to one player; the rest is shared. [my call]
+- Shares always add up to the full bill. The odd paise go to the first player.
+
+**Then each share:**
+
+| Who | What happens |
+|---|---|
+| Member who can play on credit | Goes on their account. Staff can take cash, UPI or card instead. |
+| Member who can't, or whose share would pass the club's limit | Pays now. **[open: see below]** |
+| Guest | Pays now. Never goes on an account. |
+
+- The screen lists who still has to pay, and staff take each payment there.
+  Until then that person's bill stays in **Open bills**, marked "To pay now".
+- Each bill has its own GST bill number and can be printed or sent on WhatsApp.
+  A member sees theirs in My account.
+
+**Non-members match:** the bill goes to the person who booked, with their name and
+number on it. If they are a member who can play on credit, it can go on their
+account; otherwise they pay now. A walk-in with no booking pays now. No "Who
+pays?" question.
+
+**Undoing a split:** staff can go back to "Who pays?" until the first share is
+paid or put on an account. After that the owner cancels a bill, as today. [my call]
+
+**[open] Do all members get an account?** This design keeps the owner's switch:
+only members the owner allowed can owe money. The other way is that every
+member's share goes on their account without a switch.
+
+## 5. The three places
 
 | | Counter (club PC) | Staff login, website | Owner login, website |
 |---|---|---|---|
 | Start a table, all three steps | Yes | Yes | Yes |
 | Skip the code (logged) | Yes | Yes | Yes |
-| Stop the clock | Yes | Yes | Yes |
+| Stop the clock, choose who pays or split | Yes | Yes | Yes |
 | Bill: add or remove café items, discount, change the customer | Yes | Yes | Yes |
 | Payment: cash, UPI, card, credit, split | Yes | Yes | Yes |
 | Send the bill on WhatsApp | Yes | Yes | Yes |
@@ -104,7 +140,7 @@ because two places changing the same tables would disagree. So:
 be put there. The cash count lists it as "taken on the website by" with the name. [my call]
 Bill numbers still come from the PC only, so they stay in one unbroken run.
 
-## 5. Approaches
+## 6. Approaches
 
 1. **The website asks the club PC (chosen).** One place decides, so a table can't
    be started twice or a bill paid twice, bill numbers stay in order, and the
@@ -114,7 +150,7 @@ Bill numbers still come from the PC only, so they stay in one unbroken run.
    payment for one bill or give two bills the same number.
 3. Only the counter. Simplest, but not what the client wants.
 
-## 6. For the builder
+## 7. For the builder
 
 - New table for a game's players (session, customer or none, team, position),
   written on the PC and sent up, carrying the customer as bills do. A kind of
@@ -125,13 +161,16 @@ Bill numbers still come from the PC only, so they stay in one unbroken run.
 - The PC runs them through the counter's present actions, as the person who
   asked, so every rule, lock and refusal is the same. It checks again that the
   person is still active and still has that role.
+- A split makes one bill per payer in one transaction, sharing each line and its
+  GST, so reports and the GST total equal the unsplit bill.
 - Payment sends the total the person saw; the PC refuses when it differs.
 - Update the website before the PC app. With an older app on the PC, the
   website's buttons stay off and say to update it.
 - Tests to include: a code for another table; a skip in the log; the same member
   twice; 3 players; a guest booker; a PS5 price with 1 and 2 players; two people
   starting one table at once; a payment sent twice; a payment after the bill
-  changed; credit over the club's limit from the website; a request picked up
+  changed; a split whose shares don't divide evenly; a guest's share refused on an
+  account; a share over the club's limit; a split sent twice; credit over the club's limit from the website; a request picked up
   too late; an answer that gets lost; a customer, a member or a switched-off
   staff login refused; players arriving on the website after playing offline;
   an older PC app still syncing.
