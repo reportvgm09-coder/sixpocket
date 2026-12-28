@@ -1,6 +1,6 @@
 # Starting a match: booking code, members and teams
 
-Status: waiting for approval. "[my call]" marks a decision the client hasn't made.
+Status: approved 28 December 2026. "[my call]" marks a decision the client hasn't made.
 
 ## 1. Why
 
