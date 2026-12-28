@@ -66,7 +66,8 @@ on the kind of match.
 - All ticked: split equally, a bill for each player. In a team match that is 4 bills.
 - Two or three ticked: split between those, for "losers pay". [my call]
 - A café item can be given to one player; the rest is shared. [my call]
-- Shares always add up to the full bill. The odd paise go to the first player.
+- Shares are in whole rupees, like every bill, and always add up to the full bill.
+  Leftover rupees go one each from the first player down (₹350 by 4: 88, 88, 87, 87).
 
 **Then each share:**
 
