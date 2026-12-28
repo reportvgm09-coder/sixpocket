@@ -73,8 +73,8 @@ on the kind of match.
 
 | Who | What happens |
 |---|---|
-| Member who can play on credit | Goes on their account. Staff can take cash, UPI or card instead. |
-| Member who can't, or whose share would pass the club's limit | Pays now. **[open: see below]** |
+| Member | Goes on their account. Staff can tap it to "Pays now" first, for cash, UPI or card. |
+| Member whose share would pass the club's limit | Pays now |
 | Guest | Pays now. Never goes on an account. |
 
 - The screen lists who still has to pay, and staff take each payment there.
@@ -83,16 +83,17 @@ on the kind of match.
   A member sees theirs in My account.
 
 **Non-members match:** the bill goes to the person who booked, with their name and
-number on it. If they are a member who can play on credit, it can go on their
-account; otherwise they pay now. A walk-in with no booking pays now. No "Who
+number on it. If they are a member, it goes on their account unless
+staff take a payment; otherwise they pay now. A walk-in with no booking pays now. No "Who
 pays?" question.
 
 **Undoing a split:** staff can go back to "Who pays?" until the first share is
 paid or put on an account. After that the owner cancels a bill, as today. [my call]
 
-**[open] Do all members get an account?** This design keeps the owner's switch:
-only members the owner allowed can owe money. The other way is that every
-member's share goes on their account without a switch.
+**Every member has an account.** [decided by the user, 28 December] The "Can play
+on credit" switch goes away: any member can owe up to the club's limit, which the
+owner sets in Booking rules. Ending a membership stops new credit, as today.
+Staff can add members, so staff can now let someone owe up to the limit.
 
 ## 5. The three places
 
@@ -162,8 +163,9 @@ Bill numbers still come from the PC only, so they stay in one unbroken run.
 - The PC runs them through the counter's present actions, as the person who
   asked, so every rule, lock and refusal is the same. It checks again that the
   person is still active and still has that role.
-- A split makes one bill per payer in one transaction, sharing each line and its
-  GST, so reports and the GST total equal the unsplit bill.
+- A split makes one bill per payer in one transaction, sharing each line. The
+  totals add up to the unsplit bill exactly. GST is worked out on each bill, so its
+  sum can differ from the unsplit bill's by a few paise.
 - Payment sends the total the person saw; the PC refuses when it differs.
 - Update the website before the PC app. With an older app on the PC, the
   website's buttons stay off and say to update it.
