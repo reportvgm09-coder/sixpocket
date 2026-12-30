@@ -6,8 +6,9 @@
 # -Demo runs the whole system instead: the website, and beside it the club PC's
 # counter with its sync and its lights. It keeps its own data
 # (database/demo-*.sqlite), so the development copy's stays as it is.
+# -Share, with -Demo, also answers other devices on the same Wi-Fi, like an iPad.
 # Plain ASCII on purpose: Windows PowerShell 5 misreads anything else.
-param([switch]$Check, [switch]$Reset, [switch]$Demo)
+param([switch]$Check, [switch]$Reset, [switch]$Demo, [switch]$Share)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -40,7 +41,13 @@ function Test-Port($port) {
 }
 
 $running = @()
+$listen = if ($Demo -and $Share) { '0.0.0.0' } else { '127.0.0.1' }
 try {
+    if ($Demo -and $Share) {
+        # This PC's address on the network that has a router.
+        $lan = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | ForEach-Object { $_.IPv4Address.IPAddress } | Select-Object -First 1
+        if (-not $lan) { throw 'This PC is not on a network. Join the Wi-Fi first.' }
+    }
     if (Test-Port 8000) { throw 'Something already runs on port 8000. Is the dev copy open in another window? Close it first.' }
     if ($Demo -and (Test-Port 8001)) { throw 'Something already runs on port 8001. Close the other demo window first.' }
 
@@ -119,7 +126,7 @@ try {
         # Finished styles, not live ones: nothing reloads in front of the client.
         Say 'Building the screens...'
         Run 'Building the screens' { npm.cmd run build }
-        $running += Start-Process 'php.exe' 'artisan serve --host=127.0.0.1 --port=8000 --no-reload' -PassThru -NoNewWindow
+        $running += Start-Process 'php.exe' "artisan serve --host=$listen --port=8000 --no-reload" -PassThru -NoNewWindow
         $until = (Get-Date).AddSeconds(60)
         while (-not (Test-Port 8000)) {
             if ($running[0].HasExited -or (Get-Date) -gt $until) { throw 'The website did not start. The reason is above.' }
@@ -148,7 +155,7 @@ try {
             if ($fresh) { Remove-Item $pcDb } # so the next start pairs again
             throw
         }
-        $running += Start-Process 'php.exe' 'artisan serve --host=127.0.0.1 --port=8001 --no-reload' -PassThru -NoNewWindow
+        $running += Start-Process 'php.exe' "artisan serve --host=$listen --port=8001 --no-reload" -PassThru -NoNewWindow
         $running += Start-Process 'php.exe' 'artisan sixpocket:sync --loop' -PassThru -NoNewWindow
         $running += Start-Process 'php.exe' 'artisan sixpocket:lights --loop' -PassThru -NoNewWindow
     }
@@ -165,6 +172,7 @@ try {
     if ($Check -and $Demo) {
         if ((Get-Text "$site/menu") -notmatch 'menu-cards') { throw 'The website does not answer.' }
         if ((Get-Text "$pc/login") -notmatch 'password') { throw 'The club PC does not show its sign-in page.' }
+        if ($Share -and (Get-Text "http://${lan}:8001/login") -notmatch 'password') { throw 'The counter does not answer on the network.' }
         Start-Sleep -Seconds 6
         if ($running | Where-Object { $_.HasExited }) { throw 'A program stopped. The reason is above.' }
         Say 'Demo check passed.'
@@ -182,6 +190,12 @@ try {
     $open = if ($Demo) { "$pc/counter" } else { "$site/counter" }
     if ($Demo) { Say "Club PC counter: $open    Website: $site" } else { Say "The dev copy is running at $open" }
     Write-Host 'Staff: 91234 56789   Owner: 98765 43210   Password: sixpocket-demo'
+    if ($Demo -and $Share) {
+        Say "On the iPad, on the same Wi-Fi, open Safari and type:"
+        Write-Host "  Counter:  http://${lan}:8001"
+        Write-Host "  Website:  http://${lan}:8000"
+        Write-Host 'If Windows asks about PHP and the network, press Allow. Anyone on this Wi-Fi can open these pages while this window is open.'
+    }
     Write-Host 'Leave this window open. Press Ctrl+C here to stop.'
     if ($Demo) { Start-Process $site }
     Start-Process $open

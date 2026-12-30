@@ -89,6 +89,14 @@ touch the green terminals.
    add the board: a name, its address, its password. It says **Answering**.
 7. Choose the relay for each table and press **Test**: 3 seconds of light.
 
+## On an iPad
+
+Use **Start demo for iPad.bat** instead. The PC still runs everything and must
+stay on and awake; the iPad, on the same Wi-Fi, opens the address its window
+shows (like `http://192.168.1.20:8001`) in Safari. If Windows asks about PHP and
+the network, press **Allow**. Anyone on that Wi-Fi can open the demo, so close
+the window afterwards.
+
 ## The show
 
 1. The website on a phone-sized window: book a table.
