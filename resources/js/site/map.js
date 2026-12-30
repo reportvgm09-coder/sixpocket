@@ -216,8 +216,8 @@ export function createMap({ floor, ovl, stations, stateOf, onPick, turned = fals
         const walls = document.createElement('div');
         walls.className = 'walls';
         const [len, dep] = [ROOM, 330];
-        walls.innerHTML = box(-10, -24, len + 20, 10, 0, 62, 'wall back') + box(-10, -14, 10, dep + 14, 0, 62, 'wall')
-            + box(len, -14, 10, dep + 14, 0, 62, 'wall right') + box(-10, dep, len + 20, 8, 0, 10, 'wall');
+        walls.innerHTML = box(-10, -13, len + 20, 10, 0, 62, 'wall back') + box(-10, -3, 10, dep + 3, 0, 62, 'wall')
+            + box(len, -3, 10, dep + 3, 0, 62, 'wall right') + box(-10, dep, len + 20, 8, 0, 10, 'wall');
         floor.appendChild(walls);
     }
 

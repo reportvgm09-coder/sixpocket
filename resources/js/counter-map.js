@@ -20,7 +20,7 @@ function fit(mapEl, floor) {
     const tag = wide ? 40 : 30; // a name's height
     const edge = wide ? 24 : 8;
     const tvName = wide ? 112 : 82; // the last TV's name hangs off its left side
-    const pad = { l: edge, t: tag * 0.8, r: wide ? edge : 22, b: tag + 18 };
+    const pad = { l: edge, t: tag * 1.2, r: wide ? edge : 22, b: tag + 18 };
     const w = box.width - pad.l - pad.r;
     const h = box.height - pad.t - pad.b;
     const wrap = floor.parentElement;

@@ -36,3 +36,6 @@ easy to tap. The user drew the viewpoint on the mockup.
 - PS5 TVs show static when free and a football game when played, on the booking site too.
 - The view is square on, with walls round the room, a doorway for the entry, and a
   brighter floor. Unlit tables are dimmer than lit ones but clear to see.
+- Floor and walls have procedural noise (SVG feTurbulence, no photos) and ambient
+  occlusion: painted soft shade (`--ao` in counter.css) in the corners, along the
+  walls, under the furniture and at each table leg. Nothing is computed while it runs.
