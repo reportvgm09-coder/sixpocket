@@ -1588,7 +1588,10 @@ small.payer-how { display: block; margin-left: 36px; }
 .ctr-floor .map { display: none; }
 .has-map .map { display: block; height: 74vw; min-height: 240px; margin: 0 0 14px; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; }
 /* ambient occlusion: --ao is the falloff of the soft dark shade where two surfaces meet */
-.map.turned { --ao: rgba(4, 2, 8, 0.72), rgba(4, 2, 8, 0.38) 28%, rgba(4, 2, 8, 0.14) 62%, rgba(4, 2, 8, 0); --fz: 0deg; perspective: 1300px; perspective-origin: 50% 0; touch-action: auto; }
+.map.turned { --ao: rgba(4, 2, 8, 0.72), rgba(4, 2, 8, 0.38) 28%, rgba(4, 2, 8, 0.14) 62%, rgba(4, 2, 8, 0); --fz: 0deg; perspective: none; touch-action: auto; }
+/* the camera, and the ACES filmic tone curve over what it sees (filter in counter.blade.php; counter-map.js drops it on a slow PC) */
+.map.turned .scene { position: absolute; inset: 0; perspective: 1300px; perspective-origin: 50% 0; }
+.map.aces .scene, .map.aces .man { filter: url(#aces); }
 .map.turned .floor { width: 540px; height: 330px; left: -270px; top: -165px; --fz: 0deg; border-radius: 0; transform: scale(var(--zoom, 1)) rotateX(var(--fx));
     background: linear-gradient(var(--ao)) 0 0 / 100% 46px no-repeat, linear-gradient(90deg, var(--ao)) 0 0 / 40px 100% no-repeat, linear-gradient(270deg, var(--ao)) 100% 0 / 40px 100% no-repeat, linear-gradient(0deg, var(--ao)) 0 100% / 100% 18px no-repeat,
         linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 30px 30px, linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 30px 30px, url('../images/noise-floor.svg'), linear-gradient(#454250, #3a3745); }

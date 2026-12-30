@@ -5,6 +5,7 @@ import { createMap, escape } from './site/map.js';
 // the data-floor attribute; the map follows it.
 const VIEW = 'sixpocket.counter.view'; // 'cards' when this device hides the map
 const FRAME_MS = 40; // the players move in steps, so 25 frames a second is plenty
+const PLAIN = 'sixpocket.counter.plain'; // set for this session when the tone curve is too slow here
 const WIDE = '(min-width: 900px)';
 
 /**
@@ -50,6 +51,30 @@ function fit(mapEl, floor) {
     }
 }
 
+/**
+ * The ACES tone curve is redrawn with every frame, which a PC without a graphics
+ * card can't always keep up with. Once the page has settled, this times two
+ * seconds of frames and takes the curve off if there are under 25 a second.
+ */
+function toneMap(mapEl) {
+    if (sessionStorage.getItem(PLAIN)) return () => {};
+    mapEl.classList.add('aces');
+    let [prev, seen, frames, time] = [0, 0, 0, 0];
+    return (t) => {
+        const gap = t - prev;
+        prev = t;
+        if (time >= 2000 || gap > 500) return; // decided, or back from a hidden window
+        seen += gap;
+        if (seen < 1500) return;
+        frames++;
+        time += gap;
+        if (time >= 2000 && frames / time < 0.025) {
+            mapEl.classList.remove('aces');
+            sessionStorage.setItem(PLAIN, '1');
+        }
+    };
+}
+
 export const floorMap = () => ({
     ready: false,
     picked: null,
@@ -91,8 +116,10 @@ export const floorMap = () => ({
 
         new ResizeObserver(() => fit(this.$refs.map, this.$refs.floor)).observe(this.$refs.map);
 
+        const tone = toneMap(this.$refs.map);
         let last = 0;
         const frame = (t) => {
+            if (!this.cards) tone(t);
             if (!this.cards && t - last >= FRAME_MS) {
                 last = t;
                 map.tick(t);

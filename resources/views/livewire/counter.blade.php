@@ -114,7 +114,9 @@
              data-floor="{{ json_encode($floor, JSON_UNESCAPED_UNICODE) }}" x-on:keydown.escape.window="picked = null">
         <button type="button" class="floor-switch" x-cloak x-show="ready" x-on:click="toggle()" x-text="cards ? 'Show map' : 'Hide map'"></button>
         <div class="map turned" x-ref="map" wire:ignore role="group" aria-label="Floor map">
-            <div class="map-wrap"><div class="floor" x-ref="floor"><div class="f-edge"></div><div class="f-edge r"></div></div></div>
+            {{-- ACES filmic tone mapping (Narkowicz's fit, exposure 1.25) as a lookup table on sRGB values; the names stay outside it --}}
+            <svg width="0" height="0" aria-hidden="true" style="position:absolute"><filter id="aces" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues=".000 .008 .019 .037 .063 .092 .125 .161 .199 .240 .281 .324 .367 .410 .451 .492 .530 .567 .602 .634 .664 .691 .716 .739 .761 .780 .797 .813 .828 .841 .853 .864 .874 .883 .892 .900 .907 .913 .919 .924 .929"/><feFuncG type="table" tableValues=".000 .008 .019 .037 .063 .092 .125 .161 .199 .240 .281 .324 .367 .410 .451 .492 .530 .567 .602 .634 .664 .691 .716 .739 .761 .780 .797 .813 .828 .841 .853 .864 .874 .883 .892 .900 .907 .913 .919 .924 .929"/><feFuncB type="table" tableValues=".000 .008 .019 .037 .063 .092 .125 .161 .199 .240 .281 .324 .367 .410 .451 .492 .530 .567 .602 .634 .664 .691 .716 .739 .761 .780 .797 .813 .828 .841 .853 .864 .874 .883 .892 .900 .907 .913 .919 .924 .929"/></feComponentTransfer></filter></svg>
+            <div class="scene"><div class="map-wrap"><div class="floor" x-ref="floor"><div class="f-edge"></div><div class="f-edge r"></div></div></div></div>
             <div class="ovl" x-ref="ovl"></div>
         </div>
         <p class="floor-hint" x-show="picked === null">Tap a table to start it or open its bill</p>

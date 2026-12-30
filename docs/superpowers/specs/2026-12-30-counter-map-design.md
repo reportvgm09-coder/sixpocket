@@ -39,3 +39,7 @@ easy to tap. The user drew the viewpoint on the mockup.
 - Floor and walls have procedural noise (SVG feTurbulence, no photos) and ambient
   occlusion: painted soft shade (`--ao` in counter.css) in the corners, along the
   walls, under the furniture and at each table leg. Nothing is computed while it runs.
+- Tables in play light the floor round them; a PS5 in play glows blue.
+- ACES filmic tone curve (Narkowicz's fit, exposure 1.25) over the scene and players,
+  not the names. It is an SVG lookup on 8-bit colours, not HDR. A device that can't
+  hold 25 frames a second with it drops it until the app is opened again.
