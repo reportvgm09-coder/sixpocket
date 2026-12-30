@@ -1594,7 +1594,7 @@ small.payer-how { display: block; margin-left: 36px; }
 .map.turned .st.sel .glow { opacity: 1; background: radial-gradient(closest-side, rgba(250, 2, 107, 0.55), transparent); }
 .map.turned .hit { inset: 0 -10px -12px; } /* nothing extra at the back, where the next table or sofa shows */
 .map.turned .st.ps .hit { inset: -4px; }
-.map.turned .man.sitback { clip-path: inset(0 0 78px); } /* the sofa's back hides the rest */
+.map.turned .man.sitback { clip-path: inset(0 0 92px); } /* the sofa's back hides the rest */
 .map.turned .cafe-bx .t { border-right: 0; border-bottom: 3px solid var(--pink); }
 .map.turned .cafe-bx .t span { writing-mode: horizontal-tb; }
 .map.turned .cafe-bx .f { box-shadow: inset 0 2px 0 var(--pink); }

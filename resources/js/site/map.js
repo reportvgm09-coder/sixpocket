@@ -127,12 +127,12 @@ export function bayHTML(el, o) {
     } else if (turned) {
         // TV on the far wall, the player's back to you (cut off where the sofa hides him: see counter.css)
         const cx = w / 2;
-        s += `<div class="tv2" style="left:${px(cx - 28)};width:56px;top:-36px;height:32px;--tz:6px"></div>`;
+        s += `<div class="tv2" style="left:${px(cx - 32)};width:64px;top:-46px;height:42px;--tz:8px"></div>`;
         if (play) {
             s += anc('m0', cx, h * 0.72) + anc('m1', cx + 40, h * 0.72);
         }
         s += box(cx - 20, h * 0.56, 40, 20, 0, 18, 'couch') + box(cx - 20, h * 0.56 + 20, 40, 5, 0, 34, 'couch bk');
-        s += lab === 'side' ? anc('lab', cx - 28, -4, 22) : anc('lab', cx, -4, 42);
+        s += lab === 'side' ? anc('lab', cx - 32, -4, 28) : anc('lab', cx, -4, 52);
     } else {
         s += '<div class="tvw" style="left:30px;top:3px"><div class="tv"></div></div>'; // angled off the wall so you can see the screen
         s += box(34, 9, 26, 40, 0, 25, 'couch') + box(60, 9, 5, 40, 0, 46, 'couch bk');
@@ -181,7 +181,7 @@ export function createMap({ floor, ovl, stations, stateOf, onPick, turned = fals
             labCls: turned ? { side: 'side', bottom: 'below' }[s.label] ?? '' : kind === 'ps' || s.label === 'left' || s.label === 'side' ? 'side' : s.label === 'bottom' ? 'below' : '',
             keyboard,
             kind: kind !== 'ps' ? 'shot' : turned ? 'sitBack' : 'sitSide',
-            ppc: PPC[kind],
+            ppc: turned && kind === 'ps' ? 0.44 : PPC[kind], // smaller, so the game shows past him
             tl: kind === 'ps' ? 'sit' : 'shot',
             off: index * 1370,
         });

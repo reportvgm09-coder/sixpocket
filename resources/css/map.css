@@ -72,15 +72,18 @@
 @keyframes flickOff { 0% { opacity: 1; } 14% { opacity: 0; } 22% { opacity: 0.9; } 32% { opacity: 0; } 40% { opacity: 0.7; } 54%, 100% { opacity: 0; } }
 /* PS5 bays */
 .st.ps .top { background: repeating-linear-gradient(45deg, #1a1a21 0 7px, #15151b 7px 14px); border: 1px solid rgba(250, 2, 107, 0.35); border-radius: 9px; }
-.tv { position: absolute; left: var(--tx, 1px); top: 12%; bottom: 12%; width: var(--tw, 30px); transform-origin: left; transform: translateZ(var(--tz, 22px)) rotateY(-90deg); border: 3px solid #050507; border-radius: 3px; background: linear-gradient(135deg, #121218, #050507 60%); transition: box-shadow 0.5s, opacity 0.3s; }
-.tv::after { content: ""; position: absolute; left: 2px; bottom: 2px; width: 3px; height: 3px; border-radius: 50%; background: #ff2a4f; box-shadow: 0 0 4px #ff2a4f; }
-.st.lit .tv { background: linear-gradient(135deg, #7a2cf2, #2150d6 35%, #0b1440 60%, #c2187a) 0 0 / 300% 300%; box-shadow: 0 0 30px rgba(110, 110, 255, 0.65); animation: tvplay 3.5s ease-in-out infinite alternate; }
-.st.lit .tv::after { display: none; }
-@keyframes tvplay { to { background-position: 100% 100%; } }
-.tv2 { position: absolute; transform-origin: bottom; transform: translateZ(var(--tz)) rotateX(-90deg); border: 3px solid #050507; border-radius: 4px; background: linear-gradient(160deg, #16161d, #060608 55%); transition: box-shadow 0.5s; }
-.tv2::after { content: ""; position: absolute; right: 5px; bottom: 4px; width: 4px; height: 4px; border-radius: 50%; background: #ff2a4f; box-shadow: 0 0 6px #ff2a4f; }
-.st.lit .tv2 { background: radial-gradient(40% 60% at 30% 70%, rgba(255, 80, 170, 0.7), transparent), linear-gradient(135deg, #7a2cf2, #2150d6 35%, #0b1440 60%, #c2187a) 0 0 / 300% 300%; box-shadow: 0 0 60px rgba(120, 110, 255, 0.6); animation: tvplay 3.5s ease-in-out infinite alternate; }
-.st.lit .tv2::after { display: none; }
+/* TVs: static while the bay is free, a (made-up) racing game while someone plays */
+.tv, .tv2 { position: absolute; overflow: hidden; border: 3px solid #2b2b34; background: #8a8a90; transition: box-shadow 0.5s, opacity 0.3s; box-shadow: 0 0 14px rgba(210, 215, 235, 0.28); }
+.tv { left: var(--tx, 1px); top: 12%; bottom: 12%; width: var(--tw, 30px); transform-origin: left; transform: translateZ(var(--tz, 22px)) rotateY(-90deg); border-radius: 3px; }
+.tv2 { transform-origin: bottom; transform: translateZ(var(--tz)) rotateX(-90deg); border-radius: 4px; }
+.tv::before, .tv2::before { content: ""; position: absolute; inset: 0; background: url('../images/tv-static.webp') 0 0 / 64px; animation: tvstatic 0.6s steps(1, end) infinite; }
+/* this TV's own "up" is its right side */
+.tv::before { inset: auto; left: 50%; top: 50%; width: 38px; height: 24px; margin: -12px 0 0 -19px; transform: rotate(90deg); }
+.st.lit .tv, .st.lit .tv2 { box-shadow: 0 0 30px rgba(110, 110, 255, 0.65); }
+.st.lit .tv::before, .st.lit .tv2::before { background: url('../images/tv-game.webp') 0 0 / 800% 100%; animation: tvgame 0.8s steps(8, jump-none) infinite; }
+@keyframes tvstatic { 0% { background-position: 0 0; } 17% { background-position: 23px 41px; } 34% { background-position: 51px 13px; } 50% { background-position: 9px 57px; } 67% { background-position: 37px 29px; } 84% { background-position: 60px 47px; } }
+@keyframes tvgame { from { background-position: 0 0; } to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) { .tv::before, .tv2::before { animation: none !important; } }
 .couch .t { background: linear-gradient(135deg, #6a3a5a, #3c2134); }
 .couch .f { background: linear-gradient(#2a1522, #3a1f30); }
 .couch .r { background: #1c0e17; }
