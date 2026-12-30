@@ -1616,7 +1616,12 @@ small.payer-how { display: block; margin-left: 36px; }
 .map.turned .leg .f { background: linear-gradient(0deg, var(--ao)) 0 100% / 100% 60% no-repeat, linear-gradient(var(--ao)) 0 0 / 100% 5px no-repeat, linear-gradient(90deg, #3a2010, #7a4824 45%, #402412); }
 .map.turned .st.snk .top { background-image: url('../images/snooker-top-v.webp'); border-radius: 9% / 5%; }
 .map.turned .st.sel .top { box-shadow: inset 0 0 0 4px var(--pink); }
-.map.turned .st.sel .glow { opacity: 1; background: radial-gradient(closest-side, rgba(250, 2, 107, 0.55), transparent); }
+/* the lamp's light on the floor round a table in play: a box-shadow, so it stays dark underneath */
+.map.turned .st.tb .glow { inset: 2px; border-radius: 14px; background: none; box-shadow: 0 0 16px 5px rgba(255, 222, 165, 0.34), 0 0 46px 20px rgba(255, 205, 130, 0.3); }
+/* and a PS5's screen light on the floor before it */
+.map.turned .st.ps .glow { inset: -6px -16px -4px; background: radial-gradient(60% 90% at 50% 0, rgba(130, 135, 255, 0.6), rgba(120, 110, 255, 0.2) 55%, transparent); border-radius: 0 0 50% 50%; }
+.map.turned .st.sel .glow { opacity: 1; }
+.map.turned .st.tb.sel .glow { box-shadow: 0 0 16px 5px rgba(250, 2, 107, 0.5), 0 0 46px 18px rgba(250, 2, 107, 0.36); }
 .map.turned .hit { inset: 0 -10px -12px; } /* nothing extra at the back, where the next table or sofa shows */
 .map.turned .st.ps .hit { inset: -4px; }
 .map.turned .man.sitback { clip-path: inset(0 0 92px); } /* the sofa's back hides the rest */
