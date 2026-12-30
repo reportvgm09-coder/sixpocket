@@ -28,6 +28,12 @@ touching the club's wiring: each relay clicks and its small light comes on.
 5. **Start demo.bat**, then **Lights**: add the board, choose relay 1 for
    Snooker 1, and press **Test**.
 
+**Or with the Arduino IDE instead of Tasmota:** upload
+`arduino/sixpocket-lights/sixpocket-lights.ino` (board **NodeMCU 1.0 (ESP-12E
+Module)**), with the Wi-Fi name and password filled in at the top. The Serial
+Monitor at 115200 shows the address. The counter can't tell the difference.
+Don't commit the file with the real password in it.
+
 A real lamp on it is mains wiring: only an electrician, with the power off.
 
 ## Before you leave: prepare an ESP32 for the club's box (about 10 minutes)
