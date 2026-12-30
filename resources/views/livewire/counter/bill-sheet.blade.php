@@ -126,7 +126,8 @@
                     <div class="menu-grid">
                         @foreach ($category->items as $item)
                             <button type="button" class="item" wire:click="addItem({{ $item->id }})" wire:key="item-{{ $item->id }}">
-                                <span>{{ $item->name }}</span>
+                                <x-menu-photo :item="$item" size="96" />
+                                <span class="item-name">{{ $item->name }}</span>
                                 <small>{{ Money::format($item->price_paise) }}</small>
                                 <svg aria-hidden="true"><use href="#i-plus"/></svg>
                             </button>
