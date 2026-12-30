@@ -181,7 +181,7 @@ it('gives a newly paired PC every customer, member and entry', function () {
 
     onHub(function () {
         expect(owed())->toBe(12300)
-            ->and(customer()->hasCredit(Club::current()->id))->toBeTrue()
+            ->and(customer()->isMember(Club::current()->id))->toBeTrue()
             ->and((int) Club::current()->credit_limit_paise)->toBe(70000);
     });
 });

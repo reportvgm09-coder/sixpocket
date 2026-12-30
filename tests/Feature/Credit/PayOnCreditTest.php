@@ -64,7 +64,7 @@ it('splits a bill between cash and credit', function () {
     expect(Balance::of($this->club, $this->ravi))->toBe(30000);
 });
 
-it('refuses without a number, for a guest, with credit off, and over the limit', function () {
+it('refuses without a number, for a guest, and over the limit', function () {
     foreach ([$this->staff, $this->owner] as $by) {
         expect(refusal(fn () => app(PayBill::class)->handle(openBill(), ['credit' => 50000], $by)))
             ->toBe("Add the customer's mobile number to use credit.");
@@ -73,9 +73,6 @@ it('refuses without a number, for a guest, with credit off, and over the limit',
     $bill = openBill($this->ravi);
     $pay = fn (User $by) => refusal(fn () => app(PayBill::class)->handle($bill, ['credit' => 50000], $by));
     expect($pay($this->staff))->toBe('Make them a member first.')->and($pay($this->owner))->toBe('Make them a member first.');
-
-    letPlayOnCredit($this->ravi, 300)->update(['credit' => false]);
-    expect($pay($this->staff))->toBe("Credit isn't switched on for Ravi.")->and($pay($this->owner))->toBe("Credit isn't switched on for Ravi.");
 
     letPlayOnCredit($this->ravi, 300);
     expect($pay($this->owner))->toBe("That's over the club's credit limit. ₹300 of ₹300 left.")
@@ -93,7 +90,7 @@ it('refuses someone whose membership ended, and keeps what they owe', function (
         ->and(Balance::of($this->club, $this->ravi))->toBe(50000);
 
     app(MakeMember::class)->handle($this->club, $this->ravi, $this->staff);
-    expect($this->ravi->fresh()->hasCredit($this->club->id))->toBeFalse();
+    expect($this->ravi->fresh()->isMember($this->club->id))->toBeTrue();
 
     app(TakeRepayment::class)->handle($this->club, $this->ravi, 50000, 'cash', $this->staff);
     expect(Balance::of($this->club, $this->ravi))->toBe(0);

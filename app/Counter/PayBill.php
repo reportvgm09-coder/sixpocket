@@ -129,9 +129,6 @@ final class PayBill
         if (! $customer->isMember($bill->club_id)) {
             throw new CounterException('Make them a member first.');
         }
-        if (! $customer->hasCredit($bill->club_id)) {
-            throw new CounterException("Credit isn't switched on for {$customer->displayName()}.");
-        }
         $limit = (int) $bill->club->credit_limit_paise;
         $left = max(0, $limit - Balance::locked($bill->club, $customer));
         if ($paise > $left) {

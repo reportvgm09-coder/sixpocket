@@ -166,17 +166,16 @@ try {
     ok('staff make them a member');
     await look(staff, 'counter customer');
 
-    console.log('owner, type and credit');
+    console.log('owner, member type');
     await owner.goto(base + '/admin/customers', { waitUntil: 'networkidle' });
     await owner.getByRole('link', { name: /Meera/ }).first().click();
-    await owner.getByRole('button', { name: 'Type and credit' }).click();
+    await owner.getByRole('button', { name: 'Member type' }).click();
     const dialog = owner.getByRole('dialog');
     await dialog.getByLabel('Type').selectOption('exclusive');
-    await dialog.getByRole('switch').click();
-    await look(owner, 'type and credit');
+    await look(owner, 'member type');
     await dialog.getByRole('button', { name: 'Submit' }).click();
-    await owner.getByText('Can play on credit, up to ₹2,000').waitFor({ timeout: 10000 });
-    check((await owner.textContent('main')).includes('Exclusive since'), 'the owner makes them exclusive, with credit');
+    await owner.getByText('Can owe up to ₹2,000').waitFor({ timeout: 10000 });
+    check((await owner.textContent('main')).includes('Exclusive since'), 'the owner makes them exclusive.);
     await look(owner, 'customer page');
     await staff.reload({ waitUntil: 'networkidle' });
     await staff.locator('button.tb', { hasText: 'Customers' }).click();

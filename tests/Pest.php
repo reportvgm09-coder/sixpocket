@@ -445,16 +445,14 @@ function sendMessages(): void
     test()->artisan('messages:send')->assertSuccessful();
 }
 
-/** Makes them a member who can play on credit, up to the club's limit. */
+/** Makes them a member, who can owe up to this limit. */
 function letPlayOnCredit(Customer $customer, int $limitRupees = 2000): Membership
 {
     $club = Club::current();
     $club->update(['credit_limit_paise' => $limitRupees * 100]);
-    $membership = Membership::current($club, $customer)
-        ?? Membership::create(['club_id' => $club->id, 'customer_id' => $customer->id]);
-    $membership->update(['credit' => true]);
 
-    return $membership;
+    return Membership::current($club, $customer)
+        ?? Membership::create(['club_id' => $club->id, 'customer_id' => $customer->id]);
 }
 
 /**

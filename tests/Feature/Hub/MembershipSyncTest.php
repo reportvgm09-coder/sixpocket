@@ -83,18 +83,18 @@ it('only ends one on the website', function () {
         ->toThrow('Only the owner');
 });
 
-it('brings the type and credit down, and never takes them from the PC', function () {
+it('brings the type down, and never takes it from the PC', function () {
     $membership = onHub(fn () => memberHere());
     onHub(fn () => Membership::findOrFail($membership->id)->update(['type' => Membership::EXCLUSIVE, 'credit' => true]));
     syncPc();
     expect(onCloud(fn () => Membership::sole()))->type->toBe('member')->credit->toBeFalse();
 
-    $set = fn (string $type, bool $credit) => onCloud(fn () => app(SetMembership::class)->handle(
-        Club::current(), Customer::where('phone', '+919876543210')->firstOrFail(), User::findOrFail($this->boss->id), $type, $credit,
+    $set = fn (string $type) => onCloud(fn () => app(SetMembership::class)->handle(
+        Club::current(), Customer::where('phone', '+919876543210')->firstOrFail(), User::findOrFail($this->boss->id), $type,
     ));
-    $set('exclusive', true);
+    $set('exclusive');
     syncPc();
-    expect(onHub(fn () => Membership::sole()))->type->toBe('exclusive')->credit->toBeTrue();
+    expect(onHub(fn () => Membership::sole()))->type->toBe('exclusive');
 
     // an older copy sent up again changes nothing
     onHub(fn () => SyncRecorder::resend(Membership::findOrFail($membership->id)));

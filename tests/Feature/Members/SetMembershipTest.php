@@ -13,8 +13,6 @@ use App\Models\Activity;
 use App\Models\Membership;
 use App\Models\User;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
     Carbon::setTestNow(ist('2026-12-10 15:00'));
@@ -24,46 +22,47 @@ beforeEach(function () {
     $this->ravi = app(Customers::class)->forPhone('9876543210', 'Ravi');
 });
 
-function setMembership(string $type, bool $credit, ?User $by = null): void
+function setMembership(string $type, ?User $by = null): void
 {
-    app(SetMembership::class)->handle(test()->club, test()->ravi, $by ?? test()->boss, $type, $credit);
+    app(SetMembership::class)->handle(test()->club, test()->ravi, $by ?? test()->boss, $type);
 }
 
-it('starts everyone as a member without credit', function () {
+it('starts everyone as a member with an account', function () {
     app(MakeMember::class)->handle($this->club, $this->ravi, $this->staff);
 
-    expect(Membership::sole())->type->toBe('member')->credit->toBeFalse()->label()->toBe('Member')
+    expect(Membership::sole())->type->toBe('member')->label()->toBe('Member')
+        ->and($this->ravi->fresh()->isMember($this->club->id))->toBeTrue()
         ->and($this->ravi->fresh()->memberLabel($this->club->id))->toBe('Member')
         ->and((int) $this->club->fresh()->credit_limit_paise)->toBe(200000);
 });
 
-it('lets the owner change the type and credit, once in the log', function () {
+it('lets the owner change the type, once in the log', function () {
     app(MakeMember::class)->handle($this->club, $this->ravi, $this->staff);
-    setMembership('exclusive', true);
-    setMembership('exclusive', true);
+    setMembership('exclusive');
+    setMembership('exclusive');
 
-    expect($this->ravi->fresh())->memberLabel()->toBe('Exclusive')->hasCredit()->toBeTrue()
-        ->and(Activity::where('action', 'member.changed')->sole()->details())->toBe('customer: Ravi · type: Exclusive · credit: yes');
+    expect($this->ravi->fresh())->memberLabel()->toBe('Exclusive')
+        ->and(Activity::where('action', 'member.changed')->sole()->details())->toBe('customer: Ravi · type: Exclusive');
 
-    setMembership('member', false);
-    expect($this->ravi->fresh())->memberLabel()->toBe('Member')->hasCredit()->toBeFalse();
+    setMembership('member');
+    expect($this->ravi->fresh())->memberLabel()->toBe('Member');
 });
 
 it('changes both copies when a member was made on each side', function () {
     Membership::create(['club_id' => $this->club->id, 'customer_id' => $this->ravi->id]);
     Membership::create(['club_id' => $this->club->id, 'customer_id' => $this->ravi->id]);
-    setMembership('exclusive', true);
-    setMembership('member', false);
+    setMembership('exclusive');
+    setMembership('member');
 
-    expect($this->ravi->fresh())->memberLabel()->toBe('Member')->hasCredit()->toBeFalse();
+    expect($this->ravi->fresh())->memberLabel()->toBe('Member');
 });
 
 it('refuses staff, a guest and an unknown type', function () {
-    expect(fn () => setMembership('exclusive', true))->toThrow(CounterException::class, 'Make them a member first.');
+    expect(fn () => setMembership('exclusive'))->toThrow(CounterException::class, 'Make them a member first.');
     app(MakeMember::class)->handle($this->club, $this->ravi, $this->staff);
-    expect(fn () => setMembership('exclusive', true, $this->staff))->toThrow(CounterException::class, 'Only the owner')
-        ->and(fn () => setMembership('gold', true))->toThrow(CounterException::class)
-        ->and(Membership::sole())->type->toBe('member')->credit->toBeFalse();
+    expect(fn () => setMembership('exclusive', $this->staff))->toThrow(CounterException::class, 'Only the owner')
+        ->and(fn () => setMembership('gold'))->toThrow(CounterException::class)
+        ->and(Membership::sole())->type->toBe('member');
 });
 
 it('keeps them signed in and their balance the same', function () {
@@ -74,25 +73,7 @@ it('keeps them signed in and their balance the same', function () {
     app(SetBillCustomer::class)->handle($bill, '9876543210', null, $this->staff);
     app(PayBill::class)->handle($bill->fresh(), ['credit' => 50000], $this->staff);
 
-    setMembership('exclusive', false);
+    setMembership('exclusive');
     expect(Balance::of($this->club, $this->ravi))->toBe(50000);
     $this->get(route('member.account'))->assertOk()->assertSee('Exclusive member')->assertSee('₹500');
-});
-
-it('carries credit over from the old accounts, for members only', function () {
-    $migration = require database_path('migrations/2026_12_27_000005_add_type_and_credit_to_memberships.php');
-    $guest = app(Customers::class)->forPhone('9800000002', 'Meera');
-    $ended = app(Customers::class)->forPhone('9800000003', 'Asha');
-    app(MakeMember::class)->handle($this->club, $this->ravi, $this->staff);
-    app(MakeMember::class)->handle($this->club, $ended, $this->staff)->update(['ended_at' => now()]);
-    $migration->down();
-    foreach ([$this->ravi, $guest, $ended] as $customer) {
-        DB::table('credit_accounts')->insert(['club_id' => $this->club->id, 'customer_id' => $customer->id, 'active' => true, 'limit_paise' => 100000]);
-    }
-    $migration->up();
-
-    expect($this->ravi->fresh()->hasCredit())->toBeTrue()
-        ->and($guest->fresh()->hasCredit())->toBeFalse()
-        ->and($ended->fresh()->hasCredit())->toBeFalse()
-        ->and(Schema::hasTable('credit_accounts'))->toBeFalse();
 });

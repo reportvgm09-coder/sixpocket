@@ -76,8 +76,8 @@ class DemoSeeder extends Seeder
         $owner->clubs()->syncWithoutDetaching([$club->id => ['role' => Role::Owner->value]]);
         $staff->clubs()->syncWithoutDetaching([$club->id => ['role' => Role::Staff->value]]);
 
-        // One regular who can play on credit.
+        // One regular who is a member.
         $regular = app(Customers::class)->forPhone('9800000001', 'Ravi (demo)');
-        app(MakeMember::class)->handle($club, $regular, $staff)->update(['credit' => true]);
+        app(MakeMember::class)->handle($club, $regular, $staff);
     }
 }

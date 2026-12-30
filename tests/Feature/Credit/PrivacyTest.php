@@ -55,7 +55,7 @@ it('refuses to delete details while money is owed, and keeps the entries after',
     $remove->handle($customer, null);
 
     expect($customer->fresh())->name->toBe('Removed')->phone->toBeNull()
-        ->and($customer->fresh()->hasCredit($this->club->id))->toBeFalse()
+        ->and($customer->fresh()->isMember($this->club->id))->toBeFalse()
         ->and(CreditEntry::where('customer_id', $customer->id)->count())->toBe(2);
 });
 

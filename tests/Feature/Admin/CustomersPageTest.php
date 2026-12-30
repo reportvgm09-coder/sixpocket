@@ -36,21 +36,18 @@ it('lists customers with what they owe, and filters', function () {
         ->assertCanSeeTableRecords([$this->ravi, $this->meera])
         ->assertSee('₹500')
         ->filterTable('owes')
-        ->assertCanSeeTableRecords([$this->ravi])->assertCanNotSeeTableRecords([$this->meera])
-        ->resetTableFilters()
-        ->filterTable('credit')
-        ->assertCanSeeTableRecords([$this->meera])->assertCanNotSeeTableRecords([$this->ravi]);
+        ->assertCanSeeTableRecords([$this->ravi])->assertCanNotSeeTableRecords([$this->meera]);
 });
 
-it('makes a member with their type and credit in one go, and changes both later', function () {
+it('makes a member with their type in one go, and changes it later', function () {
     viewing($this->ravi)->assertActionHidden('memberSettings')
-        ->callAction('makeMember', ['name' => 'Ravi', 'type' => 'exclusive', 'credit' => true])->assertHasNoActionErrors()
-        ->assertSee('Exclusive')->assertSee('Can play on credit, up to ₹2,000');
-    expect(Membership::sole())->type->toBe('exclusive')->credit->toBeTrue();
+        ->callAction('makeMember', ['name' => 'Ravi', 'type' => 'exclusive'])->assertHasNoActionErrors()
+        ->assertSee('Exclusive')->assertSee('Can owe up to ₹2,000');
+    expect(Membership::sole())->type->toBe('exclusive');
 
-    viewing($this->ravi)->callAction('memberSettings', ['type' => 'member', 'credit' => false])->assertHasNoActionErrors()
-        ->assertSee('No credit');
-    expect(Membership::sole())->type->toBe('member')->credit->toBeFalse()
+    viewing($this->ravi)->callAction('memberSettings', ['type' => 'member'])->assertHasNoActionErrors()
+        ->assertSee('Can owe up to ₹2,000')->assertDontSee('Can play on credit');
+    expect(Membership::sole())->type->toBe('member')
         ->and(Activity::where('action', 'member.changed')->count())->toBe(2);
 });
 

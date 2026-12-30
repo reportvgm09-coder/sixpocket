@@ -39,7 +39,7 @@
                 <span>Nothing owed</span><strong>{{ Money::format(0) }}</strong>
             @endif
         </p>
-        <p class="muted-line">{{ $limit === null ? 'No credit' : 'Can play on credit, up to '.Money::format($limit) }}</p>
+        <p class="muted-line">{{ $limit === null ? 'Not a member: pays each time' : 'Can owe up to '.Money::format($limit) }}</p>
     </section>
 
     @if ($entries->isNotEmpty())

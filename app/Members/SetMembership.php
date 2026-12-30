@@ -14,11 +14,11 @@ use App\Support\Mode;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The owner chooses a member's type, and whether they can play on credit.
+ * The owner chooses a member's type.
  */
 final class SetMembership
 {
-    public function handle(Club $club, Customer $customer, User $by, string $type, bool $credit): void
+    public function handle(Club $club, Customer $customer, User $by, string $type): void
     {
         if (Mode::isHub() || $by->roleIn($club) !== Role::Owner) {
             throw new CounterException('Only the owner can change a membership, in the owner pages.');
@@ -27,7 +27,7 @@ final class SetMembership
             throw new CounterException('Choose Member or Exclusive.');
         }
 
-        DB::transaction(function () use ($club, $customer, $by, $type, $credit) {
+        DB::transaction(function () use ($club, $customer, $by, $type) {
             CustomerLock::take($customer);
             $open = $customer->fresh()->openMemberships($club->id);
             if ($open->isEmpty()) {
@@ -35,15 +35,15 @@ final class SetMembership
             }
 
             // There can be two when the counter and the website each made one.
-            $changed = $open->map(function (Membership $membership) use ($type, $credit) {
-                $membership->fill(['type' => $type, 'credit' => $credit]);
+            $changed = $open->map(function (Membership $membership) use ($type) {
+                $membership->fill(['type' => $type]);
 
                 return $membership->isDirty() && $membership->save();
             });
 
             if ($changed->contains(true)) {
                 Activity::record('member.changed', $open->first(), $by, [
-                    'customer' => $customer->displayName(), 'type' => Membership::TYPES[$type], 'credit' => $credit,
+                    'customer' => $customer->displayName(), 'type' => Membership::TYPES[$type],
                 ]);
             }
         });

@@ -46,7 +46,7 @@ class BookingRules extends SettingsPage
                 self::number('staff_window_days', 'Staff can book callers this many days ahead', 1, 60),
                 self::number('walkin_hold_minutes', 'A walk-in with no end time holds the table this many minutes', 30, 240),
                 self::number('billing_minimum_minutes', 'Shortest time charged, in minutes', 0, 120),
-                self::number('credit_limit_rupees', 'The most a member with credit can owe (₹)', 0, 1000000),
+                self::number('credit_limit_rupees', 'The most a member can owe (₹)', 0, 1000000),
             ]),
         ];
     }

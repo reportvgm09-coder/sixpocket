@@ -54,15 +54,12 @@ it('says why credit was refused, to the owner too', function () {
     expect($bill->fresh()->status)->toBe(Bill::OPEN)->and(CreditEntry::count())->toBe(0);
 });
 
-it('only offers credit for someone who has it', function () {
+it('only offers credit to a member, as soon as they are one', function () {
     $bill = ravisBill();
     $sheet = fn () => Livewire::actingAs($this->owner)->test(Counter::class)->call('openBill', $bill->id)->assertSee('Cash');
     $sheet()->assertDontSee('On credit');
 
-    letPlayOnCredit($this->ravi)->update(['credit' => false]);
-    $sheet()->assertDontSee('On credit');
-
-    letPlayOnCredit($this->ravi);
+    member('9876543210', 'Ravi');
     $sheet()->assertSee('On credit');
 });
 

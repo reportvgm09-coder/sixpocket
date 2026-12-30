@@ -7,7 +7,7 @@
         <div class="sp-card sp-card-lead">
             <p class="sp-card-label">{{ $balance < 0 ? 'The club owes them' : 'Owes' }}</p>
             <p class="sp-card-figure">{{ Money::format(abs($balance)) }}</p>
-            <p class="sp-card-note">{{ $limit === null ? 'No credit' : 'Can play on credit, up to '.Money::format($limit) }}</p>
+            <p class="sp-card-note">{{ $limit === null ? 'Not a member: pays each time' : 'Can owe up to '.Money::format($limit) }}</p>
         </div>
     </div>
     <p class="sp-note">

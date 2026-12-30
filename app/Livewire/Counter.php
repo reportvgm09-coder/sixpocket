@@ -1047,8 +1047,8 @@ class Counter extends Component
 
         return [
             'bill' => $bill,
-            // Credit is only offered to someone who has it.
-            'methods' => $bill->customer?->hasCredit($bill->club_id) ? Payment::METHODS : Arr::except(Payment::METHODS, 'credit'),
+            // Only a member has an account.
+            'methods' => $bill->customer?->isMember($bill->club_id) ? Payment::METHODS : Arr::except(Payment::METHODS, 'credit'),
             'kitchen' => $this->kitchenData($bill),
             'customerLine' => $bill->customer ? app(Customers::class)->summary($this->club(), $bill->customer) : null,
             'label' => CounterBoard::label($bill),
@@ -1116,7 +1116,7 @@ class Counter extends Component
             'lastVisit' => $last ? CarbonImmutable::parse($last) : null,
             'spent' => (int) (clone $paid)->sum('total_paise'),
             'balance' => Balance::of($club, $customer),
-            'limit' => $customer->hasCredit($club->id) ? (int) $club->credit_limit_paise : null,
+            'limit' => $customer->isMember($club->id) ? (int) $club->credit_limit_paise : null,
             'entries' => CreditEntry::where('club_id', $club->id)->where('customer_id', $customer->id)
                 ->orderByDesc('created_at')->orderByDesc('id')->limit(10)->get(),
             'undoableEntry' => fn (CreditEntry $entry) => UndoRepayment::offered($entry, $this->user(), $now),

@@ -76,8 +76,6 @@ class CustomerResource extends OwnerResource
                     ->formatStateUsing(fn (int|string $state) => self::owedText((int) $state)),
                 TextColumn::make('visits')->sortable(),
                 TextColumn::make('last_visit')->label('Last visit')->date('j M Y')->placeholder('—')->sortable(),
-                TextColumn::make('credit')->placeholder('—')
-                    ->state(fn (Customer $record) => $record->hasCredit(Club::current()->id) ? 'Yes' : null),
             ])
             ->filters([
                 Filter::make('members')->label('Members')->toggle()
@@ -86,8 +84,6 @@ class CustomerResource extends OwnerResource
                     ->query(fn (Builder $query) => self::members($query, ['type' => Membership::EXCLUSIVE])),
                 Filter::make('owes')->label('Owes money')->toggle()
                     ->query(fn (Builder $query) => $query->whereIn('customers.id', Balance::owing(Club::current())->filter(fn (int $p) => $p > 0)->keys())),
-                Filter::make('credit')->label('Can play on credit')->toggle()
-                    ->query(fn (Builder $query) => self::members($query, ['credit' => true])),
             ])
             ->recordActions([ViewAction::make()]);
     }

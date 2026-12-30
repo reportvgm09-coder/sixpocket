@@ -67,7 +67,7 @@ class Customer extends Model
             ->filter(fn (Membership $m) => $m->ended_at === null && ($clubId === null || $m->club_id === $clubId))->values();
     }
 
-    /** Whether they are a member at this club, or at any. */
+    /** Whether they are a member at this club, or at any. Every member can owe up to the club's limit. */
     public function isMember(?int $clubId = null): bool
     {
         return $this->openMemberships($clubId)->isNotEmpty();
@@ -79,12 +79,6 @@ class Customer extends Model
         $open = $this->openMemberships($clubId);
 
         return ($open->firstWhere('type', Membership::EXCLUSIVE) ?? $open->first())?->label();
-    }
-
-    /** Whether the owner lets them play on credit. */
-    public function hasCredit(?int $clubId = null): bool
-    {
-        return $this->openMemberships($clubId)->contains('credit', true);
     }
 
     /** @return HasMany<Booking, $this> */
