@@ -3,6 +3,7 @@
 namespace App\Counter;
 
 use App\Booking\OpeningHours;
+use App\Enums\PlayerMode;
 use App\Models\Activity;
 use App\Models\Booking;
 use App\Models\Customer;
@@ -19,9 +20,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class CheckInBooking
 {
-    public function handle(Booking $booking, User $by, CarbonInterface $now, bool $confirmNoShow = false): PlaySession
+    public function handle(Booking $booking, User $by, CarbonInterface $now, bool $confirmNoShow = false, ?PlayerMode $mode = null): PlaySession
     {
-        return DB::transaction(function () use ($booking, $by, $now, $confirmNoShow) {
+        return DB::transaction(function () use ($booking, $by, $now, $confirmNoShow, $mode) {
             $station = Locks::freeStation($booking->station);
             $booking = Booking::whereKey($booking->id)->lockForUpdate()->with('customer', 'club')->firstOrFail();
 
@@ -38,7 +39,7 @@ final class CheckInBooking
             // The counter shows the number of someone without a name; their bill doesn't.
             $known = $booking->customer && $booking->customer->name !== Customer::UNNAMED ? $booking->customer->name : null;
             $session = StartSession::begin(
-                $station, $by, $booking->guest_name ?? $known, $now->copy()->addMinutes($booking->minutes()), $booking->mode, $now, $booking->id,
+                $station, $by, $booking->guest_name ?? $known, $now->copy()->addMinutes($booking->minutes()), $mode ?? $booking->mode, $now, $booking->id,
                 // no number left once someone's details are deleted
                 $booking->customer?->phone ? $booking->customer : null,
             );

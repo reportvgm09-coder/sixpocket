@@ -33,12 +33,13 @@ final class StartSession
         ?PlayerMode $mode = null,
         bool $allowClash = false,
         ?string $customerPhone = null,
+        ?CarbonInterface $at = null,
     ): PlaySession {
         if ($expectedEnd && $expectedEnd->lessThanOrEqualTo(now())) {
             throw new CounterException('Pick a time later than now.');
         }
 
-        return DB::transaction(function () use ($station, $by, $customerName, $expectedEnd, $mode, $allowClash, $customerPhone) {
+        return DB::transaction(function () use ($station, $by, $customerName, $expectedEnd, $mode, $allowClash, $customerPhone, $at) {
             $station = Locks::freeStation($station);
             if (! $allowClash) {
                 self::checkClash($station, $expectedEnd, now());
@@ -46,7 +47,7 @@ final class StartSession
 
             $customer = filled($customerPhone) ? app(Customers::class)->forPhone($customerPhone, $customerName) : null;
 
-            return self::begin($station, $by, $customerName, $expectedEnd, $mode, now(), customer: $customer);
+            return self::begin($station, $by, $customerName, $expectedEnd, $mode, $at ?? now(), customer: $customer);
         });
     }
 
