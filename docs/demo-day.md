@@ -3,7 +3,34 @@
 The counter on this PC switches a real relay over the club's Wi-Fi. The board on
 the club's wall holds an **ESP32 with 30 pins** in a socket.
 
-## Before you leave: prepare the ESP32 (about 10 minutes)
+## With only an ESP8266: use its own relay board
+
+An ESP8266 (NodeMCU) can't go in the club's box. On its own 4-relay board (the
+one whose relays are on D1, D4, D5 and D6) it gives the same show without
+touching the club's wiring: each relay clicks and its small light comes on.
+
+1. Take the NodeMCU off the relay board and connect it by USB. Install Tasmota
+   and join the Wi-Fi as in steps 2 and 3 below.
+2. In its console, one line at a time. It restarts after the second:
+
+   ```
+   Template {"NAME":"Six Pocket","GPIO":[0,0,225,0,0,224,0,0,227,0,226,0,0,0],"FLAG":0,"BASE":18}
+   ```
+
+   ```
+   Module 0
+   ```
+
+3. Unplug the USB, put it back on its relay board the way it was, and power the
+   board with its 5 V supply. Leave the green terminals empty.
+4. Press the four buttons on its page. If a relay is on when the page says OFF,
+   use 257, 256, 259 and 258 in place of 225, 224, 227 and 226.
+5. **Start demo.bat**, then **Lights**: add the board, choose relay 1 for
+   Snooker 1, and press **Test**.
+
+A real lamp on it is mains wiring: only an electrician, with the power off.
+
+## Before you leave: prepare an ESP32 for the club's box (about 10 minutes)
 
 Only the ESP32 on a USB cable. Nothing else connected to it.
 
