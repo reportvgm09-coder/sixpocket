@@ -28,6 +28,7 @@ final class ApplyPush
     private const PARENTS = [
         'station_id' => 'stations',
         'bill_id' => 'bills',
+        'split_from_id' => 'bills',
         'play_session_id' => 'play_sessions',
         'booking_id' => 'bookings',
         'menu_item_id' => 'menu_items',

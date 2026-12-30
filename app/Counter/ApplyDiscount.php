@@ -21,7 +21,7 @@ final class ApplyDiscount
         }
 
         DB::transaction(function () use ($bill, $discount, $reason, $by) {
-            $bill = Locks::openBill($bill);
+            $bill = Locks::editableBill($bill);
             $bill->update([
                 'discount_type' => $discount?->type,
                 'discount_value' => $discount?->value,

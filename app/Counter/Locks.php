@@ -55,7 +55,22 @@ final class Locks
         $locked = Bill::whereKey($bill->id)->lockForUpdate()->firstOrFail();
 
         if (! $locked->isOpen()) {
-            throw new CounterException('This bill has already been paid.');
+            throw new CounterException($locked->status === Bill::SPLIT ? 'This bill has already been split.' : 'This bill has already been paid.');
+        }
+
+        return $locked;
+    }
+
+    /**
+     * Locks an open bill whose items or discount may still change: a share
+     * of a split bill stays as it was shared.
+     */
+    public static function editableBill(Bill $bill): Bill
+    {
+        $locked = self::openBill($bill);
+
+        if ($locked->split_from_id !== null) {
+            throw new CounterException('This is a share of a split bill. Undo the split to change it.');
         }
 
         return $locked;

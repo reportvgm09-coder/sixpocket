@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 #[Fillable([
-    'club_id', 'customer_id', 'customer_name', 'buyer_gstin', 'buyer_name', 'status',
+    'club_id', 'split_from_id', 'customer_id', 'customer_name', 'buyer_gstin', 'buyer_name', 'status',
     'discount_type', 'discount_value', 'discount_reason',
     'subtotal_paise', 'discount_paise', 'round_off_paise', 'total_paise',
     'invoice_number', 'financial_year', 'opened_by', 'closed_by', 'paid_at',
@@ -31,6 +31,9 @@ class Bill extends Model
 
     /** Paid, then cancelled by the owner: keeps its number, not in takings. */
     public const CANCELLED = 'cancelled';
+
+    /** Shared between the players: each share is a bill of its own, this one is only the record. */
+    public const SPLIT = 'split';
 
     protected static function booted(): void
     {
@@ -121,6 +124,18 @@ class Bill extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /** @return HasMany<Bill, $this> the payers' bills, when this one was split */
+    public function shares(): HasMany
+    {
+        return $this->hasMany(Bill::class, 'split_from_id')->orderBy('id');
+    }
+
+    /** @return BelongsTo<Bill, $this> */
+    public function splitFrom(): BelongsTo
+    {
+        return $this->belongsTo(Bill::class, 'split_from_id');
     }
 
     /** @return HasMany<PlaySession, $this> */

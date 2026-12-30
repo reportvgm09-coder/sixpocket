@@ -116,7 +116,7 @@ class ViewCustomer extends ViewRecord
             'limit' => $customer->isMember($club->id) ? (int) $club->credit_limit_paise : null,
             'entries' => CreditEntry::where('club_id', $club->id)->where('customer_id', $customer->id)
                 ->with('user', 'bill')->orderByDesc('created_at')->orderByDesc('id')->limit(100)->get(),
-            'bills' => Bill::where('club_id', $club->id)->where('customer_id', $customer->id)
+            'bills' => Bill::where('club_id', $club->id)->where('customer_id', $customer->id)->where('status', '!=', Bill::SPLIT)
                 ->orderByDesc('created_at')->limit(50)->get(),
         ];
     }

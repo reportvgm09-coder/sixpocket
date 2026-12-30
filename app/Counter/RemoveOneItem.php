@@ -21,7 +21,7 @@ final class RemoveOneItem
     public function handle(BillLine $line, User $by): void
     {
         $cancel = DB::transaction(function () use ($line, $by) {
-            $bill = Locks::openBill($line->bill);
+            $bill = Locks::editableBill($line->bill);
             $line = BillLine::whereKey($line->id)->lockForUpdate()->first()
                 ?? throw new CounterException('That item has already been removed.');
 

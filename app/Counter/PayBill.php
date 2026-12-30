@@ -121,18 +121,18 @@ final class PayBill
     private function chargeCredit(Bill $bill, int $paise, User $by): void
     {
         if (! $bill->customer?->phone) {
-            throw new CounterException("Add the customer's mobile number to use credit.");
+            throw new CreditRefused("Add the customer's mobile number to use credit.");
         }
         CustomerLock::take($bill->customer);
         $customer = $bill->customer->fresh();
 
         if (! $customer->isMember($bill->club_id)) {
-            throw new CounterException('Make them a member first.');
+            throw new CreditRefused('Make them a member first.');
         }
         $limit = (int) $bill->club->credit_limit_paise;
         $left = max(0, $limit - Balance::locked($bill->club, $customer));
         if ($paise > $left) {
-            throw new CounterException("That's over the club's credit limit. ".Money::format($left).' of '.Money::format($limit).' left.');
+            throw new CreditRefused("That's over the club's credit limit. ".Money::format($left).' of '.Money::format($limit).' left.');
         }
 
         CreditEntry::create([

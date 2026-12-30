@@ -22,7 +22,7 @@ final class AddMenuItem
         }
 
         return DB::transaction(function () use ($bill, $item, $by, $qty) {
-            $bill = Locks::openBill($bill);
+            $bill = Locks::editableBill($bill);
             $item = MenuItem::findOrFail($item->id);
 
             if ($item->club_id !== $bill->club_id) {

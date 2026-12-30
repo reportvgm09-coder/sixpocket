@@ -65,7 +65,12 @@ class HubPruneCommand extends Command
     {
         $sessions = fn (array $bills) => DB::table('play_sessions')->whereIn('bill_id', $bills)->pluck('id')->all();
 
-        $bills = DB::table('bills')->where('status', Bill::PAID)->where('paid_at', '<', $cutoff)
+        // A split bill goes once its last share has gone: it holds their game.
+        $shares = DB::table('bills')->whereNotNull('split_from_id')->select('split_from_id');
+        $bills = DB::table('bills')
+            ->where(fn ($q) => $q
+                ->where(fn ($q) => $q->where('status', Bill::PAID)->where('paid_at', '<', $cutoff))
+                ->orWhere(fn ($q) => $q->where('status', Bill::SPLIT)->where('updated_at', '<', $cutoff)->whereNotIn('id', $shares)))
             ->whereNotIn('id', $this->waiting('bills'))
             ->pluck('id')
             ->filter(function (string $bill) use ($sessions) {

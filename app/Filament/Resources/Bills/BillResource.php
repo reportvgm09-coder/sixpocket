@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Bills;
 
+use App\Counter\CounterBoard;
 use App\Filament\Resources\Bills\Pages\ListBills;
 use App\Filament\Resources\Bills\Pages\ViewBill;
 use App\Filament\Resources\Concerns\BusinessDayFilter;
@@ -32,7 +33,7 @@ class BillResource extends ReadOnlyResource
     {
         return $table
             ->defaultSort('created_at', 'desc')
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['payments', 'sessions.station']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->where('status', '!=', Bill::SPLIT)->with(['payments', 'sessions.station', 'splitFrom.sessions.station']))
             ->searchPlaceholder('Invoice number or customer')
             ->columns([
                 TextColumn::make('invoice_number')->label('Bill')->placeholder('Open bill')
@@ -66,6 +67,9 @@ class BillResource extends ReadOnlyResource
     /** Where the bill came from: its tables and customer, or the café. */
     public static function what(Bill $bill): string
     {
+        if ($bill->split_from_id !== null) {
+            return CounterBoard::label($bill).' (share)';
+        }
         $tables = $bill->sessions->map(fn ($s) => $s->station?->name)->filter()->unique()->join(', ');
         $customer = $bill->sessions->pluck('customer_name')->filter()->first();
 

@@ -221,6 +221,12 @@ final class CounterBoard
 
     public static function label(Bill $bill): string
     {
+        if ($bill->split_from_id !== null) {
+            $station = $bill->splitFrom?->sessions()->with('station')->latest('id')->first()?->station?->name;
+
+            return implode(' · ', array_filter([$station, $bill->customer_name ?? 'Guest']));
+        }
+
         $station = $bill->sessions->first()?->station?->name;
         $parts = array_filter([$station ?? ($bill->customer_name ? null : 'Café bill'), $bill->customer_name]);
 
