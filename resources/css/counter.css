@@ -1590,12 +1590,27 @@ small.payer-how { display: block; margin-left: 36px; }
 /* ambient occlusion: --ao is the falloff of the soft dark shade where two surfaces meet */
 .map.turned { --ao: rgba(4, 2, 8, 0.72), rgba(4, 2, 8, 0.38) 28%, rgba(4, 2, 8, 0.14) 62%, rgba(4, 2, 8, 0); --fz: 0deg; perspective: none; touch-action: auto; }
 /* the camera, and the ACES filmic tone curve over what it sees (filter in counter.blade.php; counter-map.js drops it on a slow PC) */
-.map.turned .scene { position: absolute; inset: 0; perspective: 1300px; perspective-origin: 50% 0; }
+.map.turned .scene { position: absolute; inset: 0; }
 .map.aces .scene, .map.aces .man { filter: url(#aces); }
-.map.turned .floor { width: 540px; height: 330px; left: -270px; top: -165px; --fz: 0deg; border-radius: 0; transform: scale(var(--zoom, 1)) rotateX(var(--fx));
+.map.turned .floor { width: 540px; height: 330px; left: -270px; top: -165px; --fz: 0deg; border-radius: 0; transform: scale3d(var(--zoom, 1), var(--zoom, 1), var(--zoom, 1)) rotateX(var(--fx));
     background: linear-gradient(var(--ao)) 0 0 / 100% 46px no-repeat, linear-gradient(90deg, var(--ao)) 0 0 / 40px 100% no-repeat, linear-gradient(270deg, var(--ao)) 100% 0 / 40px 100% no-repeat, linear-gradient(0deg, var(--ao)) 0 100% / 100% 18px no-repeat,
         linear-gradient(rgba(12, 10, 18, 0.5) 1px, transparent 1px) 0 0 / 30px 30px, linear-gradient(90deg, rgba(12, 10, 18, 0.5) 1px, transparent 1px) 0 0 / 30px 30px, url('../images/noise-floor.svg'), conic-gradient(rgba(255, 255, 255, 0.045) 25%, transparent 0 50%, rgba(255, 255, 255, 0.045) 0 75%, transparent 0) 0 0 / 60px 60px, linear-gradient(#4b4859, #423f4f); }
 .map.turned .f-edge { display: none; }
+/* Pictures of the real tables. Shrinking a thing towards the camera (--cx --cy --cz) brings
+   it nearer without changing how it looks, which stacks: room, table, balls, lamp. */
+.map.turned .pic, .map.turned .near { position: absolute; inset: 0; transform-style: preserve-3d; transform-origin: var(--cx) var(--cy) var(--cz); pointer-events: none; }
+.map.turned .pic.table { transform: scale3d(0.85, 0.85, 0.85); }
+.map.turned .near { transform: scale3d(0.74, 0.74, 0.74); }
+.map.turned .pic.lamp { transform: scale3d(0.6, 0.6, 0.6); }
+.pic > div { position: absolute; width: 0; height: 0; transform: rotateX(calc(var(--fx) * -1)); }
+.pic p { position: absolute; margin: 0; }
+.pic img { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 0.5s; }
+.pic .on, .st.lit .pic .off { opacity: 0; }
+.st.lit .pic .on { opacity: 1; }
+.st.off .pic p { opacity: 0.45; }
+.map.turned .st.photo.tb .top { background: none; }
+.map.turned .st.photo .top::before, .map.turned .st.photo .top::after { content: none; }
+.map.turned .st.photo .hit, .map.turned .st.photo .tap i { pointer-events: auto; }
 /* the room's walls, with a neon line along the top */
 .walls { transform-style: preserve-3d; }
 /* floor and walls: procedural noise, drawn by the browser (SVG feTurbulence) */

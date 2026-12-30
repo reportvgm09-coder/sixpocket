@@ -56,7 +56,7 @@ export function anc(key, x, y, z = 0) {
 
 /** A snooker or pool table: textured top, wooden apron, legs, a lamp and its balls. */
 export function tableHTML(el, kind, o) {
-    const { w, h, hgt, ppc, horiz, play, lab, hero, turned } = o;
+    const { w, h, hgt, ppc, horiz, play, lab, hero, turned, photo } = o;
     const len = horiz ? w : h;
     const wid = horiz ? h : w;
     const [mA, mC] = MARG[kind];
@@ -98,6 +98,9 @@ export function tableHTML(el, kind, o) {
     const lamp = (hero ? '' : `<div class="lamp"><i></i><b></b>${cords.map(([x, y]) => `<s style="left:${px(x)};top:${px(y)}"></s>`).join('')}</div>`) + '<div class="cone"></div>';
     const man = play ? anc('m0', 0, cueY + TIP.side * ppc) + anc('m1', 40, cueY + TIP.side * ppc) : '';
     const label = lab === 'left' ? anc('lab', 0, h / 2, hgt + 58) : lab === 'bottom' ? anc('lab', w / 2, h, 0) : lab ? anc('lab', w / 2, h / 2, hgt + lz + 12) : '';
+    if (photo) { // pictures of the real model stand in for the drawn table and lamp
+        return `<div class="shadow"></div><div class="glow"></div>${photo.table}<div class="near"><div class="top"></div>${box(0, 0, w, h, 0, hgt, 'tap', false)}${balls}${man}${label}<div class="hit"></div></div>${photo.lamp}`;
+    }
     return `<div class="shadow"></div><div class="glow"></div>${box(0, 0, w, h, hgt - ap, hgt, 'apron', false)}${legs}<div class="top"></div>${balls}${lamp}${man}${label}`;
 }
 
@@ -150,9 +153,10 @@ export function bayHTML(el, o) {
  *
  * turned lays the room out a quarter turn round, so the same camera sees it
  * from the wall behind Pool 2 (the counter's view). label(s, state) gives the
- * HTML beside the dot; keyboard makes the labels reachable with Tab.
+ * HTML beside the dot; keyboard makes the labels reachable with Tab;
+ * photoOf(kind, station) gives pictures of a real table to use, if there are any.
  */
-export function createMap({ floor, ovl, stations, stateOf, onPick, turned = false, label = (s) => escape(s.name), keyboard = false }) {
+export function createMap({ floor, ovl, stations, stateOf, onPick, turned = false, label = (s) => escape(s.name), keyboard = false, photoOf = () => null }) {
     const actors = [];
     const built = new Map(); // id -> { el, actor, state, index }
     let filter = 'all';
@@ -164,13 +168,15 @@ export function createMap({ floor, ovl, stations, stateOf, onPick, turned = fals
         const kind = KIND[s.game];
         const state = stateOf(s.id).state;
         const play = state === 'in_use';
+        const photo = kind === 'ps' ? null : photoOf(kind, s);
         const el = document.createElement('div');
-        el.className = ['st', kind, kind !== 'ps' && 'tb', kind === 'pool' && s.w > s.h && 'h', play && 'lit', state === 'off' && 'off'].filter(Boolean).join(' ');
+        el.className = ['st', photo && 'photo', kind, kind !== 'ps' && 'tb', kind === 'pool' && s.w > s.h && 'h', play && 'lit', state === 'off' && 'off'].filter(Boolean).join(' ');
         el.dataset.id = s.id;
         Object.assign(el.style, { left: s.x + 'px', top: s.y + 'px', width: s.w + 'px', height: s.h + 'px' });
+        Object.entries(photo?.vars ?? {}).forEach(([k, v]) => el.style.setProperty(k, v));
         el.innerHTML = (kind === 'ps'
             ? bayHTML(el, { w: s.w, h: s.h, ppc: PPC.ps, play, turned, lab: s.label })
-            : tableHTML(el, kind, { w: s.w, h: s.h, hgt: HEIGHT[kind], ppc: PPC[kind], horiz: s.w > s.h, play, turned, lab: s.label || 'top' })) + '<div class="hit"></div>';
+            : tableHTML(el, kind, { w: s.w, h: s.h, hgt: HEIGHT[kind], ppc: PPC[kind], horiz: s.w > s.h, play, turned, photo, lab: s.label || 'top' })) + (photo ? '' : '<div class="hit"></div>');
         floor.appendChild(el);
         // all of it: the legs and the sofa too, not only the cloth
         el.addEventListener('click', () => onPick(s.id));

@@ -44,3 +44,9 @@ easy to tap. The user drew the viewpoint on the mockup.
 - ACES filmic tone curve (Narkowicz's fit, exposure 1.25) over the scene and players,
   not the names. It is an SVG lookup on 8-bit colours, not HDR. A device that can't
   hold 25 frames a second with it drops it until the app is opened again.
+
+**Real tables.** The snooker and pool tables are pictures of the client's 3D models, lit and
+unlit, taken from the map's own camera (`scripts/table-renders`, run with Blender's `bpy`; the
+raw models are not in the repo). So the camera is fixed at 52 degrees and only zooms. A picture
+belongs to one position: a table the owner moves or resizes falls back to the drawn table until
+new pictures are taken.
