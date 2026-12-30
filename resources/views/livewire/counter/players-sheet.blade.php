@@ -9,7 +9,7 @@
 <div class="sheet-body">
     <div class="sides">
         @foreach (array_chunk($places, $teams ? 2 : 1, true) as $side => $people)
-            <div class="side">
+            <div class="team-side">
                 @if ($teams)
                     <h3>Team {{ $side ? 'B' : 'A' }}</h3>
                 @endif

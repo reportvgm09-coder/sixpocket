@@ -58,6 +58,7 @@ async function main() {
     try {
         const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
         const p = await context.newPage();
+        await p.addInitScript(() => localStorage.setItem('sixpocket.counter.view', 'cards')); // the map has its own check: floor-flow
         const errors = [];
         p.on('pageerror', (e) => errors.push(String(e)));
         p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));

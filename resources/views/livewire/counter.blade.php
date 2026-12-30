@@ -94,24 +94,36 @@
     @endforeach
 
     <p class="ctr-stats" aria-label="Floor right now">
-        <span class="st st-in_use"><i></i>{{ $states['in_use'] ?? 0 }} playing</span>
-        <span class="st st-free"><i></i>{{ $states['free'] ?? 0 }} free</span>
+        <span class="stat stat-in_use"><i></i>{{ $states['in_use'] ?? 0 }} playing</span>
+        <span class="stat stat-free"><i></i>{{ $states['free'] ?? 0 }} free</span>
         @if ($states['booked'] ?? 0)
-            <span class="st st-booked"><i></i>{{ $states['booked'] }} booked</span>
+            <span class="stat stat-booked"><i></i>{{ $states['booked'] }} booked</span>
         @endif
         @if ($states['blocked'] ?? 0)
-            <span class="st st-blocked"><i></i>{{ $states['blocked'] }} blocked</span>
+            <span class="stat stat-blocked"><i></i>{{ $states['blocked'] }} blocked</span>
         @endif
     </p>
 
     @if ($remote)
         <h1 class="ctr-h">Tables</h1>
     @endif
-    <main class="ctr-grid" @if ($requestId) inert @endif>
-        @foreach ($board['stations'] as $s)
-            @include('livewire.counter.card', ['s' => $s])
-        @endforeach
-    </main>
+    {{-- The 3D floor map. Its data is one attribute; the map itself is drawn by
+         counter-map.js outside Livewire's updates. Without JavaScript, or with
+         the map hidden, the cards are the floor. --}}
+    <section class="ctr-floor" x-data="floorMap" :class="{ 'has-map': ready && !cards }"
+             data-floor="{{ json_encode($floor, JSON_UNESCAPED_UNICODE) }}" x-on:keydown.escape.window="picked = null">
+        <button type="button" class="floor-switch" x-cloak x-show="ready" x-on:click="toggle()" x-text="cards ? 'Show map' : 'Hide map'"></button>
+        <div class="map turned" x-ref="map" wire:ignore role="group" aria-label="Floor map">
+            <div class="map-wrap"><div class="floor" x-ref="floor"><div class="f-edge"></div><div class="f-edge r"></div></div></div>
+            <div class="ovl" x-ref="ovl"></div>
+        </div>
+        <p class="floor-hint" x-show="picked === null">Tap a table to start it or open its bill</p>
+        <main class="ctr-grid" @if ($requestId) inert @endif>
+            @foreach ($board['stations'] as $s)
+                @include('livewire.counter.card', ['s' => $s])
+            @endforeach
+        </main>
+    </section>
 
     @if ($sheet)
         <div class="scrim" wire:click="closeSheet" aria-hidden="true"></div>

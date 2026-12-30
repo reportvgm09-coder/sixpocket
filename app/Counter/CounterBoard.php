@@ -14,7 +14,9 @@ use App\Models\PlaySession;
 use App\Models\Station;
 use App\Support\IndianMobile;
 use App\Support\Mode;
+use App\Support\Money;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -64,6 +66,26 @@ final class CounterBoard
             'latest_online_id' => $latest?->id,
             'latest_online_text' => $latest ? $latest->customerName().' booked '.$latest->station->name.' for '.$latest->starts_at->format('D g:i A').'.' : null,
         ];
+    }
+
+    /**
+     * What the 3D floor map needs to draw each table: its place in the room,
+     * its state, and the text beside its name.
+     *
+     * @param  list<array<string, mixed>>  $stations  from for()
+     * @return list<array{id: int, name: string, game: string, x: int, y: int, w: int, h: int, state: string, started: ?int, text: ?string}>
+     */
+    public static function floor(array $stations): array
+    {
+        return array_map(fn (array $s) => ['id' => $s['id'], 'name' => $s['name'], 'game' => $s['game']] + $s['map'] + [
+            'state' => $s['state'],
+            'started' => isset($s['session']) ? Carbon::parse($s['session']['started_at'])->getTimestampMs() : null,
+            'text' => match ($s['state']) {
+                'in_use' => Money::format($s['session']['time_paise']),
+                'booked' => Carbon::parse($s['next']['starts_at'])->format('g:i A'),
+                default => null,
+            },
+        ], $stations);
     }
 
     /**
@@ -163,7 +185,8 @@ final class CounterBoard
 
     private static function station(Station $station, ?PlaySession $session, ?Booking $next, CarbonInterface $now, Collection $bookings): array
     {
-        $row = ['id' => $station->id, 'name' => $station->name, 'game' => $station->game->value, 'next' => $next ? self::bookingRow($next, $bookings) : null];
+        $row = ['id' => $station->id, 'name' => $station->name, 'game' => $station->game->value,
+            'map' => ['x' => $station->map_x, 'y' => $station->map_y, 'w' => $station->map_w, 'h' => $station->map_h], 'next' => $next ? self::bookingRow($next, $bookings) : null];
         $due = $next && $next->starts_at->subMinutes((int) config('sixpocket.booking.counter_due_minutes'))->lessThanOrEqualTo($now);
 
         if ($session) {

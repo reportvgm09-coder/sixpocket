@@ -1,0 +1,32 @@
+# The 3D floor map on the counter
+
+**Approved 30 Dec 2026**: layout B (one big map, a panel for the tapped table),
+with the camera moved to the wall behind Pool 2 and closer in, so tables are
+easy to tap. The user drew the viewpoint on the mockup.
+
+## What staff see
+- The booking site's 3D map fills the screen, seen from the right-hand wall:
+  PS5s and pool on the left, snooker on the right, café and entry at the back.
+- Playing: lights on, the player moving, time and table amount on the label.
+  Free: lights off. Booked: amber with the booking time. Blocked or switched
+  off: dimmed, with a lock.
+- Tapping a table or its label opens its panel: the same card as before, with
+  the same buttons. Tapping it again, tapping the floor or Escape closes it.
+- **Hide map** swaps the map for the six cards; **Show map** swaps back. The device remembers.
+- Phones (under 900px): the map on top, all six cards below. Tapping a table
+  scrolls to its card.
+- The website's Tables page is the same screen, so it gets the same map.
+
+## Approaches
+- A, map beside six cards: one tap to act, but a smaller map. Not chosen.
+- **B, map with a panel: chosen by the user.**
+- For the new angle: rotating the camera would need the furniture's other
+  sides and new player pictures. Instead the room is laid out a quarter turn
+  round and seen by the same camera, so everything drawn already still fits.
+
+## Rules
+- The map shows the game's state, not the real lamp. Light warnings stay on the card.
+- The camera stands still (no sway, no drag), so a tap never misses.
+- Labels are real buttons, so the keyboard and screen readers work too.
+- The map lives outside Livewire's updates and reads its data from one attribute.
+- It works offline and stops drawing when hidden. No new library.

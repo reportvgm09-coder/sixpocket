@@ -12,8 +12,8 @@
     $until = $session && $session['expected_end_at'] ? Carbon::parse($session['expected_end_at']) : null;
     $late = $until && $until->isPast();
 @endphp
-<article class="card is-{{ $state }}" wire:key="station-{{ $s['id'] }}" aria-label="{{ $s['name'] }}, {{ strtolower($label) }}">
-    <div class="lamp" aria-hidden="true"></div>
+<article class="card is-{{ $state }}" wire:key="station-{{ $s['id'] }}" aria-label="{{ $s['name'] }}, {{ strtolower($label) }}" data-station="{{ $s['id'] }}" :class="{ 'is-picked': picked === {{ $s['id'] }} }">
+    <div class="card-lamp" aria-hidden="true"></div>
     <header class="card-head">
         <h2 class="card-name">{{ $s['name'] }}</h2>
         <span class="pill"><i class="dot"></i>{{ $mode ? ($state === 'booked' ? $label.' · ' : '').($mode === 'double' ? '2 players' : '1 player') : $label }}</span>

@@ -51,6 +51,7 @@ const browser = await chromium.launch();
 
 async function open(width, height) {
     const page = await (await browser.newContext({ viewport: { width, height }, timezoneId: 'Asia/Kolkata' })).newPage();
+    await page.addInitScript(() => localStorage.setItem('sixpocket.counter.view', 'cards')); // the map has its own check: floor-flow
     page.errors = [];
     page.on('dialog', (d) => d.accept());
     page.on('pageerror', (e) => page.errors.push(String(e)));

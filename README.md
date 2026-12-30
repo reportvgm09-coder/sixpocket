@@ -225,6 +225,12 @@ WHATSAPP_TOKEN=t WHATSAPP_PHONE_ID=1055 WHATSAPP_APP_SECRET=stand-in WHATSAPP_VE
 node tests/Browser/member-flow.mjs http://127.0.0.1:8000
 ```
 
+A fifth check goes through the counter's 3D floor map: it taps every table, starts Pool 2 from the map, and checks the cards switch, the keyboard and the phone layout. Run it on a freshly seeded demo database:
+
+```bash
+node tests/Browser/floor-flow.mjs http://127.0.0.1:8000
+```
+
 ## SMS
 
 Members' login codes go through Fast2SMS, from the website only. `docs/sms-setup.md` has the setup steps for the client and the exact text to register. Until the three `SMS_` lines in `.env` are filled in, member login says it isn't available, and booking works as usual. `php artisan sms:test` sends a test to your own number.

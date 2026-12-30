@@ -57,7 +57,7 @@ export function mount(stEl, ovlEl, list, o) {
         a.lab.innerHTML = o.lab;
         if (o.onPick) {
             a.lab.type = 'button';
-            a.lab.tabIndex = -1; // the map is hidden from screen readers; the cards below are the way in
+            a.lab.tabIndex = o.keyboard ? 0 : -1; // on the site, the map is hidden from screen readers; the cards below are the way in
             a.lab.addEventListener('click', () => o.onPick(o.id));
         }
         ovlEl.appendChild(a.lab);

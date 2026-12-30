@@ -799,6 +799,7 @@ class Counter extends Component
             'remote' => $remote,
             'cannotAsk' => $remote ? $this->cannotAsk() : null,
             'board' => $board,
+            'floor' => CounterBoard::floor($board['stations']),
             'now' => $now,
             'hub' => $hub,
             'failedSlips' => $hub === null ? collect() : KitchenSlip::where('club_id', $this->club()->id)

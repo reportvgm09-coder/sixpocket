@@ -7,6 +7,7 @@ import { MAN, PPC, TIP, mount, place, unmount } from './actors.js';
 export const KIND = { snooker: 'snk', pool: 'pool', ps5: 'ps' };
 // 'unknown': the website can't see the floor right now; unlit but still tappable
 export const DOT = { in_use: 'busy', soon: 'soon', free: 'free', off: 'off', unknown: 'off' };
+const ROOM = 540; // the room's length on the map, in px
 const HEIGHT = { snk: 49, pool: 43, ps: 4 }; // table height on the map, in px
 
 /* ---- balls: a sprite sheet baked from the models' ball textures ---- */
@@ -55,26 +56,28 @@ export function anc(key, x, y, z = 0) {
 
 /** A snooker or pool table: textured top, wooden apron, legs, a lamp and its balls. */
 export function tableHTML(el, kind, o) {
-    const { w, h, hgt, ppc, horiz, play, lab, hero } = o;
+    const { w, h, hgt, ppc, horiz, play, lab, hero, turned } = o;
     const len = horiz ? w : h;
     const wid = horiz ? h : w;
     const [mA, mC] = MARG[kind];
     const sz = KB[kind] * len;
     const sL = sz / (len * (1 - 2 * mA));
     const sW = sz / (wid * (1 - 2 * mC));
-    // the player stands at the left edge and cues east along y = h/2
+    // the player stands at the left edge and cues east
     const tipX = (TIP.ahead + 3) * ppc + sz / 2;
-    const cueY = h / 2;
+    // a snooker table seen end-on: the shot is played across it, clear of the colours
+    const row = turned && !horiz ? 0.38 : 0.5;
+    const cueY = (mA + row * (1 - 2 * mA)) * h;
     let list = kind === 'snk' ? rackSnooker(sL, sW) : rackPool(sL, sW);
     if (play) {
         const cb = kind === 'snk' ? 'white' : 'cue';
-        list = (kind === 'snk' ? SNK_PLAY : POOL_PLAY).concat([horiz ? [cb, (tipX / w - mA) / (1 - 2 * mA), 0.5] : [cb, 0.5, (tipX / w - mC) / (1 - 2 * mC)]]);
+        list = (kind === 'snk' ? SNK_PLAY : POOL_PLAY).concat([horiz ? [cb, (tipX / w - mA) / (1 - 2 * mA), 0.5] : [cb, row, (tipX / w - mC) / (1 - 2 * mC)]]);
     }
     const roll = horiz ? w * 0.34 : Math.max(6, w * (1 - mC) - tipX - sz * 0.6);
     el.style.setProperty('--s', sz.toFixed(2) + 'px');
     const balls = list
         .map(([n, L, Wd]) => {
-            const a = mA + (horiz ? L : 1 - L) * (1 - 2 * mA); // upright tables: rack at the near end
+            const a = mA + (horiz || turned ? L : 1 - L) * (1 - 2 * mA); // upright tables: rack at the near end
             const c = mC + Wd * (1 - 2 * mC);
             const cb = play && (n === 'white' || n === 'cue');
             return `<b class="ball${cb ? ' cb' : ''}"${cb ? ` data-roll="${roll.toFixed(1)}"` : ''} style="left:${px((horiz ? a : c) * w)};top:${px((horiz ? c : a) * h)};--i:${BI[n]}"></b>`;
@@ -107,7 +110,7 @@ function seated(kind, x, y, ppc) {
 
 /** A PS5 bay. Map: TV on the left wall, armchair facing it. Close-up: TV on a stand, sofa in front. */
 export function bayHTML(el, o) {
-    const { w, h, ppc, play, hero } = o;
+    const { w, h, ppc, play, hero, turned, lab } = o;
     const c = (v) => v * ppc;
     el.style.setProperty('--h', '2px');
     let s = '<div class="shadow"></div><div class="glow"></div><div class="top"></div>';
@@ -121,6 +124,15 @@ export function bayHTML(el, o) {
         }
         s += box(cx - c(95), sy, c(190), c(56), 0, c(43), 'couch') + box(cx - c(95), sy + c(56), c(190), c(17), 0, c(86), 'couch bk')
             + box(cx - c(113), sy, c(18), c(73), 0, c(62), 'couch bk') + box(cx + c(95), sy, c(18), c(73), 0, c(62), 'couch bk');
+    } else if (turned) {
+        // TV on the far wall, the player's back to you (cut off where the sofa hides him: see counter.css)
+        const cx = w / 2;
+        s += `<div class="tv2" style="left:${px(cx - 28)};width:56px;top:-36px;height:32px;--tz:6px"></div>`;
+        if (play) {
+            s += anc('m0', cx, h * 0.72) + anc('m1', cx + 40, h * 0.72);
+        }
+        s += box(cx - 20, h * 0.56, 40, 20, 0, 18, 'couch') + box(cx - 20, h * 0.56 + 20, 40, 5, 0, 34, 'couch bk');
+        s += lab === 'side' ? anc('lab', cx - 28, -4, 22) : anc('lab', cx, -4, 42);
     } else {
         s += '<div class="tvw" style="left:30px;top:3px"><div class="tv"></div></div>'; // angled off the wall so you can see the screen
         s += box(34, 9, 26, 40, 0, 25, 'couch') + box(60, 9, 5, 40, 0, 46, 'couch bk');
@@ -135,14 +147,18 @@ export function bayHTML(el, o) {
 /**
  * Builds the room in #floor from the stations in sp-data, and keeps it in
  * step with the live states. onPick(id) is called when a station is tapped.
+ *
+ * turned lays the room out a quarter turn round, so the same camera sees it
+ * from the wall behind Pool 2 (the counter's view). label(s, state) gives the
+ * HTML beside the dot; keyboard makes the labels reachable with Tab.
  */
-export function createMap({ floor, ovl, stations, stateOf, onPick }) {
+export function createMap({ floor, ovl, stations, stateOf, onPick, turned = false, label = (s) => escape(s.name), keyboard = false }) {
     const actors = [];
     const built = new Map(); // id -> { el, actor, state, index }
     let filter = 'all';
     let selected = null;
 
-    const labelHTML = (s, state) => `<i class="dot ${DOT[state] ?? 'off'}"></i>${escape(s.name)}`;
+    const labelHTML = (s, state) => `<i class="dot ${DOT[state] ?? 'off'}"></i>${label(s, state)}`;
 
     function build(s, index) {
         const kind = KIND[s.game];
@@ -153,16 +169,18 @@ export function createMap({ floor, ovl, stations, stateOf, onPick }) {
         el.dataset.id = s.id;
         Object.assign(el.style, { left: s.x + 'px', top: s.y + 'px', width: s.w + 'px', height: s.h + 'px' });
         el.innerHTML = (kind === 'ps'
-            ? bayHTML(el, { w: s.w, h: s.h, ppc: PPC.ps, play })
-            : tableHTML(el, kind, { w: s.w, h: s.h, hgt: HEIGHT[kind], ppc: PPC[kind], horiz: s.w > s.h, play, lab: s.label || 'top' })) + '<div class="hit"></div>';
+            ? bayHTML(el, { w: s.w, h: s.h, ppc: PPC.ps, play, turned, lab: s.label })
+            : tableHTML(el, kind, { w: s.w, h: s.h, hgt: HEIGHT[kind], ppc: PPC[kind], horiz: s.w > s.h, play, turned, lab: s.label || 'top' })) + '<div class="hit"></div>';
         floor.appendChild(el);
-        el.querySelector('.hit').addEventListener('click', () => onPick(s.id));
+        // all of it: the legs and the sofa too, not only the cloth
+        el.addEventListener('click', () => onPick(s.id));
         const actor = mount(el, ovl, actors, {
             id: s.id,
             onPick,
             lab: labelHTML(s, state),
-            labCls: kind === 'ps' || s.label === 'left' || s.label === 'side' ? 'side' : s.label === 'bottom' ? 'below' : '',
-            kind: kind === 'ps' ? 'sitSide' : 'shot',
+            labCls: turned ? { side: 'side', bottom: 'below' }[s.label] ?? '' : kind === 'ps' || s.label === 'left' || s.label === 'side' ? 'side' : s.label === 'bottom' ? 'below' : '',
+            keyboard,
+            kind: kind !== 'ps' ? 'shot' : turned ? 'sitBack' : 'sitSide',
             ppc: PPC[kind],
             tl: kind === 'ps' ? 'sit' : 'shot',
             off: index * 1370,
@@ -181,20 +199,30 @@ export function createMap({ floor, ovl, stations, stateOf, onPick }) {
         b.actor.lab?.classList.toggle('sel', s.id === selected);
     }
 
-    const shown = stations.filter((s) => s.active);
+    const shown = stations.filter((s) => s.active).map((s) => (turned ? { ...s, x: ROOM - s.y - s.h, y: s.x, w: s.h, h: s.w, label: s.game === 'ps5' ? 'top' : 'bottom' } : s));
+    if (turned) {
+        // side by side, the snooker tables' names would touch below: the far one's goes on top
+        shown.filter((s) => s.game === 'snooker').sort((a, b) => a.x - b.x).slice(1).forEach((s) => (s.label = 'top'));
+        // the PS5 bays stand close together: the outer one's name goes beside it
+        const bays = shown.filter((s) => s.game === 'ps5').sort((a, b) => a.x - b.x);
+        if (bays.length > 1) {
+            bays[0].label = 'side';
+        }
+    }
     shown.forEach((s, i) => build(s, i));
 
     // the café counter and the entry, as in the club's layout
     const cafe = document.createElement('div');
     cafe.className = 'st cafe';
-    Object.assign(cafe.style, { left: '6px', top: '63px', width: '34px', height: '185px' });
-    cafe.innerHTML = `<div class="shadow"></div>${box(0, 0, 34, 185, 0, 40, 'cafe-bx').replace('<i class="t"></i>', '<i class="t"><span>CAFÉ · RECEPTION</span></i>')}`;
+    const [cw, cd] = turned ? [185, 34] : [34, 185];
+    Object.assign(cafe.style, turned ? { left: '292px', top: '6px' } : { left: '6px', top: '63px' }, { width: cw + 'px', height: cd + 'px' });
+    cafe.innerHTML = `<div class="shadow"></div>${box(0, 0, cw, cd, 0, 40, 'cafe-bx').replace('<i class="t"></i>', '<i class="t"><span>CAFÉ · RECEPTION</span></i>')}`;
     floor.appendChild(cafe);
     const entry = document.createElement('div');
     entry.className = 'entry';
-    entry.innerHTML = '<b></b><span>›</span><span>›</span><span>›</span>' + anc('lab', 0, 50, 6);
+    entry.innerHTML = '<b></b><span>›</span><span>›</span><span>›</span>' + (turned ? anc('lab', 50, 0, 6) : anc('lab', 0, 50, 6));
     floor.appendChild(entry);
-    mount(entry, ovl, actors, { lab: 'Entry', labCls: 'plain ent side' });
+    mount(entry, ovl, actors, { lab: 'Entry', labCls: turned ? 'plain ent' : 'plain ent side' });
 
     return {
         /** Applies new live states; a station that starts or stops play is rebuilt. */
@@ -203,6 +231,10 @@ export function createMap({ floor, ovl, stations, stateOf, onPick }) {
                 const b = built.get(s.id);
                 const state = stateOf(s.id).state;
                 if (state === b.state) {
+                    const html = labelHTML(s, state);
+                    if (b.html !== html) {
+                        b.actor.lab.innerHTML = b.html = html;
+                    }
                     return;
                 }
                 if ((state === 'in_use') !== (b.state === 'in_use') || (state === 'off') !== (b.state === 'off')) {
@@ -211,7 +243,7 @@ export function createMap({ floor, ovl, stations, stateOf, onPick }) {
                     build(s, b.index);
                 } else {
                     b.state = state;
-                    b.actor.lab.innerHTML = labelHTML(s, state);
+                    b.actor.lab.innerHTML = b.html = labelHTML(s, state);
                 }
             });
         },

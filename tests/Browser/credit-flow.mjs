@@ -81,6 +81,7 @@ try {
 
     await staff.getByRole('article', { name: /^Snooker 1,/ }).getByRole('button', { name: /Stop/ }).click();
     await sheet.getByRole('button', { name: 'Stop the clock' }).click();
+    await sheet.getByText('Paid in full by').waitFor({ timeout: 10000 }); // stopping empties the number box
     await sheet.getByLabel("Customer's mobile number").fill('98000 00001');
     await sheet.getByRole('button', { name: 'Add', exact: true }).click();
     await sheet.getByText('Ravi (demo)').first().waitFor({ timeout: 10000 });

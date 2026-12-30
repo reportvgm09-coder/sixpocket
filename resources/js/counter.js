@@ -1,4 +1,5 @@
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
+import { floorMap } from './counter-map.js';
 
 // The counter's clock follows the server, so a tablet with a wrong clock
 // still shows the right times. Timers tick once a second from one store.
@@ -25,6 +26,8 @@ setInterval(() => {
     const clock = Alpine.store('clock');
     clock.now = Date.now() + clock.skew;
 }, 1000);
+
+Alpine.data('floorMap', floorMap);
 
 Alpine.data('toasts', () => ({
     items: [],
