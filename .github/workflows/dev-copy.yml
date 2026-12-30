@@ -17,6 +17,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: First start, then a second one
         shell: cmd
+        env:
+          LARAVEL_BYPASS_ENV_CHECK: 1 # Vite refuses to run live on a CI machine
         run: |
           call "Start dev copy.bat" -Check < nul || exit /b 1
           call "Start dev copy.bat" -Check < nul || exit /b 1
