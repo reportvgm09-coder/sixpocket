@@ -44,8 +44,8 @@ it('refuses a signed-in user who has no role at this club', function () {
 
 it('starts a table in two taps, then stops it onto a bill', function () {
     $page = counter()->call('openStart', station('Snooker 1')->id)
-        ->assertSet('sheet', 'start')
-        ->call('start');
+        ->assertSet('sheet', 'match')
+        ->call('startNonMembers');
 
     $session = PlaySession::sole();
     expect($session->station->name)->toBe('Snooker 1');
@@ -61,16 +61,14 @@ it('starts a table in two taps, then stops it onto a bill', function () {
         ->and($session->bill->status)->toBe('open');
 });
 
-it('starts a PS5 for two players with a name and an expected end', function () {
+it('starts a PS5 for two players with an expected end', function () {
     counter()->call('openStart', station('PS5 1')->id)
-        ->set('customerName', 'Kabir')
         ->set('mode', 'double')
         ->set('expectedMinutes', 90)
-        ->call('start');
+        ->call('startNonMembers');
 
     $session = PlaySession::sole();
-    expect($session->customer_name)->toBe('Kabir')
-        ->and($session->segments->first()->mode->value)->toBe('double')
+    expect($session->segments->first()->mode->value)->toBe('double')
         ->and($session->expected_end_at->equalTo(now()->addMinutes(90)))->toBeTrue();
 });
 
@@ -101,12 +99,12 @@ it('takes a split payment from the rupee fields', function () {
 });
 
 it('shows a refused action as a toast and keeps working', function () {
-    $page = counter()->call('openStart', station('Snooker 1')->id)->call('start')
-        ->call('openStart', station('Snooker 1')->id)->call('start')
-        ->assertDispatched('toast', kind: 'error', text: 'Snooker 1 is already in use.')
+    $page = counter()->call('openStart', station('Snooker 1')->id)->call('startNonMembers')
+        ->call('openStart', station('Snooker 1')->id)
+        ->assertDispatched('toast', kind: 'error', text: 'Snooker 1 is already playing.')
         ->assertOk();
 
-    $page->call('openStart', station('Snooker 2')->id)->call('start');
+    $page->call('openStart', station('Snooker 2')->id)->call('startNonMembers');
     expect(PlaySession::count())->toBe(2);
 });
 
@@ -144,13 +142,13 @@ it('refuses a one-tap payment when the bill changed after it was shown', functio
     expect(Payment::sole()->amount_paise)->toBe(4000);
 });
 
-it('shows a due booking with a one-tap Check in that starts the timer', function () {
+it('shows a due booking, whose Start checks them in', function () {
     $booking = bookingAt(station('Snooker 2'), '2026-12-10 19:15', 90);
 
     counter()->assertSee('Bookings')
-        ->assertSeeInOrder(['Snooker 2', 'Amit', 'Check in'])
-        ->call('checkIn', $booking->id)
-        ->assertDispatched('toast', kind: 'ok', text: 'Snooker 2 started · Amit checked in.');
+        ->assertSeeInOrder(['Snooker 2', 'Amit', 'Start'])
+        ->call('openStart', station('Snooker 2')->id)->call('skipCode')->call('startNonMembers')
+        ->assertDispatched('toast', kind: 'ok', text: 'Snooker 2 started · Amit.');
 
     expect(PlaySession::sole()->booking_id)->toBe($booking->id)
         ->and($booking->fresh()->status)->toBe('checked_in');
@@ -175,18 +173,16 @@ it('cancels a booking with a reason from its sheet', function () {
         ->assertDispatched('toast', kind: 'error', text: 'Say why the booking is cancelled.')
         ->set('cancelReason', 'Customer called to cancel')
         ->call('cancelBooking')
-        ->assertDispatched('toast', kind: 'ok', text: 'Booking '.$booking->code.' cancelled.');
+        ->assertDispatched('toast', kind: 'ok', text: 'Amit’s booking cancelled.');
 
     expect($booking->fresh())->status->toBe('cancelled')->cancel_reason->toBe('Customer called to cancel');
 });
 
-it('marks a no-show and checks in a no-show only when confirmed', function () {
+it('marks a no-show, and starts them if they come after all', function () {
     $booking = bookingAt(station('Pool 1'), '2026-12-10 18:50');
 
     counter()->call('noShow', $booking->id)
-        ->call('checkIn', $booking->id)
-        ->assertDispatched('toast', kind: 'error', text: 'Mark this no-show as arrived?')
-        ->call('checkIn', $booking->id, true);
+        ->call('startBooking', $booking->id)->call('skipCode')->call('startNonMembers');
 
     expect($booking->fresh()->status)->toBe('checked_in');
 });
@@ -195,7 +191,7 @@ it('warns of a clash on Start, then moves the booking and starts in one tap', fu
     $booking = bookingAt(station('Snooker 1'), '2026-12-10 19:40');
 
     counter()->call('openStart', station('Snooker 1')->id)
-        ->call('start')
+        ->call('startNonMembers')
         ->assertSee('Amit has booked Snooker 1 at 7:40 PM.')
         ->assertSee("Move Amit's booking to Snooker 2", false)
         ->assertSee('Start until 7:40 PM')
@@ -211,8 +207,8 @@ it('starts a walk-in until the booked time, or anyway', function () {
     bookingAt(station('Snooker 1'), '2026-12-10 19:40');
     bookingAt(station('Pool 1'), '2026-12-10 19:40');
 
-    counter()->call('openStart', station('Snooker 1')->id)->call('start')->call('startUntilClash');
-    counter()->call('openStart', station('Pool 1')->id)->call('start')->call('start', true);
+    counter()->call('openStart', station('Snooker 1')->id)->call('startNonMembers')->call('startUntilClash');
+    counter()->call('openStart', station('Pool 1')->id)->call('startNonMembers')->call('startAnyway');
 
     expect(PlaySession::where('station_id', station('Snooker 1')->id)->sole()->expected_end_at->format('H:i'))->toBe('19:40')
         ->and(PlaySession::where('station_id', station('Pool 1')->id)->sole()->expected_end_at)->toBeNull();
@@ -224,7 +220,7 @@ it('moves a booking to another free table from its sheet', function () {
     counter()->call('openBooking', $booking->id)
         ->assertSee('Move to Pool 2')
         ->call('moveBooking', station('Pool 2')->id)
-        ->assertDispatched('toast', kind: 'ok', text: "Moved {$booking->code} to Pool 2.");
+        ->assertDispatched('toast', kind: 'ok', text: 'Moved Amit’s booking to Pool 2.');
 
     expect($booking->fresh()->station->name)->toBe('Pool 2');
 });
@@ -255,5 +251,5 @@ it('offers no Check in on the sheet of a booking for a later day', function () {
 
     counter()->call('openBooking', $booking->id)
         ->assertSee('Cancel booking')
-        ->assertDontSee('Check in');
+        ->assertDontSee('startBooking', false);
 });

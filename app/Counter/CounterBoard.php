@@ -45,7 +45,7 @@ final class CounterBoard
     {
         $stations = $club->stations()->orderBy('sort')->orderBy('id')->get();
         $running = PlaySession::where('club_id', $club->id)->whereNull('ended_at')
-            ->with('segments', 'bill.customer.memberships')->get()->keyBy('station_id');
+            ->with('segments', 'players.customer', 'bill.customer.memberships')->get()->keyBy('station_id');
         $bookings = self::todaysBookings($club, $now);
 
         // A booking waits for its customer until its start plus the grace
@@ -97,7 +97,7 @@ final class CounterBoard
     }
 
     /**
-     * The code of another live booking on the same table at an overlapping
+     * Whose other live booking is on the same table at an overlapping
      * time. Locks stop this on one database; it happens when the website takes
      * a booking in the seconds before it hears about the club PC's own.
      *
@@ -111,17 +111,19 @@ final class CounterBoard
         }
 
         if ($sameDay !== null) {
-            return $sameDay->first(fn (Booking $other) => $other->id !== $booking->id
+            $other = $sameDay->first(fn (Booking $other) => $other->id !== $booking->id
                 && $other->station_id === $booking->station_id
                 && in_array($other->status, $live, true)
                 && $other->starts_at->lessThan($booking->ends_at)
-                && $other->ends_at->greaterThan($booking->starts_at))?->code;
+                && $other->ends_at->greaterThan($booking->starts_at));
+        } else {
+            $other = Booking::where('station_id', $booking->station_id)->whereKeyNot($booking->id)
+                ->whereIn('status', $live)
+                ->where('starts_at', '<', $booking->ends_at)->where('ends_at', '>', $booking->starts_at)
+                ->with('customer')->orderBy('starts_at')->first();
         }
 
-        return Booking::where('station_id', $booking->station_id)->whereKeyNot($booking->id)
-            ->whereIn('status', $live)
-            ->where('starts_at', '<', $booking->ends_at)->where('ends_at', '>', $booking->starts_at)
-            ->orderBy('starts_at')->value('code');
+        return $other ? ($other->customerName() ?? 'another booking').' at '.$other->starts_at->format('g:i A') : null;
     }
 
     /**
@@ -169,6 +171,7 @@ final class CounterBoard
 
             return $row + ['state' => 'in_use', 'session' => [
                 'id' => $session->id,
+                'players' => $session->match_kind === PlaySession::MEMBERS ? $session->playersLabel() : null,
                 'customer' => $session->customer_name ?? $session->bill?->customer?->displayName(),
                 'member' => $session->bill?->customer?->memberLabel($station->club_id),
                 'started_at' => $session->started_at->toIso8601String(),

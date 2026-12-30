@@ -2,11 +2,8 @@
 
 use App\Counter\CheckInBooking;
 use App\Counter\OpenCafeBill;
-use App\Credit\Customers;
 use App\Livewire\Counter;
 use App\Models\Bill;
-use App\Models\Customer;
-use App\Models\PlaySession;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
@@ -16,29 +13,6 @@ beforeEach(function () {
     $this->club = readyClub();
     $this->staff = User::factory()->staff($this->club)->create();
     $this->actingAs($this->staff);
-});
-
-it('puts the customer on a walk-in\'s bill, with the name already known', function () {
-    $ravi = app(Customers::class)->forPhone('9876543210', 'Ravi');
-
-    Livewire::test(Counter::class)
-        ->call('openStart', station('Snooker 1')->id)
-        ->set('customerPhone', '98765 43210')
-        ->assertSee('Ravi')->assertSee('New customer')
-        ->call('start');
-
-    expect(Bill::sole())->customer_id->toBe($ravi->id)->customer_name->toBe('Ravi')
-        ->and(PlaySession::sole()->customer_name)->toBe('Ravi');
-});
-
-it('starts nothing for a number that isn\'t 10 digits', function () {
-    Livewire::test(Counter::class)
-        ->call('openStart', station('Snooker 1')->id)
-        ->set('customerPhone', '12345')
-        ->call('start')
-        ->assertDispatched('toast', text: 'Enter a 10-digit mobile number.');
-
-    expect(PlaySession::count())->toBe(0)->and(Bill::count())->toBe(0)->and(Customer::count())->toBe(0);
 });
 
 it('puts a checked-in booking\'s customer on its bill', function () {

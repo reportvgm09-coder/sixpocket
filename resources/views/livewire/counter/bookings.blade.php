@@ -12,7 +12,7 @@
             <span class="bk-time">{{ $at->format('g:i') }}<small>{{ $at->format('A') }}</small></span>
             <span class="bk-main">
                 <strong>{{ $b['station'] }}</strong>
-                <span>{{ $b['customer'] ?? $b['code'] }} · {{ BookingDetails::duration($minutes) }}{{ $b['source'] === 'phone' ? ' · by phone' : '' }}</span>
+                <span>{{ $b['customer'] ?? 'Booked' }} · {{ BookingDetails::duration($minutes) }}{{ $b['source'] === 'phone' ? ' · by phone' : '' }}</span>
             </span>
             <x-member-tag :label="$b['member']"/>
             @if ($b['clash'])

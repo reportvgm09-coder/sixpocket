@@ -39,10 +39,10 @@ it('charges a 72 minute snooker session and frees the table', function () {
         ->and($session->fresh()->ended_by)->toBe($this->staff->id);
 });
 
-it('refuses to start a table that is already in use', function () {
+it('refuses to start a table that is already playing', function () {
     start('Snooker 1');
 
-    expect(fn () => start('Snooker 1'))->toThrow(CounterException::class, 'Snooker 1 is already in use.')
+    expect(fn () => start('Snooker 1'))->toThrow(CounterException::class, 'Snooker 1 is already playing.')
         ->and(PlaySession::where('station_id', station('Snooker 1')->id)->count())->toBe(1);
 });
 
@@ -113,7 +113,7 @@ it('refuses to move to a station that is in use or blocked', function () {
     app(BlockStation::class)->handle(station('Snooker 1'), $this->staff, 'Cloth being brushed', null);
 
     expect(fn () => app(MoveSession::class)->handle($session, station('Pool 2'), $this->staff))
-        ->toThrow(CounterException::class, 'Pool 2 is already in use.')
+        ->toThrow(CounterException::class, 'Pool 2 is already playing.')
         ->and(fn () => app(MoveSession::class)->handle($session, station('Snooker 1'), $this->staff))
         ->toThrow(CounterException::class, 'Snooker 1 is blocked: Cloth being brushed.');
 });
@@ -154,7 +154,7 @@ it('refuses to block a station that is in use', function () {
     start('Snooker 1');
 
     expect(fn () => app(BlockStation::class)->handle(station('Snooker 1'), $this->staff, 'Repair', null))
-        ->toThrow(CounterException::class, 'Snooker 1 is already in use.');
+        ->toThrow(CounterException::class, 'Snooker 1 is already playing.');
 });
 
 it('refuses a block that ends in the past', function () {

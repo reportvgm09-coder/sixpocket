@@ -195,10 +195,10 @@ it('flags two bookings on one table at the same time', function () {
     bookingAt(station('Pool 1'), '2026-12-10 22:00', status: 'cancelled', phone: '+919800000003');
 
     $counter = Livewire::actingAs($staff)->test(Counter::class)
-        ->assertSee('Double-booked with '.$second->code);
+        ->assertSee('Double-booked with Amit at 9:30 PM');
 
     $counter->call('openBooking', $second->id)
-        ->assertSee('Double-booked with '.$first->code)
+        ->assertSee('Double-booked with Amit at 9:00 PM')
         ->assertSee('Move to another table');
 
     $counter->call('openBookings')->assertSee('Double-booked');

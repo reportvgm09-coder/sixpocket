@@ -45,7 +45,7 @@ it('refuses to check in on a station that is still in use', function () {
     $booking = bookingAt(station('Snooker 1'), '2026-12-10 19:15');
 
     expect(fn () => app(CheckInBooking::class)->handle($booking, $this->staff, now()))
-        ->toThrow(CounterException::class, 'Snooker 1 is already in use.');
+        ->toThrow(CounterException::class, 'Snooker 1 is already playing.');
     expect($booking->fresh()->status)->toBe(Booking::BOOKED)
         ->and(PlaySession::count())->toBe(1);
 });

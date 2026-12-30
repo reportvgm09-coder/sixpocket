@@ -11,13 +11,13 @@ use App\Booking\BookingRules;
 use App\Booking\CancelBooking;
 use App\Booking\CreateBooking;
 use App\Booking\OpeningHours;
+use App\Counter\Actions;
 use App\Counter\AddMenuItem;
 use App\Counter\ApplyDiscount;
 use App\Counter\BlockStation;
 use App\Counter\BookingClash;
 use App\Counter\CancelPaidBill;
 use App\Counter\CashDrawer;
-use App\Counter\CheckInBooking;
 use App\Counter\CountCash;
 use App\Counter\CounterBoard;
 use App\Counter\CounterException;
@@ -31,7 +31,6 @@ use App\Counter\PayOutCash;
 use App\Counter\RemoveOneItem;
 use App\Counter\SetBillCustomer;
 use App\Counter\SetExpectedEnd;
-use App\Counter\StartSession;
 use App\Counter\StopSession;
 use App\Counter\SwitchPlayers;
 use App\Counter\UnblockStation;
@@ -47,6 +46,7 @@ use App\Hub\HubStatus;
 use App\Hub\OfflineLimits;
 use App\Hub\PhoneBookings;
 use App\Livewire\Concerns\ManagesLights;
+use App\Livewire\Concerns\StartsMatches;
 use App\Members\MakeMember;
 use App\Models\Bill;
 use App\Models\BillLine;
@@ -74,7 +74,6 @@ use App\Support\IndianMobile;
 use App\Support\Mode;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
-use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Arr;
@@ -97,9 +96,9 @@ use Throwable;
 #[Title('Counter')]
 class Counter extends Component
 {
-    use ManagesLights;
+    use ManagesLights, StartsMatches;
 
-    /** Which sheet is open: start, manage, bill, block, bills, bookings, booking or phone. */
+    /** Which sheet is open: code, match, players, manage, bill, block, bills, bookings, booking or phone. */
     #[Locked]
     public ?string $sheet = null;
 
@@ -119,21 +118,9 @@ class Counter extends Component
     #[Locked]
     public ?string $bookingId = null;
 
-    // Start sheet
-    public string $customerName = '';
-
-    public string $mode = 'single';
-
-    /** Minutes from now the group expects to play; empty means open. */
-    public int|string $expectedMinutes = '';
-
-    /**
-     * The booking a walk-in would run into, found on Start.
-     *
-     * @var array{booking_id: int, alternative_id: ?int, message: string}|null
-     */
+    /** The phone booking just made: the only time the counter shows a code. */
     #[Locked]
-    public ?array $clash = null;
+    public ?string $justBookedId = null;
 
     // Block sheet
     public string $blockReason = '';
@@ -198,7 +185,7 @@ class Counter extends Component
 
     public string $countNote = '';
 
-    /** The mobile number typed on the start or bill sheet. */
+    /** The mobile number typed on the bill sheet. */
     public string $customerPhone = '';
 
     #[Locked]
@@ -220,12 +207,6 @@ class Counter extends Component
     }
 
     // ---------- sheets ----------
-
-    public function openStart(int $stationId): void
-    {
-        $this->open('start', station: $this->station($stationId));
-        $this->reset('customerName', 'customerPhone', 'mode', 'expectedMinutes');
-    }
 
     public function openManage(int $stationId): void
     {
@@ -431,28 +412,13 @@ class Counter extends Component
 
     // ---------- bookings ----------
 
-    /**
-     * One tap on a booked card. A no-show is checked in only with
-     * $confirm, which the button asks for first.
-     */
-    public function checkIn(string $bookingId, bool $confirm = false): void
-    {
-        $booking = $this->booking($bookingId);
-
-        $this->attempt(function () use ($booking, $confirm) {
-            $session = app(CheckInBooking::class)->handle($booking, $this->user(), now(), $confirm);
-            $this->closeSheet();
-            $this->toast("{$booking->station->name} started · ".($session->customer_name ?? $booking->code).' checked in.');
-        });
-    }
-
     public function noShow(string $bookingId): void
     {
         $booking = $this->booking($bookingId);
 
         $this->attempt(function () use ($booking) {
             app(MarkNoShow::class)->handle($booking, $this->user());
-            $this->toast("{$booking->code} marked as a no-show.");
+            $this->toast(($booking->customerName() ?? 'The booking').' marked as a no-show.');
         });
     }
 
@@ -463,7 +429,7 @@ class Counter extends Component
 
         $this->attempt(function () use ($booking, $to) {
             app(MoveBooking::class)->handle($booking, $to, $this->user(), now());
-            $this->toast("Moved {$booking->code} to {$to->name}.");
+            $this->toast('Moved '.self::bookingOf($booking)." to {$to->name}.");
         });
     }
 
@@ -510,6 +476,7 @@ class Counter extends Component
             }
 
             $this->open('booking', booking: $booking);
+            $this->justBookedId = $booking->id;
             $this->toast("Booked {$booking->code} for {$booking->customerName()}.");
         });
     }
@@ -524,62 +491,11 @@ class Counter extends Component
             }
             app(CancelBooking::class)->handle($booking, now(), $this->user(), $this->cancelReason);
             $this->open('bookings');
-            $this->toast("Booking {$booking->code} cancelled.");
+            $this->toast(ucfirst(self::bookingOf($booking)).' cancelled.');
         });
     }
 
     // ---------- sessions ----------
-
-    /**
-     * Starts the walk-in, or (when it would run into a booking) keeps the
-     * sheet open with the clash and the three ways out of it.
-     */
-    public function start(bool $allowClash = false): void
-    {
-        $this->startWalkIn($allowClash);
-    }
-
-    public function startUntilClash(): void
-    {
-        $this->startWalkIn(false, $this->clashBooking()->starts_at);
-    }
-
-    public function moveClashAndStart(): void
-    {
-        $booking = $this->clashBooking();
-        $to = $this->station($this->clash['alternative_id']);
-
-        $this->attempt(function () use ($booking, $to) {
-            app(MoveBooking::class)->handle($booking, $to, $this->user(), now());
-            $this->toast("Moved {$booking->code} to {$to->name}.");
-            $this->startWalkIn();
-        });
-    }
-
-    private function startWalkIn(bool $allowClash = false, ?CarbonInterface $until = null): void
-    {
-        $station = $this->station($this->stationId);
-
-        $this->attempt(function () use ($station, $allowClash, $until) {
-            try {
-                app(StartSession::class)->handle(
-                    $station,
-                    $this->user(),
-                    $this->customerName,
-                    $until ?? $this->minutesFromNow($this->expectedMinutes),
-                    $station->game === Game::Ps5 ? PlayerMode::tryFrom($this->mode) : null,
-                    $allowClash,
-                    $this->customerPhone,
-                );
-            } catch (BookingClash $clash) {
-                $this->clash = ['booking_id' => $clash->booking->id, 'alternative_id' => $clash->alternative?->id, 'message' => $clash->getMessage()];
-
-                return;
-            }
-            $this->closeSheet();
-            $this->toast("{$station->name} started.");
-        });
-    }
 
     public function stop(string $sessionId): void
     {
@@ -910,7 +826,7 @@ class Counter extends Component
             'block' => ['station' => $this->station($this->stationId)],
             'booking' => $this->bookingData(),
             'phone' => $this->phoneData($now),
-            'start' => ['station' => $this->station($this->stationId), 'found' => $this->found()] + $this->clashData(),
+            'code', 'match', 'players' => $this->startData(),
             'manage' => $this->manageData($board),
             'bill' => $this->billData($now),
             'cash' => $this->cashData($now),
@@ -955,18 +871,6 @@ class Counter extends Component
             ->filter(fn (Station $s) => Availability::freeStation($this->club(), $s->game, $s, $booking->starts_at, $booking->ends_at, now(), $booking->id));
 
         return ['booking' => $booking, 'row' => CounterBoard::bookingRow($booking), 'moveTo' => $moveTo];
-    }
-
-    private function clashData(): array
-    {
-        if (! $this->clash) {
-            return ['clashBooking' => null];
-        }
-
-        return [
-            'clashBooking' => Booking::with('customer')->find($this->clash['booking_id']),
-            'clashAlternative' => $this->clash['alternative_id'] ? Station::find($this->clash['alternative_id']) : null,
-        ];
     }
 
     /**
@@ -1168,6 +1072,7 @@ class Counter extends Component
         $this->billId = $bill?->id;
         $this->bookingId = $booking?->id;
         $this->clash = null;
+        $this->justBookedId = null;
         $this->customerId = null;
         $this->kitchenNote = '';
     }
@@ -1217,13 +1122,6 @@ class Counter extends Component
         return Booking::where('club_id', $this->club()->id)->with('station', 'customer')->findOrFail($id);
     }
 
-    private function clashBooking(): Booking
-    {
-        abort_unless($this->clash, 404);
-
-        return $this->booking($this->clash['booking_id']);
-    }
-
     private function session(string $id): PlaySession
     {
         return PlaySession::where('club_id', $this->club()->id)->with('station')->findOrFail($id);
@@ -1252,6 +1150,28 @@ class Counter extends Component
         }
 
         return (int) $m[1] * 100 + (int) str_pad($m[2] ?? '0', 2, '0');
+    }
+
+    /**
+     * Runs one of the counter's actions, then calls $then with its answer.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    private function perform(string $name, array $input, string $then): void
+    {
+        $this->attempt(function () use ($name, $input, $then) {
+            try {
+                $this->{$then}(app(Actions::class)->run($name, $input, $this->user(), now()));
+            } catch (BookingClash $clash) {
+                $this->showClash($clash);
+            }
+        });
+    }
+
+    private function closeAndSay(array $done): void
+    {
+        $this->closeSheet();
+        $this->toast($done['text']);
     }
 
     private function attempt(Closure $action): void

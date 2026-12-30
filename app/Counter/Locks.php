@@ -24,7 +24,7 @@ final class Locks
             throw new CounterException("{$locked->name} is switched off.");
         }
         if ($locked->openSession()) {
-            throw new CounterException("{$locked->name} is already in use.");
+            throw new CounterException("{$locked->name} is already playing.");
         }
         if ($block = $locked->activeBlock()) {
             throw new CounterException("{$locked->name} is blocked: ".rtrim($block->reason, '.').'.');

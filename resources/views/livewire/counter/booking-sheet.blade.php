@@ -4,10 +4,13 @@
     $waiting = in_array($booking->status, ['booked', 'no_show'], true);
     $today = $waiting && App\Counter\CheckInBooking::isToday($booking, now());
 @endphp
-@include('livewire.counter.sheet-head', ['eyebrow' => 'Booking '.$booking->code, 'heading' => $row['customer'] ?? $booking->code])
+@include('livewire.counter.sheet-head', ['eyebrow' => 'Booking', 'heading' => $row['customer'] ?? $row['station']])
 
 <div class="sheet-body">
     <dl class="facts">
+        @if ($justBookedId === $booking->id)
+            <div><dt>Code</dt><dd><strong>{{ $booking->code }}</strong> Tell the caller: they give it when they come.</dd></div>
+        @endif
         <div><dt>Table</dt><dd>{{ $row['station'] }}</dd></div>
         <div><dt>Time</dt><dd>{{ $booking->starts_at->format('D j M') }} · {{ BookingDetails::timeRange($booking->starts_at, $booking->ends_at) }} ({{ BookingDetails::duration($booking->minutes()) }})</dd></div>
         @if ($row['mode'])
@@ -44,7 +47,7 @@
             @if ($moveTo->isNotEmpty())
                 <div class="seg seg-wrap">
                     @foreach ($moveTo as $to)
-                        <button type="button" class="seg-btn" wire:click="moveBooking({{ $to->id }})" wire:confirm="Move {{ $booking->code }} to {{ $to->name }}?">Move to {{ $to->name }}</button>
+                        <button type="button" class="seg-btn" wire:click="moveBooking({{ $to->id }})" wire:confirm="Move this booking to {{ $to->name }}?">Move to {{ $to->name }}</button>
                     @endforeach
                 </div>
             @else
@@ -71,13 +74,13 @@
     <footer class="sheet-foot {{ $booking->status === 'booked' && $booking->starts_at->isPast() ? 'sheet-foot-2' : '' }}">
         @if ($booking->status === 'booked')
             @if ($booking->starts_at->isPast())
-                <button type="button" class="btn btn-ghost btn-lg" wire:click="noShow('{{ $booking->id }}')" wire:confirm="Mark {{ $row['customer'] ?? $booking->code }} as a no-show?">No-show</button>
+                <button type="button" class="btn btn-ghost btn-lg" wire:click="noShow('{{ $booking->id }}')" wire:confirm="Mark {{ $row['customer'] ?? 'this booking' }} as a no-show?">No-show</button>
             @endif
-            <button type="button" class="btn btn-go btn-lg" wire:click="checkIn('{{ $booking->id }}')" wire:loading.attr="disabled">
-                <svg aria-hidden="true"><use href="#i-ok"/></svg>Check in
+            <button type="button" class="btn btn-go btn-lg" wire:click="startBooking('{{ $booking->id }}')" wire:loading.attr="disabled">
+                <svg aria-hidden="true"><use href="#i-play"/></svg>Start {{ $row['station'] }}
             </button>
         @else
-            <button type="button" class="btn btn-go btn-lg" wire:click="checkIn('{{ $booking->id }}', true)" wire:confirm="Mark this no-show as arrived?">
+            <button type="button" class="btn btn-go btn-lg" wire:click="startBooking('{{ $booking->id }}')">
                 <svg aria-hidden="true"><use href="#i-ok"/></svg>They've arrived
             </button>
         @endif

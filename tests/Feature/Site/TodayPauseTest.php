@@ -157,7 +157,6 @@ it('sends the website counter to the club PC for a club with a PC', function () 
     // A counter left open from before the pairing can't change anything.
     Livewire::actingAs($staff)->test(Counter::class)
         ->call('openStart', station('Pool 1')->id)
-        ->call('start')
         ->assertDispatched('toast', kind: 'error', text: 'The counter for The Six Pocket runs on the club PC.');
     expect(PlaySession::count())->toBe(0);
 });

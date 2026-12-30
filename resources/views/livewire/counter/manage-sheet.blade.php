@@ -4,7 +4,7 @@
 
 <div class="sheet-body">
     <p class="big-timer" x-data x-text="$store.clock.since({{ $session->started_at->getTimestampMs() }})"></p>
-    <p class="muted-line">{{ $session->customer_name ?? 'Walk-in' }} · {{ $session->expected_end_at ? 'till '.$session->expected_end_at->format('g:i A') : 'open-ended' }}</p>
+    <p class="muted-line">{{ $session->match_kind === 'members' ? $session->playersLabel() : ($session->customer_name ?? 'Walk-in') }} · {{ $session->expected_end_at ? 'till '.$session->expected_end_at->format('g:i A') : 'open-ended' }}</p>
 
     <fieldset class="group">
         <legend>Playing till</legend>
@@ -16,7 +16,9 @@
         </div>
     </fieldset>
 
-    @if ($station->game === Game::Ps5)
+    <button type="button" class="btn btn-ghost btn-block" wire:click="editPlayers">{{ $session->match_kind === 'members' ? 'Change players' : 'Make it a members match' }}</button>
+
+    @if ($station->game === Game::Ps5 && $session->match_kind !== 'members')
         <fieldset class="group">
             <legend>Players <i>time from now is charged at the new rate</i></legend>
             <div class="seg">

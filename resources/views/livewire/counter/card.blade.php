@@ -34,7 +34,7 @@
             @endif
         </p>
         <p class="card-meta">
-            <span>{{ $session['customer'] ?? 'Walk-in' }} <x-member-tag :label="$session['member']"/></span>
+            <span>@if ($session['players']){{ $session['players'] }}@else{{ $session['customer'] ?? 'Walk-in' }} <x-member-tag :label="$session['member']"/>@endif</span>
             <span class="{{ $late ? 'late' : '' }}">{{ $until ? ($late ? 'over since '.$until->format('g:i A') : 'till '.$until->format('g:i A')) : 'open' }}</span>
         </p>
         @if ($light)
@@ -60,11 +60,11 @@
             $wait = (int) round(now()->diffInSeconds($nextAt, false) / 60);
         @endphp
         <div class="card-booked">
-            <strong>{{ $next['customer'] ?? 'Booking '.$next['code'] }} <x-member-tag :label="$next['member']"/></strong>
+            <strong>{{ $next['customer'] ?? 'Booked' }} <x-member-tag :label="$next['member']"/></strong>
             <span>{{ BookingDetails::timeRange($nextAt, Carbon::parse($next['ends_at'])) }}</span>
         </div>
         <p class="card-meta">
-            <span>{{ $next['code'] }} · {{ $next['source'] === 'phone' ? 'by phone' : 'online' }}</span>
+            <span>Booked {{ $next['source'] === 'phone' ? 'by phone' : 'online' }} · needs code</span>
             <span class="{{ $wait < 0 ? 'late' : '' }}">{{ $wait > 0 ? "in {$wait} min" : ($wait === 0 ? 'due now' : abs($wait).' min late') }}</span>
         </p>
         @if ($light)
@@ -74,10 +74,10 @@
             <p class="flag"><svg aria-hidden="true"><use href="#i-alert"/></svg>{{ $next['no_shows'] }} no-shows on this number</p>
         @endif
         <div class="card-actions">
-            <button type="button" class="btn btn-go" wire:click="checkIn('{{ $next['id'] }}')" wire:loading.attr="disabled">
-                <svg aria-hidden="true"><use href="#i-ok"/></svg>Check in
+            <button type="button" class="btn btn-go" wire:click="openStart({{ $s['id'] }})" wire:loading.attr="disabled">
+                <svg aria-hidden="true"><use href="#i-play"/></svg>Start
             </button>
-            <button type="button" class="btn btn-ghost btn-sq" wire:click="openBooking('{{ $next['id'] }}')" aria-label="Booking {{ $next['code'] }}">
+            <button type="button" class="btn btn-ghost btn-sq" wire:click="openBooking('{{ $next['id'] }}')" aria-label="Booking on {{ $s['name'] }}">
                 <svg aria-hidden="true"><use href="#i-dots"/></svg>
             </button>
         </div>

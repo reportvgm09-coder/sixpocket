@@ -83,7 +83,7 @@ test('a silent board warns, and play and billing carry on', function () {
     }
 
     $counter = floorCards()->assertSeeHtml("Light isn't answering. Use the bypass switch.")
-        ->call('openStart', station('Snooker 1')->id)->call('start');
+        ->call('openStart', station('Snooker 1')->id)->call('startNonMembers');
     $this->travel(30)->minutes();
     $bill = Bill::firstOrFail();
     $counter->call('stop', station('Snooker 1')->openSession()->id)

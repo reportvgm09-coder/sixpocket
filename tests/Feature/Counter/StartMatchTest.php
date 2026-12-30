@@ -141,6 +141,6 @@ it('starts the clock when the button was pressed, never before the last game end
 it('starts a table once', function () {
     startMatch('Pool 1', ['match' => 'non_members']);
 
-    expect(fn () => startMatch('Pool 1', ['match' => 'non_members']))->toThrow(CounterException::class, 'Pool 1 is already in use.')
+    expect(fn () => startMatch('Pool 1', ['match' => 'non_members']))->toThrow(CounterException::class, 'Pool 1 is already playing.')
         ->and(PlaySession::count())->toBe(1);
 });
