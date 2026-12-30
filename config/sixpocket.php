@@ -21,8 +21,12 @@ return [
     'hub' => [
         'website' => env('SIXPOCKET_WEBSITE', 'https://www.sixpocket.in'),
         'min_pc_version' => env('SIXPOCKET_MIN_PC_VERSION', '1.0.0'),
-        'app_version' => env('NATIVEPHP_APP_VERSION', '1.0.0'), // this copy's version, on the PC
+        'app_version' => env('NATIVEPHP_APP_VERSION', '1.1.0'), // this copy's version, on the PC
         'sync_seconds' => 5,             // the PC syncs this often
+        'fast_seconds' => 1,             // and this often while the website's Tables page is open
+        'watch_seconds' => 15,           // the page counts as open this long after it last refreshed
+        'request_seconds' => 30,         // the PC must take a website request within this
+        'website_tables_version' => '1.1.0', // the first PC app the website can ask
         'offline_after_seconds' => 15,   // the counter shows "No internet" after this
         'pause_after_seconds' => 60,     // the website pauses today after this
         'clock_warning_seconds' => 120,  // the counter warns when the PC clock is further off

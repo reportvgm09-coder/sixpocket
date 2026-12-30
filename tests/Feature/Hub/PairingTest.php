@@ -123,10 +123,10 @@ it('has no hub API in hub mode', function () {
     $this->postJson('/api/hub/pair', ['code' => 'X', 'name' => 'PC', 'app_version' => '1.0.0'])->assertNotFound();
 });
 
-it('limits each PC, not all of them together, to 120 requests a minute', function () {
+it('limits each PC, not all of them together, to 300 requests a minute', function () {
     $first = app(PairHub::class)->handle(app(IssuePairingCode::class)->handle($this->club, now()), 'PC', '1.0.0', now());
 
-    foreach (range(1, 120) as $i) {
+    foreach (range(1, 300) as $i) {
         $this->withToken($first['token'])->getJson('/api/hub/ping')->assertNoContent();
     }
     $this->withToken($first['token'])->getJson('/api/hub/ping')->assertTooManyRequests();

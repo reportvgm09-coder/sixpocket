@@ -78,6 +78,7 @@ class HubPruneCommand extends Command
                 $children = [
                     'play_sessions' => $sessionIds,
                     'session_segments' => DB::table('session_segments')->whereIn('play_session_id', $sessionIds)->pluck('id')->all(),
+                    'session_players' => DB::table('session_players')->whereIn('play_session_id', $sessionIds)->pluck('id')->all(),
                     'bill_lines' => DB::table('bill_lines')->where('bill_id', $bill)->pluck('id')->all(),
                     'payments' => DB::table('payments')->where('bill_id', $bill)->pluck('id')->all(),
                 ];

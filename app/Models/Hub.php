@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * A club PC paired with the website. Only a hash of its token is stored.
  */
-#[Fillable(['club_id', 'name', 'token_hash', 'app_version', 'last_seen_at', 'caught_up_at', 'pending', 'cursor', 'revoked_at'])]
+#[Fillable(['club_id', 'name', 'token_hash', 'app_version', 'last_seen_at', 'caught_up_at', 'pending', 'cursor', 'revoked_at', 'watched_until'])]
 class Hub extends Model
 {
     protected $hidden = ['token_hash'];
@@ -20,6 +20,7 @@ class Hub extends Model
             'last_seen_at' => 'datetime',
             'caught_up_at' => 'datetime',
             'revoked_at' => 'datetime',
+            'watched_until' => 'datetime',
             'pending' => 'integer',
             'cursor' => 'integer',
         ];

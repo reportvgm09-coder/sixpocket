@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Hub\HubState;
 use App\Hub\SyncCycle;
 use App\Hub\SyncResult;
 use App\Models\OutboxEntry;
@@ -12,7 +13,8 @@ use Throwable;
 
 /**
  * The club PC's sync process. With --loop it runs for as long as the app
- * does: a cycle at once when something is waiting, otherwise every 5 seconds.
+ * does: a cycle at once when something is waiting, otherwise every 5 seconds,
+ * or every second while the website's Tables page is open.
  */
 class SyncCommand extends Command
 {
@@ -37,15 +39,20 @@ class SyncCommand extends Command
             return self::SUCCESS;
         }
 
-        $every = (int) config('sixpocket.hub.sync_seconds');
         $last = 0;
         while (true) { // @phpstan-ignore while.alwaysTrue
-            if (OutboxEntry::exists() || time() - $last >= $every) {
+            if (OutboxEntry::exists() || time() - $last >= self::secondsBetween(HubState::load()->fast)) {
                 $this->cycle();
                 $last = time();
             }
             sleep(1);
         }
+    }
+
+    /** Every second while staff have the website's Tables page open. */
+    public static function secondsBetween(bool $fast): int
+    {
+        return (int) config($fast ? 'sixpocket.hub.fast_seconds' : 'sixpocket.hub.sync_seconds');
     }
 
     private function cycle(): ?SyncResult

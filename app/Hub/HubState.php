@@ -19,7 +19,7 @@ final class HubState
 
     private const STRINGS = ['website' => 'website', 'stopped' => 'stopped'];
 
-    private const BOOLS = ['replaced' => 'replaced', 'updateNeeded' => 'update_needed'];
+    private const BOOLS = ['replaced' => 'replaced', 'updateNeeded' => 'update_needed', 'fast' => 'fast'];
 
     public ?string $website = null;
 
@@ -42,6 +42,9 @@ final class HubState
     public bool $replaced = false;
 
     public bool $updateNeeded = false;
+
+    /** Someone has the website's Tables page open: look every second. */
+    public bool $fast = false;
 
     public ?CarbonImmutable $backOnlineAt = null;
 

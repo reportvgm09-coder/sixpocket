@@ -17,5 +17,8 @@ Schedule::command('customers:prune')->dailyAt('03:10');
 // Also in the notice: login codes go after a day, message records after 90.
 Schedule::command('messages:prune')->dailyAt('03:20')->when(fn () => Mode::isCloud());
 
+// What the website asked the club PC to do: a day, on both sides.
+Schedule::command('sixpocket:prune-requests')->dailyAt('03:30');
+
 // On the club PC: keep its database small. The website keeps everything.
 Schedule::command('sixpocket:hub-prune')->dailyAt('04:10')->when(fn () => Mode::isHub());

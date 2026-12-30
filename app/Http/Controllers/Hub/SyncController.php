@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Hub;
 use App\Http\Controllers\Controller;
 use App\Hub\ApplyPush;
 use App\Hub\ChangesSince;
+use App\Hub\CounterRequests;
 use App\Hub\RefusedRow;
 use App\Models\Hub;
 use Illuminate\Http\JsonResponse;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Log;
  */
 class SyncController extends Controller
 {
-    public function __invoke(Request $request, ApplyPush $push): JsonResponse
+    public function __invoke(Request $request, ApplyPush $push, CounterRequests $requests): JsonResponse
     {
         /** @var Hub $hub */
         $hub = $request->attributes->get('hub');
@@ -34,6 +35,11 @@ class SyncController extends Controller
             'pending' => ['required', 'integer', 'min:0'],
             'app_version' => ['required', 'string', 'max:20'],
             'clock' => ['nullable', 'string', 'max:30'],
+            'answers' => ['sometimes', 'array', 'max:50'],
+            'answers.*.id' => ['required', 'string', 'max:26'],
+            'answers.*.status' => ['required', 'in:done,refused'],
+            'answers.*.error' => ['nullable', 'string'],
+            'answers.*.result' => ['nullable', 'array'],
         ]);
 
         // the cursor the PC sends is how far it has fetched and applied
@@ -56,8 +62,12 @@ class SyncController extends Controller
         }
 
         $hub->update($contact + ($data['pending'] === 0 ? ['caught_up_at' => now()] : []));
+        // after the rows, so whoever is waiting sees them with the answer
+        $requests->answered($hub, $data['answers'] ?? []);
 
         return response()->json($result + ChangesSince::for($hub, $data['cursor']) + [
+            'requests' => $requests->handOver($hub),
+            'fast' => CounterRequests::isWatched($hub),
             'server_time' => now()->format('Y-m-d H:i:s'),
         ]);
     }
