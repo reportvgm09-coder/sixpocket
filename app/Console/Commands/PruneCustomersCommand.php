@@ -36,6 +36,7 @@ class PruneCustomersCommand extends Command
 
         Customer::whereNotNull('phone')
             ->whereDoesntHave('bookings', fn ($q) => $q->where('ends_at', '>', $cutoff))
+            ->whereDoesntHave('games', fn ($q) => $q->where('play_sessions.started_at', '>', $cutoff))
             ->whereNotIn('id', Bill::whereNotNull('customer_id')->where('paid_at', '>', $cutoff)->select('customer_id'))
             // a customer with no bookings at all goes 12 months after they were added
             ->where(fn ($q) => $q->whereHas('bookings')->orWhere('created_at', '<', $cutoff))

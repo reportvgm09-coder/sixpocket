@@ -16,7 +16,7 @@
 
             <h2>What we keep</h2>
             <p>When you book, online or by phone, we keep your <b>mobile number</b>, your name if you give it, and the booking itself: the table, the date and the time. For online bookings we also note the internet address the booking came from, to stop fake bookings.</p>
-            <p>If you give us your mobile number at the counter, we keep it with your name and your visits. If you play on credit, we keep a record of what you owe and pay.</p>
+            <p>If you give us your mobile number at the counter, we keep it with your name and your visits. If you play on credit, we keep a record of what you owe and pay. When a game is between members, we keep which members played, on which table and when.</p>
             <p><b>Members</b> are people the club has added at the counter. Signed in, a member sees their own bookings, past bills and anything they owe.</p>
             <p>If you ask for a GST bill in your own or your company's name, the bill shows that name and GSTIN.</p>
             <p>We don't take payment details online. You pay at the club.</p>

@@ -79,4 +79,20 @@
             </div>
         @endif
     </x-filament::section>
+
+    @if ($games->isNotEmpty())
+        <x-filament::section>
+            <x-slot name="heading">Games</x-slot>
+            <div class="sp-table-wrap">
+                <table class="sp-table">
+                    <thead><tr><th>Day</th><th>Table</th><th>Players</th></tr></thead>
+                    <tbody>
+                        @foreach ($games as $game)
+                            <tr><td>{{ $game->started_at->format('j M Y') }}</td><td>{{ $game->station->name }}</td><td>{{ $game->playersLabel() }}</td></tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </x-filament::section>
+    @endif
 </x-filament-panels::page>

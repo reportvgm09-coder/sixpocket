@@ -118,6 +118,8 @@ class ViewCustomer extends ViewRecord
                 ->with('user', 'bill')->orderByDesc('created_at')->orderByDesc('id')->limit(100)->get(),
             'bills' => Bill::where('club_id', $club->id)->where('customer_id', $customer->id)->where('status', '!=', Bill::SPLIT)
                 ->orderByDesc('created_at')->limit(50)->get(),
+            'games' => $customer->games()->where('play_sessions.club_id', $club->id)->with('station', 'players.customer')
+                ->orderByDesc('started_at')->limit(50)->get(),
         ];
     }
 

@@ -7,6 +7,7 @@ use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
@@ -41,6 +42,12 @@ class Customer extends Model
     public function bills(): HasMany
     {
         return $this->hasMany(Bill::class);
+    }
+
+    /** @return BelongsToMany<PlaySession, $this> the games they were picked as a player in */
+    public function games(): BelongsToMany
+    {
+        return $this->belongsToMany(PlaySession::class, 'session_players');
     }
 
     /** @return HasMany<CreditEntry, $this> */

@@ -47,8 +47,12 @@ class CustomerResource extends OwnerResource
         return Customer::query()
             ->where(fn (Builder $q) => $q->whereNotNull('phone')
                 ->orWhereHas('creditEntries', fn (Builder $q) => $q->where('club_id', $club->id)))
-            ->withCount(['bills as visits' => fn (Builder $q) => $q->where('club_id', $club->id)->where('status', Bill::PAID)])
-            ->withMax(['bills as last_visit' => fn (Builder $q) => $q->where('club_id', $club->id)->where('status', Bill::PAID)], 'paid_at')
+            ->withCount([
+                'bills as other_visits' => fn (Builder $q) => $q->where('club_id', $club->id)->where('status', Bill::PAID)->notForOwnGame(),
+                'games as games_played' => fn (Builder $q) => $q->where('play_sessions.club_id', $club->id)->whereNotNull('ended_at'),
+            ])
+            ->withMax(['games as last_game' => fn (Builder $q) => $q->where('play_sessions.club_id', $club->id)], 'ended_at')
+            ->withMax(['bills as last_bill' => fn (Builder $q) => $q->where('club_id', $club->id)->where('status', Bill::PAID)], 'paid_at')
             ->withSum(['creditEntries as owed_paise' => fn (Builder $q) => $q->where('club_id', $club->id)], 'amount_paise')
             ->with('memberships');
     }
@@ -74,8 +78,11 @@ class CustomerResource extends OwnerResource
                     ->description(fn (Customer $record) => $record->phone ? IndianMobile::display($record->phone).(($label = $record->memberLabel(Club::current()->id)) ? ' · '.$label : '') : null),
                 TextColumn::make('owed_paise')->label('Owes')->sortable()->placeholder('—')
                     ->formatStateUsing(fn (int|string $state) => self::owedText((int) $state)),
-                TextColumn::make('visits')->sortable(),
-                TextColumn::make('last_visit')->label('Last visit')->date('j M Y')->placeholder('—')->sortable(),
+                TextColumn::make('visits')->state(fn (Customer $record) => $record->other_visits + $record->games_played)
+                    ->sortable(query: fn (Builder $query, string $direction) => $query->orderByRaw('other_visits + games_played '.($direction === 'desc' ? 'desc' : 'asc'))),
+                TextColumn::make('last_visit')->label('Last visit')->date('j M Y')->placeholder('—')
+                    ->state(fn (Customer $record) => max($record->last_game, $record->last_bill))
+                    ->sortable(query: fn (Builder $query, string $direction) => $query->orderByRaw("CASE WHEN COALESCE(last_game, '') > COALESCE(last_bill, '') THEN last_game ELSE last_bill END ".($direction === 'desc' ? 'desc' : 'asc'))),
             ])
             ->filters([
                 Filter::make('members')->label('Members')->toggle()

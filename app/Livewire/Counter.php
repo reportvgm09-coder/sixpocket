@@ -991,14 +991,13 @@ class Counter extends Component
         }
         $club = $this->club();
         $paid = Bill::where('club_id', $club->id)->where('customer_id', $customer->id)->where('status', Bill::PAID);
-        $last = (clone $paid)->max('paid_at');
 
         return [
             'customer' => $customer,
             'membership' => Membership::current($club, $customer),
-            'visits' => (clone $paid)->count(),
+            'visits' => app(Customers::class)->visits($club, $customer),
             'visitWindow' => Mode::isHub() ? ' in '.config('sixpocket.hub.keep_days').' days' : '',
-            'lastVisit' => $last ? CarbonImmutable::parse($last) : null,
+            'lastVisit' => app(Customers::class)->lastVisit($club, $customer),
             'spent' => (int) (clone $paid)->sum('total_paise'),
             'balance' => Balance::of($club, $customer),
             'limit' => $customer->isMember($club->id) ? (int) $club->credit_limit_paise : null,

@@ -46,11 +46,16 @@
             @endforelse
 
             <h2 class="member-h">Past visits</h2>
-            @if ($bills->isEmpty())
-                <p class="lead">Your bills show here after you play.</p>
+            @if ($visits->isEmpty())
+                <p class="lead">Your games and bills show here after you play.</p>
             @else
                 <div class="ticket">
-                    @foreach ($bills as $bill)
+                    @foreach ($visits as $visit)
+                        @php($bill = $visit['bill'])
+                        @if (! $bill)
+                            <p class="mine-link"><span><b>{{ $visit['at']->format('D j M Y') }}</b><small>Played: {{ $visit['station'] }}</small></span></p>
+                            @continue
+                        @endif
                         <a class="mine-link" href="{{ $bill->invoiceUrl() }}">
                             <span><b>{{ $bill->paid_at->format('D j M Y') }}</b><small>Bill {{ $bill->invoice_number }}</small></span>
                             <span class="mine-r"><b>{{ Money::format($bill->total_paise) }}</b><small>View bill</small></span>

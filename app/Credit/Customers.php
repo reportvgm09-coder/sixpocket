@@ -9,6 +9,8 @@ use App\Models\Customer;
 use App\Support\IndianMobile;
 use App\Support\Mode;
 use App\Support\Money;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Customers as the counter knows them: by mobile number.
@@ -33,10 +35,24 @@ final class Customers
         return $customer;
     }
 
-    /** Paid bills at the club. The club PC only keeps the last 90 days. */
+    /** Games they played, and the bills they paid for anything else. The club PC only keeps the last 90 days. */
     public function visits(Club $club, Customer $customer): int
     {
-        return Bill::where('club_id', $club->id)->where('customer_id', $customer->id)->where('status', Bill::PAID)->count();
+        return $customer->games()->where('play_sessions.club_id', $club->id)->whereNotNull('ended_at')->count()
+            + $this->paid($club, $customer)->notForOwnGame()->count();
+    }
+
+    public function lastVisit(Club $club, Customer $customer): ?CarbonImmutable
+    {
+        $last = max($customer->games()->where('play_sessions.club_id', $club->id)->max('ended_at'), $this->paid($club, $customer)->max('paid_at'));
+
+        return $last ? CarbonImmutable::parse($last) : null;
+    }
+
+    /** @return Builder<Bill> */
+    private function paid(Club $club, Customer $customer): Builder
+    {
+        return Bill::where('club_id', $club->id)->where('customer_id', $customer->id)->where('status', Bill::PAID);
     }
 
     /** "8 visits · owes ₹450 · 1 no-show" */

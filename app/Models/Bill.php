@@ -7,6 +7,7 @@ use App\Support\Money;
 use App\Support\PublicUrl;
 use App\Sync\RecordsSync;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -136,6 +137,20 @@ class Bill extends Model
     public function splitFrom(): BelongsTo
     {
         return $this->belongsTo(Bill::class, 'split_from_id');
+    }
+
+    /**
+     * Leaves out bills for a game the billed customer played in: that game
+     * already counts as their visit.
+     *
+     * @param  Builder<Bill>  $query
+     */
+    public function scopeNotForOwnGame(Builder $query): void
+    {
+        $query->whereNotExists(fn ($q) => $q->selectRaw('1')->from('session_players as sp')
+            ->join('play_sessions as ps', 'ps.id', '=', 'sp.play_session_id')
+            ->whereColumn('sp.customer_id', 'bills.customer_id')
+            ->where(fn ($q) => $q->whereColumn('ps.bill_id', 'bills.id')->orWhereColumn('ps.bill_id', 'bills.split_from_id')));
     }
 
     /** @return HasMany<PlaySession, $this> */
