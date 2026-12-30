@@ -146,17 +146,14 @@ it('marks Today as call to book on the homepage while paused', function () {
         ->and($data['live']['paused'])->toBeTrue();
 });
 
-it('sends the website counter to the club PC for a club with a PC', function () {
+it('changes nothing on the website by itself for a club with a PC', function () {
     $staff = User::factory()->staff($this->club)->create();
     pcCaughtUp(5);
 
-    $this->actingAs($staff)->get('/counter')->assertOk()
-        ->assertSee('The counter for The Six Pocket runs on the club PC.')
-        ->assertDontSee('Open bills');
+    $this->actingAs($staff)->get('/counter')->assertOk()->assertSee('Tables');
 
-    // A counter left open from before the pairing can't change anything.
     Livewire::actingAs($staff)->test(Counter::class)
-        ->call('openStart', station('Pool 1')->id)
-        ->assertDispatched('toast', kind: 'error', text: 'The counter for The Six Pocket runs on the club PC.');
+        ->call('openStart', station('Pool 1')->id)->call('startNonMembers')
+        ->call('block')->assertDispatched('toast', kind: 'error', text: 'Do that at the counter.');
     expect(PlaySession::count())->toBe(0);
 });

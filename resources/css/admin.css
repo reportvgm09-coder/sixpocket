@@ -167,3 +167,11 @@
 .sp-floor .sp-floor-booked span {
     color: rgb(251 191 36);
 }
+
+.sp-floor li span {
+    margin-left: auto;
+}
+
+.sp-floor li .sp-link {
+    white-space: nowrap;
+}

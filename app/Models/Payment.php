@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['bill_id', 'method', 'amount_paise', 'user_id'])]
+#[Fillable(['bill_id', 'method', 'amount_paise', 'user_id', 'taken_from'])]
 class Payment extends Model
 {
     use HasUlids, RecordsSync;

@@ -21,7 +21,7 @@
                         <button type="button" class="link payer-how" wire:click="payShare('{{ $s['id'] }}', 'credit', {{ $s['total'] }})">Put on {{ $s['name'] }}’s account instead</button>
                     @endif
                 @else
-                    <button type="button" class="link payer-how" wire:click="openBill('{{ $s['id'] }}')">Print or send their bill</button>
+                    <button type="button" class="link payer-how" wire:click="openBill('{{ $s['id'] }}')">{{ $remote ? 'Send their bill' : 'Print or send their bill' }}</button>
                 @endif
             </div>
         @endforeach

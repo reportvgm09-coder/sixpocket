@@ -165,6 +165,8 @@
     <footer class="sheet-foot">
         @if ($runningSession)
             <p class="foot-note">Stop the clock to take payment.</p>
+        @elseif (! $summary['lines'] && $remote)
+            <p class="foot-note">Nothing to pay.</p>
         @elseif (! $summary['lines'])
             <button type="button" class="btn btn-ghost btn-lg btn-block" wire:click="discardBill">Discard empty bill</button>
         @elseif ($needsPayers && $total)
@@ -206,7 +208,7 @@
                 <button type="button" class="btn btn-ghost btn-lg" wire:click="printBill" wire:loading.attr="disabled">
                     <svg aria-hidden="true"><use href="#i-print"/></svg>Print
                 </button>
-            @else
+            @elseif (! $remote)
                 <a class="btn btn-ghost btn-lg" href="{{ $bill->invoiceUrl() }}?print=1" target="_blank" rel="noopener">
                     <svg aria-hidden="true"><use href="#i-receipt"/></svg>Print
                 </a>
@@ -217,7 +219,7 @@
             <button type="button" class="btn btn-ghost btn-block" wire:click="reprintSlip" wire:loading.attr="disabled">Print kitchen slip again</button>
         @endif
         <button type="button" class="btn btn-go btn-lg btn-block" wire:click="closeSheet">Done</button>
-        @if ($owner && $bill->status === \App\Models\Bill::PAID)
+        @if ($owner && ! $remote && $bill->status === \App\Models\Bill::PAID)
             <details wire:ignore.self class="more cancel-bill">
                 <summary>Cancel bill</summary>
                 <div class="more-body">

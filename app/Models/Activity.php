@@ -28,8 +28,29 @@ class Activity extends Model
         return ['data' => 'array'];
     }
 
+    /** Where the work now being logged was asked from, when not the counter. */
+    private static ?string $from = null;
+
+    /**
+     * @template T
+     *
+     * @param  callable(): T  $work
+     * @return T
+     */
+    public static function askedFrom(string $from, callable $work): mixed
+    {
+        self::$from = $from;
+        try {
+            return $work();
+        } finally {
+            self::$from = null;
+        }
+    }
+
     public static function record(string $action, Model $subject, ?User $by, array $data = []): void
     {
+        $data += self::$from === null ? [] : ['from' => self::$from];
+
         static::create([
             'club_id' => $subject->club_id ?? $subject->bill?->club_id ?? Club::current()->id,
             'user_id' => $by?->id,

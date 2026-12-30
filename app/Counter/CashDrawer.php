@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 final class CashDrawer
 {
     /**
-     * @return array{since: ?CarbonImmutable, float_paise: int, cash_in_paise: int, repaid_paise: int, paid_out_paise: int, expected_paise: int, paid_outs: Collection<int, Expense>}
+     * @return array{since: ?CarbonImmutable, float_paise: int, cash_in_paise: int, repaid_paise: int, paid_out_paise: int, expected_paise: int, paid_outs: Collection<int, Expense>, website_cash: array<string, int>}
      */
     public static function now(Club $club, CarbonInterface $now): array
     {
@@ -29,13 +29,17 @@ final class CashDrawer
 
         // A cancelled bill's cash stays in: it is still in the drawer until a
         // refund is paid out.
-        $cashIn = (int) DB::table('payments')
+        $cash = DB::table('payments')
             ->join('bills', 'bills.id', '=', 'payments.bill_id')
             ->where('bills.club_id', $club->id)
             ->where('payments.method', 'cash')
             ->when($since, fn ($q) => $q->where('payments.created_at', '>', $since))
-            ->where('payments.created_at', '<=', $now)
-            ->sum('payments.amount_paise');
+            ->where('payments.created_at', '<=', $now);
+        $cashIn = (int) (clone $cash)->sum('payments.amount_paise');
+        // Taken on the website: whoever took it has to put it in the drawer.
+        $website = $cash->where('payments.taken_from', Actions::WEBSITE)->join('users', 'users.id', '=', 'payments.user_id')
+            ->groupBy('users.id', 'users.name')->orderBy('users.name')->selectRaw('users.name as name, sum(payments.amount_paise) as paise')
+            ->get()->mapToGroups(fn ($row) => [$row->name => (int) $row->paise])->map->sum()->all();
 
         // Cash handed over at the counter towards what a customer owes.
         $repaid = -(int) CreditEntry::where('club_id', $club->id)
@@ -61,6 +65,7 @@ final class CashDrawer
             'paid_out_paise' => $paidOut,
             'expected_paise' => $float + $cashIn + $repaid - $paidOut,
             'paid_outs' => $paidOuts,
+            'website_cash' => $website,
         ];
     }
 }

@@ -20,7 +20,7 @@
     </header>
 
     @if ($next && $next['clash'])
-        <button type="button" class="card-warn" wire:click="openBooking('{{ $next['id'] }}')">
+        <button type="button" class="card-warn" @disabled($remote) wire:click="openBooking('{{ $next['id'] }}')">
             <svg aria-hidden="true"><use href="#i-alert"/></svg>Double-booked with {{ $next['clash'] }}
         </button>
     @endif
@@ -41,7 +41,7 @@
             @include('livewire.counter.card-light', ['light' => $light, 'playing' => true, 'id' => $s['id'], 'name' => $s['name']])
         @endif
         @if ($s['overrun'])
-            <button type="button" class="card-warn" wire:click="openBooking('{{ $next['id'] }}')">
+            <button type="button" class="card-warn" @disabled($remote) wire:click="openBooking('{{ $next['id'] }}')">
                 <svg aria-hidden="true"><use href="#i-alert"/></svg>{{ $next['customer'] ?? 'A booking' }} booked {{ $nextAt->format('g:i A') }}
             </button>
         @elseif ($next)
@@ -74,12 +74,14 @@
             <p class="flag"><svg aria-hidden="true"><use href="#i-alert"/></svg>{{ $next['no_shows'] }} no-shows on this number</p>
         @endif
         <div class="card-actions">
-            <button type="button" class="btn btn-go" wire:click="openStart({{ $s['id'] }})" wire:loading.attr="disabled">
+            <button type="button" class="btn btn-go" @disabled($cannotAsk) wire:click="openStart({{ $s['id'] }})" wire:loading.attr="disabled">
                 <svg aria-hidden="true"><use href="#i-play"/></svg>Start
             </button>
+            @unless ($remote)
             <button type="button" class="btn btn-ghost btn-sq" wire:click="openBooking('{{ $next['id'] }}')" aria-label="Booking on {{ $s['name'] }}">
                 <svg aria-hidden="true"><use href="#i-dots"/></svg>
             </button>
+            @endunless
         </div>
     @elseif ($state === 'blocked')
         <p class="card-note"><svg aria-hidden="true"><use href="#i-lock"/></svg>{{ $s['block']['reason'] }}</p>
@@ -88,7 +90,9 @@
             @include('livewire.counter.card-light', ['light' => $light, 'playing' => false, 'id' => $s['id'], 'name' => $s['name']])
         @endif
         <div class="card-actions">
-            <button type="button" class="btn btn-ghost" wire:click="unblock({{ $s['id'] }})">Unblock</button>
+            @unless ($remote)
+                <button type="button" class="btn btn-ghost" wire:click="unblock({{ $s['id'] }})">Unblock</button>
+            @endunless
         </div>
     @elseif ($state === 'off')
         <p class="card-note">Switched off by the owner.</p>
@@ -102,15 +106,17 @@
             <p class="card-next">Next: {{ $next['customer'] ?? 'booking' }} · {{ $nextAt->format('g:i A') }}</p>
         @endif
         <div class="card-actions">
-            <button type="button" class="btn btn-go" wire:click="openStart({{ $s['id'] }})">
+            <button type="button" class="btn btn-go" @disabled($cannotAsk) wire:click="openStart({{ $s['id'] }})">
                 <svg aria-hidden="true"><use href="#i-play"/></svg>Start
             </button>
+            @unless ($remote)
             <button type="button" class="btn btn-ghost btn-sq" wire:click="openPhone({{ $s['id'] }})" aria-label="Phone booking for {{ $s['name'] }}">
                 <svg aria-hidden="true"><use href="#i-phone"/></svg>
             </button>
             <button type="button" class="btn btn-ghost btn-sq" wire:click="openBlock({{ $s['id'] }})" aria-label="Block {{ $s['name'] }}">
                 <svg aria-hidden="true"><use href="#i-lock"/></svg>
             </button>
+            @endunless
         </div>
     @endif
 </article>

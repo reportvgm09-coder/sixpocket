@@ -4,6 +4,7 @@ use App\Counter\AddMenuItem;
 use App\Counter\CountCash;
 use App\Counter\OpenCafeBill;
 use App\Counter\PayBill;
+use App\Counter\StartSession;
 use App\Filament\Pages\Home;
 use App\Models\Club;
 use App\Models\Expense;
@@ -93,4 +94,16 @@ it('refreshes itself every 30 seconds', function () {
     owner();
 
     Livewire::test(Home::class)->assertSeeHtml('wire:poll.30s');
+});
+
+it('has a Tables button, and Start or the bill on each table', function () {
+    $club = readyClub();
+    $staff = User::factory()->staff($club)->create();
+    $session = app(StartSession::class)->handle(station('Pool 1'), $staff);
+
+    $this->actingAs(User::factory()->owner($club)->create())->get(Home::getUrl())->assertOk()
+        ->assertSee(route('counter'))->assertSee('Tables')
+        ->assertSee('counter?start='.station('Pool 2')->id, false)
+        ->assertSee('counter?bill='.$session->bill_id, false)
+        ->assertDontSee('counter?start='.station('Pool 1')->id.'"', false);
 });

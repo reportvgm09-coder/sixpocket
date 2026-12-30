@@ -6,6 +6,7 @@
     <p class="big-timer" x-data x-text="$store.clock.since({{ $session->started_at->getTimestampMs() }})"></p>
     <p class="muted-line">{{ $session->match_kind === 'members' ? $session->playersLabel() : ($session->customer_name ?? 'Walk-in') }} · {{ $session->expected_end_at ? 'till '.$session->expected_end_at->format('g:i A') : 'open-ended' }}</p>
 
+    @unless ($remote)
     <fieldset class="group">
         <legend>Playing till</legend>
         <div class="seg seg-wrap">
@@ -15,10 +16,11 @@
             @endforeach
         </div>
     </fieldset>
+    @endunless
 
     <button type="button" class="btn btn-ghost btn-block" wire:click="editPlayers">{{ $session->match_kind === 'members' ? 'Change players' : 'Make it a members match' }}</button>
 
-    @if ($station->game === Game::Ps5 && $session->match_kind !== 'members')
+    @if (! $remote && $station->game === Game::Ps5 && $session->match_kind !== 'members')
         <fieldset class="group">
             <legend>Players <i>time from now is charged at the new rate</i></legend>
             <div class="seg">
@@ -29,6 +31,7 @@
         </fieldset>
     @endif
 
+    @unless ($remote)
     <fieldset class="group">
         <legend>Move to</legend>
         @if ($freeStations)
@@ -41,6 +44,7 @@
             <p class="muted-line">No station is free right now.</p>
         @endif
     </fieldset>
+    @endunless
 </div>
 
 <footer class="sheet-foot sheet-foot-2">

@@ -11,6 +11,9 @@
             cash taken {{ Money::format($drawer['cash_in_paise']) }}
             − paid out {{ Money::format($drawer['paid_out_paise']) }}
         </p>
+        @foreach ($drawer['website_cash'] as $name => $paise)
+            <p class="muted-line">Of this, {{ Money::format($paise) }} was taken on the website by {{ $name }}</p>
+        @endforeach
         @if ($drawer['repaid_paise'])
             <p class="muted-line">+ Credit repaid in cash {{ Money::format($drawer['repaid_paise']) }}</p>
         @endif

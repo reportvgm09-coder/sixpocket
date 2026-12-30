@@ -26,8 +26,10 @@
     @endif
 </div>
 
+@unless ($remote)
 <footer class="sheet-foot">
     <button type="button" class="btn btn-ghost btn-lg btn-block" wire:click="openCafeBill">
         <svg aria-hidden="true"><use href="#i-cup"/></svg>New café bill
     </button>
 </footer>
+@endunless

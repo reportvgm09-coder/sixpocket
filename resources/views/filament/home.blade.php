@@ -37,9 +37,16 @@
                 <x-slot name="heading">Now</x-slot>
                 <ul class="sp-floor">
                     @foreach ($today['floor'] as $station)
-                        <li class="sp-floor-{{ $station['state'] }}"><b>{{ $station['name'] }}</b> <span>{{ $station['text'] }}</span></li>
+                        <li class="sp-floor-{{ $station['state'] }}"><b>{{ $station['name'] }}</b> <span>{{ $station['text'] }}</span>
+                            @if ($station['start'])
+                                <a class="sp-link" href="{{ route('counter', ['start' => $station['start']]) }}" aria-label="Start {{ $station['name'] }}">Start</a>
+                            @elseif ($station['bill'])
+                                <a class="sp-link" href="{{ route('counter', ['bill' => $station['bill']]) }}" aria-label="Stop and bill {{ $station['name'] }}">Stop &amp; bill</a>
+                            @endif
+                        </li>
                     @endforeach
                 </ul>
+                <x-filament::button tag="a" :href="route('counter')">Tables</x-filament::button>
             </x-filament::section>
 
             <x-filament::section>

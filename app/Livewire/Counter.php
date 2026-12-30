@@ -34,10 +34,12 @@ use App\Credit\TakeRepayment;
 use App\Credit\UndoRepayment;
 use App\Enums\Game;
 use App\Enums\PlayerMode;
+use App\Hub\CounterRequests;
 use App\Hub\HubState;
 use App\Hub\HubStatus;
 use App\Hub\OfflineLimits;
 use App\Hub\PhoneBookings;
+use App\Livewire\Concerns\AsksClubPc;
 use App\Livewire\Concerns\ClosesMatches;
 use App\Livewire\Concerns\ManagesLights;
 use App\Livewire\Concerns\StartsMatches;
@@ -88,7 +90,7 @@ use Throwable;
 #[Title('Counter')]
 class Counter extends Component
 {
-    use ClosesMatches, ManagesLights, StartsMatches;
+    use AsksClubPc, ClosesMatches, ManagesLights, StartsMatches;
 
     /** Which sheet is open: code, match, players, manage, bill, who-pays, split, block, bills, bookings, booking or phone. */
     #[Locked]
@@ -196,6 +198,16 @@ class Counter extends Component
     public function boot(): void
     {
         abort_unless($this->user()->active && $this->user()->roleIn($this->club()), 403);
+    }
+
+    /** The owner's Home links straight to a table's Start, or its bill. */
+    public function mount(): void
+    {
+        if ($station = request()->integer('start')) {
+            $this->openStart($station);
+        } elseif ($bill = request()->query('bill')) {
+            $this->openBill((string) $bill);
+        }
     }
 
     // ---------- sheets ----------
@@ -569,8 +581,10 @@ class Counter extends Component
 
     public function openCafeBill(): void
     {
-        $bill = app(OpenCafeBill::class)->handle($this->club(), $this->user());
-        $this->openBill($bill->id);
+        $this->attempt(function () {
+            $bill = app(OpenCafeBill::class)->handle($this->club(), $this->user());
+            $this->openBill($bill->id);
+        });
     }
 
     public function addItem(int $menuItemId): void
@@ -618,7 +632,7 @@ class Counter extends Component
      */
     public function pay(?string $method = null, int $shownTotal = 0): void
     {
-        $this->attempt(function () use ($method, $shownTotal) {
+        $this->guard(function () use ($method, $shownTotal) {
             $payments = $method !== null ? [$method => $shownTotal] : [];
             foreach ($method === null ? $this->split : [] as $way => $rupees) {
                 if (trim((string) $rupees) === '') {
@@ -765,8 +779,10 @@ class Counter extends Component
 
     public function render(): View
     {
-        if ($this->runsOnPc()) {
-            return view('livewire.counter-on-pc', ['club' => $this->club()]);
+        $remote = $this->runsOnPc();
+        if ($remote) {
+            app(CounterRequests::class)->watching($this->club());
+            $this->takeAnswer();
         }
 
         $now = now();
@@ -780,6 +796,8 @@ class Counter extends Component
         }
 
         return view('livewire.counter', [
+            'remote' => $remote,
+            'cannotAsk' => $remote ? $this->cannotAsk() : null,
             'board' => $board,
             'now' => $now,
             'hub' => $hub,
@@ -788,7 +806,7 @@ class Counter extends Component
             'owner' => Gate::allows('use-owner-pages'),
             'lights' => $this->lights($now),
             'waiting' => count(array_filter($board['open_bills'], fn ($b) => ! $b['running'])),
-        ] + $this->sheetData($board, $now));
+        ] + $this->sheetData($board, $now))->title($remote ? 'Tables' : 'Counter');
     }
 
     /**
@@ -1041,15 +1059,6 @@ class Counter extends Component
         return Club::current();
     }
 
-    /**
-     * Whether this is the website's counter for a club whose counter is the
-     * club PC: floor changes made here would never reach the PC.
-     */
-    private function runsOnPc(): bool
-    {
-        return Mode::isCloud() && $this->club()->hasHub();
-    }
-
     private function user(): User
     {
         return auth()->user();
@@ -1149,7 +1158,13 @@ class Counter extends Component
      */
     private function perform(string $name, array $input, string $then): void
     {
-        $this->attempt(function () use ($name, $input, $then) {
+        $this->guard(function () use ($name, $input, $then) {
+            if ($this->runsOnPc()) {
+                $this->askPc($name, $input, $then);
+
+                return;
+            }
+
             try {
                 $this->{$then}(app(Actions::class)->run($name, $input, $this->user(), now()));
             } catch (BookingClash $clash) {
@@ -1171,16 +1186,22 @@ class Counter extends Component
         $this->toast($done['text']);
     }
 
+    /** For what is done here and now: on the website, never past the club PC. */
     private function attempt(Closure $action): void
     {
-        // A counter left open from before the pairing changes nothing.
         if ($this->runsOnPc()) {
             $this->sheet = null;
-            $this->toast("The counter for {$this->club()->name} runs on the club PC.", 'error');
+            $this->toast('Do that at the counter.', 'error');
 
             return;
         }
 
+        $this->guard($action);
+    }
+
+    /** Says why something can't be done. */
+    private function guard(Closure $action): void
+    {
         try {
             $action();
         } catch (CounterException|BookingException $e) {

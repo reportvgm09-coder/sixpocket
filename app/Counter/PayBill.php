@@ -29,13 +29,14 @@ final class PayBill
 
     /**
      * @param  array<string, int>  $payments  method (cash, upi, card, credit) => paise
+     * @param  ?string  $takenFrom  "website", or null for the counter
      */
-    public function handle(Bill $bill, array $payments, User $by, ?string $buyerGstin = null, ?string $buyerName = null): Bill
+    public function handle(Bill $bill, array $payments, User $by, ?string $buyerGstin = null, ?string $buyerName = null, ?string $takenFrom = null): Bill
     {
         $payments = $this->checkPayments($payments);
         [$buyerGstin, $buyerName] = $this->checkBuyer($buyerGstin, $buyerName);
 
-        return DB::transaction(function () use ($bill, $payments, $by, $buyerGstin, $buyerName) {
+        return DB::transaction(function () use ($bill, $payments, $by, $buyerGstin, $buyerName, $takenFrom) {
             $bill = Locks::openBill($bill);
             $club = $bill->club;
 
@@ -86,7 +87,7 @@ final class PayBill
             }
 
             foreach ($payments as $method => $amount) {
-                $bill->payments()->create(['method' => $method, 'amount_paise' => $amount, 'user_id' => $by->id]);
+                $bill->payments()->create(['method' => $method, 'amount_paise' => $amount, 'user_id' => $by->id, 'taken_from' => $takenFrom]);
             }
 
             $paidAt = now();

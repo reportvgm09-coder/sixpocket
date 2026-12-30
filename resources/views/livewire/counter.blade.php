@@ -5,7 +5,7 @@
     $upcoming = count(array_filter($board['bookings'], fn ($b) => $b['status'] === 'booked'
         && \Illuminate\Support\Carbon::parse($b['starts_at'])->addMinutes($grace)->greaterThan($now)));
 @endphp
-<div class="ctr" wire:poll.5s x-data x-init="$store.clock.sync({{ $now->getTimestampMs() }})">
+<div class="ctr" wire:poll.{{ $requestId ? '1s' : '5s' }} x-data x-init="$store.clock.sync({{ $now->getTimestampMs() }})">
     <span hidden x-data="chime" data-latest="{{ $board['latest_online_id'] }}" data-text="{{ $board['latest_online_text'] }}"></span>
     <header class="ctr-top">
         <a class="brand" href="{{ route('counter') }}" aria-label="The Six Pocket counter">
@@ -25,6 +25,7 @@
         @endif
 
         <nav class="ctr-nav" aria-label="Counter">
+            @unless ($remote)
             <button type="button" class="tb" wire:click="openBookings">
                 <svg aria-hidden="true"><use href="#i-cal"/></svg><span>Bookings</span>
                 <b class="count {{ $upcoming ? 'is-on' : '' }}" aria-label="{{ $upcoming }} still to arrive today">{{ $upcoming }}</b>
@@ -32,16 +33,22 @@
             <button type="button" class="tb" wire:click="openCafeBill">
                 <svg aria-hidden="true"><use href="#i-cup"/></svg><span>Café bill</span>
             </button>
+            @endunless
             <button type="button" class="tb" wire:click="openBills">
                 <svg aria-hidden="true"><use href="#i-receipt"/></svg><span>Open bills</span>
                 <b class="count {{ $waiting ? 'is-on' : '' }}">{{ $waiting }}</b>
             </button>
+            @unless ($remote)
             <button type="button" class="tb" wire:click="openCustomers">
                 <svg aria-hidden="true"><use href="#i-user"/></svg><span>Customers</span>
             </button>
             <button type="button" class="tb" wire:click="openCash">
                 <svg aria-hidden="true"><use href="#i-cash"/></svg><span>Cash</span>
             </button>
+            @endunless
+            @if ($remote && $owner)
+                <a class="tb tb-quiet" href="{{ \App\Filament\Pages\Home::getUrl() }}">Owner pages</a>
+            @endif
             @if ($hub)
                 <button type="button" class="tb" wire:click="openPrinters">
                     <svg aria-hidden="true"><use href="#i-print"/></svg><span>Printers</span>
@@ -71,6 +78,13 @@
         @endforeach
     @endif
 
+    @if ($cannotAsk)
+        <p class="ctr-banner ctr-banner-warn" role="alert">{{ $cannotAsk }}</p>
+    @endif
+    @if ($requestId)
+        <p class="asking" role="status"><i aria-hidden="true"></i>Asking the club PC…</p>
+    @endif
+
     @foreach ($failedSlips as $slip)
         <div class="ctr-banner ctr-banner-warn slip-failed" role="alert" wire:key="slip-{{ $slip->id }}">
             <span>Kitchen slip {{ $slip->number }} didn't print<small>{{ $slip->place }}</small></span>
@@ -90,7 +104,10 @@
         @endif
     </p>
 
-    <main class="ctr-grid">
+    @if ($remote)
+        <h1 class="ctr-h">Tables</h1>
+    @endif
+    <main class="ctr-grid" @if ($requestId) inert @endif>
         @foreach ($board['stations'] as $s)
             @include('livewire.counter.card', ['s' => $s])
         @endforeach
@@ -101,7 +118,12 @@
         <aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"
                wire:key="sheet-{{ $sheet }}-{{ $stationId }}-{{ $billId }}-{{ $bookingId }}-{{ $customerId }}"
                x-data x-on:keydown.escape.window="$wire.closeSheet()">
-            @include('livewire.counter.'.$partial)
+            @if ($requestId)
+                <p class="asking" role="status"><i aria-hidden="true"></i>Asking the club PC…</p>
+            @endif
+            <div class="sheet-in" @if ($requestId) inert @endif>
+                @include('livewire.counter.'.$partial)
+            </div>
         </aside>
     @endif
 

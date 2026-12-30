@@ -43,7 +43,8 @@ final class TodaySummary
         return [
             'day' => $day->toDateString(),
             'takings' => TakingsReport::for($club, DayRange::of($club, $day, $day))['totals'],
-            'floor' => array_map(fn (array $s) => ['name' => $s['name'], 'state' => $s['state'], 'text' => self::floorText($s)], $board['stations']),
+            'floor' => array_map(fn (array $s) => [
+                'start' => in_array($s['state'], ['free', 'booked'], true) ? $s['id'] : null, 'bill' => $s['session']['bill_id'] ?? null, 'name' => $s['name'], 'state' => $s['state'], 'text' => self::floorText($s)], $board['stations']),
             'next_bookings' => array_values(array_map(
                 fn (array $b) => ['time' => CarbonImmutable::parse($b['starts_at'])->setTimezone(config('app.timezone'))->format('g:i A'), 'station' => $b['station'], 'customer' => $b['customer']],
                 array_filter($board['bookings'], fn (array $b) => $b['status'] === Booking::BOOKED

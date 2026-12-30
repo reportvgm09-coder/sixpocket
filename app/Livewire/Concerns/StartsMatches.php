@@ -84,7 +84,7 @@ trait StartsMatches
 
     private function beginStart(Station $station, ?string $bookingId): void
     {
-        $this->attempt(function () use ($station, $bookingId) {
+        $this->guard(function () use ($station, $bookingId) {
             if ($station->openSession()) {
                 throw new CounterException("{$station->name} is already playing.");
             }
@@ -103,7 +103,7 @@ trait StartsMatches
 
     public function checkCode(): void
     {
-        $this->attempt(function () {
+        $this->guard(function () {
             $booking = app(BookingCodeCheck::class)->find($this->station($this->stationId), $this->code, now());
             $this->codeSkipped = false;
             $this->useBooking($booking);
@@ -156,7 +156,7 @@ trait StartsMatches
 
     public function choosePlayer(int $customerId): void
     {
-        $this->attempt(function () use ($customerId) {
+        $this->guard(function () use ($customerId) {
             $customer = Customer::findOrFail($customerId);
             if (in_array($customer->id, $this->players, true)) {
                 throw new CounterException("{$customer->displayName()} is already in.");

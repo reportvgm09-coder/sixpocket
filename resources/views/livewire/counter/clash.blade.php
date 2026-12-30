@@ -1,6 +1,6 @@
 <div class="clash" role="alert">
     <p><svg aria-hidden="true"><use href="#i-alert"/></svg>{{ $clash['message'] }}</p>
-    @if ($clashAlternative)
+    @if ($clashAlternative && ! $remote)
         <button type="button" class="btn btn-go btn-block" wire:click="moveClashAndStart" wire:loading.attr="disabled">
             Move {{ $clashBooking->customerName() ?? 'that' }}'s booking to {{ $clashAlternative->name }}
         </button>

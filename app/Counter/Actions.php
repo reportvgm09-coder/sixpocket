@@ -154,16 +154,16 @@ final class Actions
     }
 
     /** "total" is what the person saw: a bill changed since is refused, not paid at the new amount. */
-    private function pay(Club $club, array $in, User $by): array
+    private function pay(Club $club, array $in, User $by, CarbonInterface $at, string $from): array
     {
         $bill = self::bill($club, $in);
 
-        return DB::transaction(function () use ($bill, $in, $by) {
+        return DB::transaction(function () use ($bill, $in, $by, $from) {
             $total = BillSummary::for(Locks::openBill($bill))['total_paise'];
             if (! isset($in['total']) || (int) $in['total'] !== $total) {
                 throw new CounterException('The bill is now '.Money::format($total).'. Check it again.');
             }
-            $paid = app(PayBill::class)->handle($bill, (array) ($in['payments'] ?? []), $by, $in['buyer_gstin'] ?? null, $in['buyer_name'] ?? null);
+            $paid = app(PayBill::class)->handle($bill, (array) ($in['payments'] ?? []), $by, $in['buyer_gstin'] ?? null, $in['buyer_name'] ?? null, $from === self::WEBSITE ? $from : null);
 
             return ['bill_id' => $paid->id, 'text' => "Paid · {$paid->invoice_number}"];
         });

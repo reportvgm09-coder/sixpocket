@@ -6,6 +6,7 @@ use App\Booking\BookingException;
 use App\Counter\Actions;
 use App\Counter\BookingClash;
 use App\Counter\CounterException;
+use App\Models\Activity;
 use App\Models\Club;
 use App\Models\CounterRequest;
 use App\Models\Customer;
@@ -88,6 +89,8 @@ final class RunRequests
                 ?? throw new CounterException('The club PC doesn’t know that member yet. Try again in a moment.')), $input['players']);
         }
 
-        return $this->actions->run($request['name'], $input, $user, now()->subSeconds($request['age']), Actions::WEBSITE);
+        return Activity::askedFrom(Actions::WEBSITE, fn () => $this->actions->run(
+            $request['name'], $input, $user, now()->subSeconds($request['age']), Actions::WEBSITE,
+        ));
     }
 }
