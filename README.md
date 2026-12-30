@@ -88,6 +88,16 @@ After updating an existing copy, run `php artisan migrate`.
 - **People and devices:** staff logins (add, switch off, reset a password, sign out everywhere), the club PC (pairing code, status, disconnect) and the activity log.
 - Anything in use is switched off or hidden, never deleted, so old bills and reports stay right. Every change is logged with who made it.
 
+## Development copy on Windows
+
+Double-click **Start dev copy.bat**. The first time, it downloads PHP, Composer and Node into `.dev-tools` (nothing is installed on the PC), sets up demo data and opens the counter. The first start needs internet and a few minutes; later ones take seconds. While it runs, a saved style shows at once and a changed screen reloads by itself. Ctrl+C in its window stops it.
+
+To start again with fresh demo data (the old data file is kept beside it, renamed):
+
+```bash
+"Start dev copy.bat" -Reset
+```
+
 ## Run it locally
 
 You need PHP 8.3 or newer with the GD extension (with WebP, for café photos), Composer, and Node 20 or newer.

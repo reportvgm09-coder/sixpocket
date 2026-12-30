@@ -1,0 +1,22 @@
+# Checks that "Start dev copy.bat" sets up and starts on a clean Windows PC.
+name: Dev copy (Windows)
+
+on:
+  push:
+    paths: ['Start dev copy.bat', 'scripts/dev-copy.ps1', '.github/workflows/dev-copy.yml', 'vite.config.js', '.env.example']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: First start, then a second one
+        shell: cmd
+        run: |
+          call "Start dev copy.bat" -Check < nul || exit /b 1
+          call "Start dev copy.bat" -Check < nul || exit /b 1
