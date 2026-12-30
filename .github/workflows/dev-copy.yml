@@ -3,7 +3,7 @@ name: Dev copy (Windows)
 
 on:
   push:
-    paths: ['Start dev copy.bat', 'scripts/dev-copy.ps1', '.github/workflows/dev-copy.yml', 'vite.config.js', '.env.example']
+    paths: ['Start dev copy.bat', 'Start demo.bat', 'app/Console/Commands/HubJoinCommand.php', 'scripts/dev-copy.ps1', '.github/workflows/dev-copy.yml', 'vite.config.js', '.env.example']
   workflow_dispatch:
 
 permissions:
@@ -22,3 +22,8 @@ jobs:
         run: |
           call "Start dev copy.bat" -Check < nul || exit /b 1
           call "Start dev copy.bat" -Check < nul || exit /b 1
+      - name: The demo, twice (pairs itself, then starts again)
+        shell: cmd
+        run: |
+          call "Start demo.bat" -Check < nul || exit /b 1
+          call "Start demo.bat" -Check < nul || exit /b 1

@@ -163,6 +163,17 @@ Do the steps below **before** anything is connected to the relay terminals.
    Backlog PowerOnState 3; SetOption0 1; WebPassword YOUR-PASSWORD
    ```
 
+   **A board with an ESP32 instead** (the one already on the club's wall: 30 pins,
+   and a table printed on it saying 19, 18, 5, 17) needs this line in place of
+   `Template` and `Module 0`:
+
+   ```
+   Backlog Gpio19 224; Gpio18 225; Gpio5 226; Gpio17 227
+   ```
+
+   Never put an ESP8266 in an ESP32's socket or the other way round, even if it
+   fits: the pins are not in the same places.
+
 4. In the router, **reserve the board's address** so it never changes.
 5. On the board's page, press each of the four buttons. The matching relay
    should click, and its light on the board come on. If a relay is on when the

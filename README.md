@@ -98,6 +98,10 @@ To start again with fresh demo data (the old data file is kept beside it, rename
 "Start dev copy.bat" -Reset
 ```
 
+### Showing the whole system on one PC
+
+Double-click **Start demo.bat**. It runs the website (port 8000) and the club PC's counter (port 8001) with its sync and lights, already paired, on demo data of its own (`database/demo-*.sqlite`). The steps for a demo with a real relay board are in [docs/demo-day.md](docs/demo-day.md). `"Start demo.bat" -Reset` starts with fresh data.
+
 ## Run it locally
 
 You need PHP 8.3 or newer with the GD extension (with WebP, for café photos), Composer, and Node 20 or newer.
