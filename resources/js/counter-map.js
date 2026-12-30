@@ -8,35 +8,43 @@ const FRAME_MS = 40; // the players move in steps, so 25 frames a second is plen
 const WIDE = '(min-width: 900px)';
 
 /**
- * Zooms and moves the room so its tables fill the map, with space left for the
- * labels; empty floor may run off the edges. With height to spare it
- * looks down more steeply, which makes the tables taller and easier to tap.
+ * Zooms and moves the room so its tables and their names fill the map; the side
+ * walls may run off the edges on a narrow screen. It tilts the room to suit the
+ * map's shape: flatter when width is spare, steeper when height is.
  * Perspective makes the size uneven, so it measures and corrects a few times.
  */
 function fit(mapEl, floor) {
     const box = mapEl.getBoundingClientRect();
     if (!box.width) return; // hidden
     const wide = matchMedia(WIDE).matches;
-    const pad = wide ? { l: 108, t: 58, r: 30, b: 104 } : { l: 88, t: 34, r: 8, b: 52 };
+    const tag = wide ? 40 : 30; // a name's height
+    const edge = wide ? 24 : 8;
+    const tvName = wide ? 112 : 82; // the last TV's name hangs off its left side
+    const pad = { l: edge, t: tag * 0.8, r: wide ? edge : 22, b: tag + 18 };
     const w = box.width - pad.l - pad.r;
     const h = box.height - pad.t - pad.b;
     const wrap = floor.parentElement;
+    const rects = (css) => [...floor.querySelectorAll(css)].map((e) => e.getBoundingClientRect());
     let tilt = 50;
     let zoom = 1;
     let left = box.width / 2;
     let top = box.height / 2;
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 20; i++) {
         floor.style.setProperty('--fx', tilt + 'deg');
         floor.style.setProperty('--zoom', zoom);
         wrap.style.left = left + 'px';
         wrap.style.top = top + 'px';
-        const r = [...floor.querySelectorAll('.top, .tv2')].map((e) => e.getBoundingClientRect());
-        const x0 = Math.min(...r.map((a) => a.left));
-        const x1 = Math.max(...r.map((a) => a.right));
-        const y0 = Math.min(...r.map((a) => a.top));
-        const y1 = Math.max(...r.map((a) => a.bottom));
-        if (i > 2 && tilt > 38 && (y1 - y0) < h * 0.97) tilt -= 2;
-        zoom *= Math.min(w / (x1 - x0), h / (y1 - y0));
+        const tables = rects('.top');
+        const x0 = Math.min(...tables.map((a) => a.left), ...rects('.tv2').map((a) => a.left - tvName + pad.l));
+        const x1 = Math.max(...tables.map((a) => a.right));
+        const y0 = Math.min(...rects('.wall.back .f').map((a) => a.top));
+        const y1 = Math.max(...rects('.leg .f').map((a) => a.bottom));
+        const [zw, zh] = [w / (x1 - x0), h / (y1 - y0)];
+        if (i > 2 && i < 16) {
+            if (zw > zh * 1.03 && tilt < 54) tilt += 1;
+            if (zh > zw * 1.03 && tilt > 38) tilt -= 1;
+        }
+        zoom *= Math.min(zw, zh);
         left += box.left + pad.l + w / 2 - (x0 + x1) / 2;
         top += box.top + pad.t + h / 2 - (y0 + y1) / 2;
     }

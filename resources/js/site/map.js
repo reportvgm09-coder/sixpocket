@@ -132,7 +132,7 @@ export function bayHTML(el, o) {
             s += anc('m0', cx, h * 0.72) + anc('m1', cx + 40, h * 0.72);
         }
         s += box(cx - 20, h * 0.56, 40, 20, 0, 18, 'couch') + box(cx - 20, h * 0.56 + 20, 40, 5, 0, 34, 'couch bk');
-        s += lab === 'side' ? anc('lab', cx - 32, -4, 28) : anc('lab', cx, -4, 52);
+        s += lab === 'side' ? anc('lab', cx - 32, -4, 28) : anc('lab', cx, -4, 50);
     } else {
         s += '<div class="tvw" style="left:30px;top:3px"><div class="tv"></div></div>'; // angled off the wall so you can see the screen
         s += box(34, 9, 26, 40, 0, 25, 'couch') + box(60, 9, 5, 40, 0, 46, 'couch bk');
@@ -180,6 +180,7 @@ export function createMap({ floor, ovl, stations, stateOf, onPick, turned = fals
             lab: labelHTML(s, state),
             labCls: turned ? { side: 'side', bottom: 'below' }[s.label] ?? '' : kind === 'ps' || s.label === 'left' || s.label === 'side' ? 'side' : s.label === 'bottom' ? 'below' : '',
             keyboard,
+            tilt: turned && kind !== 'ps' ? 7 : 0, // the player was drawn for a room turned 11 degrees; this one is square on
             kind: kind !== 'ps' ? 'shot' : turned ? 'sitBack' : 'sitSide',
             ppc: turned && kind === 'ps' ? 0.44 : PPC[kind], // smaller, so the game shows past him
             tl: kind === 'ps' ? 'sit' : 'shot',
@@ -211,6 +212,15 @@ export function createMap({ floor, ovl, stations, stateOf, onPick, turned = fals
     }
     shown.forEach((s, i) => build(s, i));
 
+    if (turned) {
+        const walls = document.createElement('div');
+        walls.className = 'walls';
+        const [len, dep] = [ROOM, 330];
+        walls.innerHTML = box(-10, -24, len + 20, 10, 0, 62, 'wall back') + box(-10, -14, 10, dep + 14, 0, 62, 'wall')
+            + box(len, -14, 10, dep + 14, 0, 62, 'wall right') + box(-10, dep, len + 20, 8, 0, 10, 'wall');
+        floor.appendChild(walls);
+    }
+
     // the café counter and the entry, as in the club's layout
     const cafe = document.createElement('div');
     cafe.className = 'st cafe';
@@ -220,7 +230,7 @@ export function createMap({ floor, ovl, stations, stateOf, onPick, turned = fals
     floor.appendChild(cafe);
     const entry = document.createElement('div');
     entry.className = 'entry';
-    entry.innerHTML = '<b></b><span>›</span><span>›</span><span>›</span>' + (turned ? anc('lab', 50, 0, 6) : anc('lab', 0, 50, 6));
+    entry.innerHTML = '<b></b><span>›</span><span>›</span><span>›</span>' + (turned ? anc('lab', 50, 0, 12) : anc('lab', 0, 50, 6));
     floor.appendChild(entry);
     mount(entry, ovl, actors, { lab: 'Entry', labCls: turned ? 'plain ent' : 'plain ent side' });
 

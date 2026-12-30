@@ -30,3 +30,9 @@ easy to tap. The user drew the viewpoint on the mockup.
 - Labels are real buttons, so the keyboard and screen readers work too.
 - The map lives outside Livewire's updates and reads its data from one attribute.
 - It works offline and stops drawing when hidden. No new library.
+
+## Changes after the first version (30 Dec, asked for by the user)
+- Zoomed to the tables, not the whole floor.
+- PS5 TVs show static when free and a football game when played, on the booking site too.
+- The view is square on, with walls round the room, a doorway for the entry, and a
+  brighter floor. Unlit tables are dimmer than lit ones but clear to see.

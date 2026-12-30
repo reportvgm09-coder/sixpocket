@@ -1587,8 +1587,25 @@ small.payer-how { display: block; margin-left: 36px; }
 .floor-switch { position: absolute; right: 0; top: -46px; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--ink-3); font-size: 14px; font-weight: 600; }
 .ctr-floor .map { display: none; }
 .has-map .map { display: block; height: 74vw; min-height: 240px; margin: 0 0 14px; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; }
-.map.turned { perspective: 2200px; perspective-origin: 50% 0; touch-action: auto; }
-.map.turned .floor { width: 540px; height: 330px; left: -270px; top: -165px; transform: scale(var(--zoom, 1)) rotateX(var(--fx)) rotateZ(var(--fz)); }
+.map.turned { --fz: 0deg; perspective: 1300px; perspective-origin: 50% 0; touch-action: auto; }
+.map.turned .floor { width: 540px; height: 330px; left: -270px; top: -165px; --fz: 0deg; border-radius: 0; transform: scale(var(--zoom, 1)) rotateX(var(--fx));
+    background: linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 30px 30px, linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 30px 30px, linear-gradient(#34323d, #2a2832); }
+.map.turned .f-edge { display: none; }
+/* the room's walls, with a neon line along the top */
+.walls { transform-style: preserve-3d; }
+.wall .t { background: #6d6078; }
+.wall .f { background: linear-gradient(var(--pink) 0 2px, #544a60 2px, #3b3445); }
+.wall .r { background: linear-gradient(270deg, var(--pink) 0 2px, #4a4155 2px, #342e3d); }
+/* you see the right-hand wall's left side */
+.wall.right .r { left: 0; }
+/* the doorway, painted on the back wall (whose face is drawn upside down) */
+.wall.back .f { background: linear-gradient(#4b1231, #1b1524) 173px 0 / 94px 50px no-repeat, linear-gradient(#fff, #fff) 170px 0 / 100px 53px no-repeat, radial-gradient(closest-side, rgba(250, 2, 107, 0.55), transparent) 140px -40px / 160px 120px no-repeat, linear-gradient(var(--pink) 0 2px, #544a60 2px, #3b3445); }
+/* unlit tables stay darker than lit ones, but clear to see */
+.map.turned .st.tb .top::before { background: rgba(3, 3, 7, 0.42); }
+.map.turned .st.tb:not(.lit) .ball::after { filter: brightness(0.7) saturate(0.85); }
+.map.turned .couch .f { background: linear-gradient(#6a3a5a, #4d2a42); }
+.map.turned .couch.bk .t { background: #8d5279; }
+.map.turned .leg .f { background: linear-gradient(90deg, #3a2010, #7a4824 45%, #402412); }
 .map.turned .st.snk .top { background-image: url('../images/snooker-top-v.webp'); border-radius: 9% / 5%; }
 .map.turned .st.sel .top { box-shadow: inset 0 0 0 4px var(--pink); }
 .map.turned .st.sel .glow { opacity: 1; background: radial-gradient(closest-side, rgba(250, 2, 107, 0.55), transparent); }
@@ -1598,8 +1615,8 @@ small.payer-how { display: block; margin-left: 36px; }
 .map.turned .cafe-bx .t { border-right: 0; border-bottom: 3px solid var(--pink); }
 .map.turned .cafe-bx .t span { writing-mode: horizontal-tb; }
 .map.turned .cafe-bx .f { box-shadow: inset 0 2px 0 var(--pink); }
+.map.turned .entry b { display: none; }
 .map.turned .entry { left: 160px; top: 0; width: 100px; height: 60px; flex-direction: column; justify-content: center; padding: 12px 0 0; }
-.map.turned .entry b { left: 0; right: 0; top: -2px; bottom: auto; width: auto; height: 5px; }
 .map.turned .entry span { transform: rotate(90deg); line-height: 0.6; }
 .map .olab { height: 40px; padding: 0 14px 0 12px; font-size: 15px; gap: 8px; cursor: pointer; }
 .map .olab.ent { height: 28px; font-size: 13px; }
@@ -1608,7 +1625,7 @@ small.payer-how { display: block; margin-left: 36px; }
 .map .olab svg { width: 15px; height: 15px; color: var(--muted); }
 .map .olab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-.floor-hint { display: none; position: absolute; right: 18px; bottom: 16px; width: 170px; color: var(--muted); font-size: 14px; line-height: 1.4; text-align: right; pointer-events: none; }
+.floor-hint { display: none; position: absolute; right: 122px; top: -36px; color: var(--muted); font-size: 14px; pointer-events: none; }
 
 @media (max-width: 899px) {
     .floor-switch { top: -38px; min-height: 32px; font-size: 13px; }

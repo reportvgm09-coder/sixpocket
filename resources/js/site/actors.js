@@ -48,7 +48,7 @@ timeline('sit', [[0, 520], [1, 520], [2, 520], [3, 520]]);
  * Returns the actor, also pushed onto list.
  */
 export function mount(stEl, ovlEl, list, o) {
-    const a = { id: o.id, kind: o.kind, ppc: o.ppc, tl: o.tl, off: o.off || 0, f: -1, ph: 0 };
+    const a = { id: o.id, kind: o.kind, ppc: o.ppc, tl: o.tl, off: o.off || 0, tilt: o.tilt || 0, f: -1, ph: 0 };
     const labAnchor = stEl.querySelector('[data-a="lab"]');
     if (o.lab && labAnchor) {
         a.labAnc = labAnchor;
@@ -141,7 +141,7 @@ export function place(ovlEl, list, t) {
         const M = MAN[a.kind];
         if (p0) {
             const k = (Math.hypot(p1.left - p0.left, p1.top - p0.top) / 40) * (a.ppc / M.ppc);
-            a.man.style.transform = `translate(${(p0.left - o.left - M.ax * k).toFixed(1)}px,${(p0.top - o.top - M.ay * k).toFixed(1)}px) scale(${k.toFixed(4)})`;
+            a.man.style.transform = `translate(${(p0.left - o.left).toFixed(1)}px,${(p0.top - o.top).toFixed(1)}px) rotate(${a.tilt}deg) scale(${k.toFixed(4)}) translate(${-M.ax}px,${-M.ay}px)`;
         }
         const tl = TL[a.tl];
         const ph = reduce ? 0 : (t + a.off) % tl.len;
