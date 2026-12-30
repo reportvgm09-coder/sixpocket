@@ -76,15 +76,16 @@ try {
 
     const sheet = staff.locator('aside.sheet');
     await staff.getByRole('article', { name: /^Snooker 1,/ }).getByRole('button', { name: 'Start' }).click();
-    await sheet.locator('input[type="tel"]').fill('98000 00001');
-    await sheet.getByText('Ravi (demo)').waitFor({ timeout: 10000 });
-    ok('typing the number finds the customer');
     await shot(staff, 'start');
-    await sheet.getByRole('button', { name: /^Start Snooker 1/ }).click();
+    await sheet.locator('button.kind', { hasText: 'Non-members' }).click();
 
     await staff.getByRole('article', { name: /^Snooker 1,/ }).getByRole('button', { name: /Stop/ }).click();
     await sheet.getByRole('button', { name: 'Stop the clock' }).click();
-    const credit = sheet.getByRole('button', { name: /On credit/ });
+    await sheet.getByLabel("Customer's mobile number").fill('98000 00001');
+    await sheet.getByRole('button', { name: 'Add', exact: true }).click();
+    await sheet.getByText('Ravi (demo)').first().waitFor({ timeout: 10000 });
+    ok('their number on the bill finds the member');
+    const credit = sheet.getByRole('button', { name: /Put on Ravi/ });
     await credit.waitFor({ timeout: 10000 });
     await shot(staff, 'pay');
     await credit.click();

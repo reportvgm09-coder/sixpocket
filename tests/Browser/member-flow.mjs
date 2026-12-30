@@ -7,7 +7,7 @@
 //
 // The owner switches messages on and sends a test; a guest books for tomorrow
 // with only a number and gets a message; staff make them a member; the
-// owner makes them exclusive with credit; they sign in with the SMS code, book without typing, cancel in My account and sign out;
+// owner makes them exclusive; they sign in with the SMS code, book without typing, cancel in My account and sign out;
 // a STOP reply shows in the owner pages. Fails on any console error, and on
 // anything wider than the screen.
 
@@ -174,8 +174,8 @@ try {
     await dialog.getByLabel('Type').selectOption('exclusive');
     await look(owner, 'member type');
     await dialog.getByRole('button', { name: 'Submit' }).click();
-    await owner.getByText('Can owe up to ₹2,000').waitFor({ timeout: 10000 });
-    check((await owner.textContent('main')).includes('Exclusive since'), 'the owner makes them exclusive.);
+    await owner.getByText('Can owe up to ₹2,000', { exact: true }).waitFor({ timeout: 10000 });
+    check((await owner.textContent('main')).includes('Exclusive since'), 'the owner makes them exclusive');
     await look(owner, 'customer page');
     await staff.reload({ waitUntil: 'networkidle' });
     await staff.locator('button.tb', { hasText: 'Customers' }).click();

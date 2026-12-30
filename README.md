@@ -32,10 +32,11 @@ This is the booking website, counter screen and owner pages for The Six Pocket s
 **The counter screen** at `/counter`, for walk-ins, café and billing:
 
 - All 6 tables and consoles on one screen, refreshed every 5 seconds. A table in play glows, with a ticking timer and its running charge.
-- **Start** a table in two taps, with an optional name, expected end, and 1 or 2 players on a PS5.
+- **Start** a table: the booking code if one is due (staff can skip it, and each skip is logged), then **Members match** or **Non-members match**. A members match picks the players: 2 for singles, 4 for two teams, 1 or 2 on a PS5. At least one is a member; the rest can be guests. Non-members start at once.
 - **More**: change the expected end, switch a PS5 between 1 and 2 players, or move the group to another free table. Each part is charged at its own rate.
 - **Block** a table for a repair or a private event, until a time or until it's unblocked.
 - **Stop & bill**: time is charged per minute with a 30-minute minimum, and café items go on the same bill. A café bill can also be opened on its own.
+- **Who pays?** opens after a members match stops. One player takes the whole bill, or it's split equally between those ticked, each with their own bill and number. Members' shares go on their accounts; a guest pays at once by cash, UPI or card. A café item can be given to one player. A split can be undone until the first share is paid or put on an account. A non-members bill carries the name of whoever booked.
 - **Payment**: a discount with a reason, then cash, UPI or card, or a split between two. An optional buyer GSTIN gives a business GST bill.
 - Every paid bill is a **GST tax invoice** with the next number in the financial year (`SP1/2627/000001`). Every action is logged with who did it.
 
@@ -50,9 +51,9 @@ This is the booking website, counter screen and owner pages for The Six Pocket s
 **Customers and credit:**
 
 - **Mobile numbers** are optional on a walk-in and can be added to any open bill. A number shows the customer's name, visits, what they owe and no-shows. The same number typed with `0`, `+91` or spaces is one customer.
-- **On credit** is a way to pay, alone or as half of a split. It only shows for a member whose credit the owner switched on. One limit covers every member: **Booking rules** in the owner pages, ₹2,000 to start with. The invoice shows what went on credit, never the total owed.
+- **Every member has an account.** "Put on {name}'s account" is a way to pay, alone or as half of a split. One limit covers every member: **Booking rules** in the owner pages, ₹2,000 to start with. Over the limit, they pay at once. The invoice shows what went on the account, never the total owed.
 - **Customers** in the counter's top bar searches by name or number and takes a payment in cash, UPI or card. Cash counts in the drawer. A repayment can be undone for 10 minutes by whoever took it, until the cash is counted.
-- **Owner pages:** a customers list with what each owes, and on each customer: make them a member, choose their type, switch credit on or off, record money paid to the owner, write off with a reason, record a refund, or delete their details (not while money is owed). **Home** shows what the club is owed; **Takings** shows credit given, collected and written off. Repayments are not takings: the bill already was.
+- **Owner pages:** a customers list with what each owes, and on each customer: make them a member, choose their type, record money paid to the owner, write off with a reason, record a refund, or delete their details (not while money is owed). **Home** shows what the club is owed; **Takings** shows credit given, collected and written off. Repayments are not takings: the bill already was.
 - All of it works on the club PC without internet, and syncs when it's back.
 - Customer details are removed 12 months after the last visit, unless money is owed.
 
@@ -65,7 +66,7 @@ After updating an existing copy, run `php artisan migrate`.
 - The PC keeps its own copy of the tables, prices, staff logins and bookings, and syncs with the website every 5 seconds.
 - **Offline**, the counter carries on: walk-ins, café, bills and payment, and phone bookings for today. A banner says since when there's been no internet. When it's back, everything is sent and "Back online." shows.
 - **The website pauses today's online bookings** when it hasn't heard from the PC for a minute while the club is open: Today shows "Call to book", and the map says "Live view paused". Later days stay bookable.
-- Once a club has a PC, its counter only runs there; the website's `/counter` says so.
+- Once a club has a PC, the website's `/counter` becomes **Tables**: staff and the owner can start and stop tables, change bills and take payment there. Each action is sent to the PC, which does it and answers, usually in 1 to 2 seconds. If the PC is away, the page says to do it at the counter. Printing, kitchen slips, the cash count, bookings and moving or blocking a table stay at the counter. Cash taken on the website counts in the club's drawer, and the cash count shows who took it.
 
 **Cash and cancelled bills on the counter:**
 
@@ -198,7 +199,7 @@ A second check goes through the owner pages and the counter's cash sheet at phon
 node tests/Browser/admin-flow.mjs http://127.0.0.1:8000
 ```
 
-A third check goes through credit at phone size: staff start a walk-in with the demo customer's number, put the bill on credit, take part of it back in cash, and the owner sees what is left. Run it on a freshly seeded demo database:
+A third check goes through credit at phone size: staff start a walk-in, add the demo member's number to the bill, put it on their account, take part of it back in cash, and the owner sees what is left. Run it on a freshly seeded demo database:
 
 ```bash
 node tests/Browser/credit-flow.mjs http://127.0.0.1:8000
@@ -304,9 +305,17 @@ SITE_DB=/tmp/site.sqlite PC_DB=/tmp/hub.sqlite node tests/Browser/hub-flow.mjs h
 
 It takes about two minutes. The club has to be open while it runs, because the pause only applies then; late at night, set a later closing time in the website's `opening_hours` before pairing.
 
+### Match check
+
+This one plays a whole match on fresh databases: a member books, staff start it on the PC with the code as two teams with a guest, split the bill, and then a phone runs a table from the website's **Tables** page. Start the website with the four `SMS_` settings from the browser check above; the script plays the SMS service itself. A slot has to be free today.
+
+```bash
+SITE_DB=/tmp/site.sqlite PC_DB=/tmp/hub.sqlite node tests/Browser/match-flow.mjs http://127.0.0.1:8000 http://127.0.0.1:8001
+```
+
 ### Printing
 
-Printing is the desktop app's: it prints straight to the printers Windows has, with no dialog and no internet. The website's counter only opens the invoice page.
+Printing is the desktop app's: it prints straight to the printers Windows has, with no dialog and no internet. The website doesn't print.
 
 - **Printers** in the top bar chooses the printer for bills and the one for kitchen slips (one printer can do both), with a test print.
 - **Send to kitchen** on a bill puts every unsent café item on one numbered slip. Menu categories can be kept off the kitchen in the owner's panel.

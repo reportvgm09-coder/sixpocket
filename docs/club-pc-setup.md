@@ -66,8 +66,13 @@ once per club, in this order. It takes about 30 minutes.
    prices, staff logins and bookings", then shows the sign-in page.
 3. Staff sign in with their own mobile number and password, as on the website.
 
-From now on the club's counter is this PC. The website's `/counter` page says
-"The counter for The Six Pocket runs on the club PC."
+From now on the club's counter is this PC. On the website, `/counter` becomes
+**Tables**, where staff and the owner can also start and stop tables, change
+bills and take payment. Every action there is done by this PC, so the PC has to
+be on with internet. Cash taken that way must be put in the club's drawer.
+
+If Tables says "Update the club PC app first.", restart the PC app so it
+installs the waiting update.
 
 ## 4. Check it works without the internet
 

@@ -142,7 +142,7 @@ async function main() {
         await counter.click('button[type="submit"]');
         await counter.waitForURL((u) => u.pathname === '/counter');
         await card(counter, 'Pool 1').locator('button.btn-go', { hasText: 'Start' }).click();
-        await counter.locator('.sheet button.btn-go', { hasText: 'Start Pool 1' }).click();
+        await counter.locator('.sheet button.kind', { hasText: 'Non-members' }).click();
         await card(counter, 'Pool 1').locator('.card-timer').waitFor({ timeout: 10000 });
         const started = Date.now();
         ok('Pool 1 is playing on the PC');

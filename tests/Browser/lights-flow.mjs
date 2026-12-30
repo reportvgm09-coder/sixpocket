@@ -76,7 +76,7 @@ async function main() {
         const lit = (board, relay, on, ms = 2500) => until(() => Boolean(boards[board].on[relay]) === on, ms);
         const start = async (name) => {
             await card(name).getByRole('button', { name: 'Start', exact: true }).click();
-            await sheet.locator('.btn-go').last().click();
+            await sheet.locator('button.kind', { hasText: 'Non-members' }).click();
             await card(name).getByText('Playing').or(card(name).getByText('1 player')).first().waitFor({ timeout: 10000 });
         };
 
