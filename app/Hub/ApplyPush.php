@@ -21,8 +21,8 @@ use Illuminate\Support\Str;
  */
 final class ApplyPush
 {
-    /** Only these rows are ever deleted on the PC: an empty café bill, a removed line, an undone paid-out or repayment. */
-    private const DELETABLE = ['bills', 'bill_lines', 'expenses', 'credit_entries'];
+    /** Only these rows are ever deleted on the PC: an empty café bill, a removed line, a changed player, an undone paid-out or repayment. */
+    private const DELETABLE = ['bills', 'bill_lines', 'session_players', 'expenses', 'credit_entries'];
 
     /** Columns that point at another row, and the table holding its club. */
     private const PARENTS = [

@@ -12,10 +12,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Time on a station, from Start to Stop. Charged on its bill.
  */
-#[Fillable(['club_id', 'station_id', 'bill_id', 'booking_id', 'customer_name', 'started_at', 'expected_end_at', 'ended_at', 'started_by', 'ended_by'])]
+#[Fillable(['club_id', 'station_id', 'bill_id', 'booking_id', 'customer_name', 'match_kind', 'started_at', 'expected_end_at', 'ended_at', 'started_by', 'ended_by'])]
 class PlaySession extends Model
 {
     use HasUlids, RecordsSync;
+
+    public const MEMBERS = 'members';
+
+    public const NON_MEMBERS = 'non_members';
 
     protected function casts(): array
     {
@@ -49,6 +53,24 @@ class PlaySession extends Model
     public function segments(): HasMany
     {
         return $this->hasMany(SessionSegment::class)->orderBy('started_at')->orderBy('id');
+    }
+
+    /** @return HasMany<SessionPlayer, $this> */
+    public function players(): HasMany
+    {
+        return $this->hasMany(SessionPlayer::class)->orderBy('position');
+    }
+
+    /** "Meera v Ravi", "Arjun & Rohan v Priya & Guest", "Non-members", or null for a game from before kinds. */
+    public function playersLabel(): ?string
+    {
+        if ($this->match_kind !== self::MEMBERS) {
+            return $this->match_kind === self::NON_MEMBERS ? 'Non-members' : null;
+        }
+        $players = $this->players->load('customer');
+
+        return $players->groupBy(fn (SessionPlayer $p) => $p->team ?? (string) $p->position)
+            ->map(fn ($side) => $side->map->shortName()->implode(' & '))->implode(' v ');
     }
 
     public function currentSegment(): SessionSegment

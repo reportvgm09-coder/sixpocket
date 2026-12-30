@@ -456,3 +456,15 @@ function letPlayOnCredit(Customer $customer, int $limitRupees = 2000): Membershi
 
     return $membership;
 }
+
+/**
+ * Someone the club made a member, found by their number.
+ */
+function member(string $phone, string $name, ?Club $club = null): Customer
+{
+    $club ??= Club::current();
+    $customer = app(Customers::class)->forPhone($phone, $name);
+    app(MakeMember::class)->handle($club, $customer, User::query()->first() ?? User::factory()->staff($club)->create());
+
+    return $customer->fresh();
+}

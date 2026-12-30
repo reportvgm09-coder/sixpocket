@@ -9,7 +9,7 @@ final class SyncTables
 {
     /** Written on the PC and sent up to the website. */
     public const UP = [
-        'bookings', 'bills', 'play_sessions', 'session_segments', 'bill_lines',
+        'bookings', 'bills', 'play_sessions', 'session_segments', 'session_players', 'bill_lines',
         'payments', 'station_blocks', 'activity_log', 'invoice_counters', 'expenses', 'cash_counts', 'customers', 'credit_entries', 'memberships',
     ];
 
@@ -23,7 +23,7 @@ final class SyncTables
     public const BOTH = ['customers', 'bookings', 'credit_entries', 'memberships'];
 
     /** Rows that carry their customer with them instead of a local id. */
-    public const CUSTOMER_LINKED = ['bookings', 'bills', 'credit_entries', 'memberships'];
+    public const CUSTOMER_LINKED = ['bookings', 'bills', 'session_players', 'credit_entries', 'memberships'];
 
     /** Columns that never leave the database they were written in. */
     public const OMIT = [
