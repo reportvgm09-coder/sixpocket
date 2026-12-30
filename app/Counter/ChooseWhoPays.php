@@ -102,6 +102,42 @@ final class ChooseWhoPays
     private function split(Bill $bill, Collection $players, array $lineFor, int $discountPaise, User $by): array
     {
         $lines = $bill->lines()->get()->values();
+        [$shares, $rows] = self::shares($lines, $players, $lineFor, $discountPaise);
+
+        $bills = $players->map(fn (SessionPlayer $player, int $i) => self::share($bill, $player, $shares[$i], $lines, $rows, $by))->all();
+        $bill->update(['status' => Bill::SPLIT]);
+        Activity::record('bill.split', $bill, $by, [
+            'between' => $players->map->name()->implode(', '), 'total_paise' => array_sum(array_column($shares, 'total_paise')),
+        ]);
+
+        return $bills;
+    }
+
+    /**
+     * What each of these would pay, in paise, for the screen that asks.
+     *
+     * @param  Collection<int, SessionPlayer>  $players
+     * @param  array<string, string>  $lineFor
+     * @return list<int>
+     */
+    public static function preview(Bill $bill, Collection $players, array $lineFor): array
+    {
+        $summary = BillSummary::for($bill);
+        if ($players->count() === 1) {
+            return [$summary['total_paise']];
+        }
+
+        return array_column(self::shares($bill->lines()->get()->values(), $players->values(), $lineFor, $summary['discount_paise'])[0], 'total_paise');
+    }
+
+    /**
+     * @param  Collection<int, BillLine>  $lines
+     * @param  Collection<int, SessionPlayer>  $players
+     * @param  array<string, string>  $lineFor
+     * @return array{0: list<array{lines: array<int, int>, discount_paise: int, total_paise: int}>, 1: list<array{amount_paise: int, payer: ?int}>}
+     */
+    private static function shares(Collection $lines, Collection $players, array $lineFor, int $discountPaise): array
+    {
         $numberOf = $players->pluck('id')->flip();
         $rows = $lines->map(function (BillLine $line) use ($lineFor, $numberOf) {
             $playerId = $lineFor[$line->id] ?? null;
@@ -116,18 +152,10 @@ final class ChooseWhoPays
         })->all();
 
         try {
-            $shares = SplitMath::shares($rows, $discountPaise, $players->count());
+            return [SplitMath::shares($rows, $discountPaise, $players->count()), $rows];
         } catch (InvalidArgumentException $e) {
             throw new CounterException($e->getMessage());
         }
-
-        $bills = $players->map(fn (SessionPlayer $player, int $i) => self::share($bill, $player, $shares[$i], $lines, $rows, $by))->all();
-        $bill->update(['status' => Bill::SPLIT]);
-        Activity::record('bill.split', $bill, $by, [
-            'between' => $players->map->name()->implode(', '), 'total_paise' => array_sum(array_column($shares, 'total_paise')),
-        ]);
-
-        return $bills;
     }
 
     /**

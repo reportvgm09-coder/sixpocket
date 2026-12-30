@@ -3,6 +3,7 @@
 namespace App\Counter;
 
 use App\Models\Bill;
+use App\Models\Payment;
 use App\Models\PlaySession;
 use App\Models\Station;
 
@@ -55,10 +56,18 @@ final class Locks
         $locked = Bill::whereKey($bill->id)->lockForUpdate()->firstOrFail();
 
         if (! $locked->isOpen()) {
-            throw new CounterException($locked->status === Bill::SPLIT ? 'This bill has already been split.' : 'This bill has already been paid.');
+            throw new CounterException($locked->status === Bill::SPLIT ? 'This bill has already been split.' : self::alreadyPaid($locked));
         }
 
         return $locked;
+    }
+
+    /** "This bill has already been paid: Cash, taken by Asha." */
+    private static function alreadyPaid(Bill $bill): string
+    {
+        $how = $bill->payments()->get()->map(fn (Payment $p) => Payment::METHODS[$p->method] ?? $p->method)->unique()->join(' + ');
+
+        return 'This bill has already been paid'.($how && $bill->closer ? ": {$how}, taken by {$bill->closer->name}" : '').'.';
     }
 
     /**

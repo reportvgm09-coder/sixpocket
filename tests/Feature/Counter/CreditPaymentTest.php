@@ -68,7 +68,7 @@ it('splits a bill between cash and credit', function () {
     Livewire::actingAs($this->staff)->test(Counter::class)
         ->call('openBill', $bill->id)
         ->set('split.cash', '200')->set('split.credit', '300')
-        ->call('pay');
+        ->call('pay', null, 50000);
 
     expect(Balance::of($this->club, $this->ravi))->toBe(30000)->and($bill->payments()->count())->toBe(2);
 });

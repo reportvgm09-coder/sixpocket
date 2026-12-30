@@ -1571,3 +1571,24 @@ select.inp + .btn {
 .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .picks .muted-line { grid-column: 1 / -1; }
 .btn.is-waiting { opacity: 0.6; }
+.field > .codebox { font-size: 30px; font-weight: 800; color: #fff; }
+
+/* ---------- who pays ---------- */
+.grand-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; color: var(--muted); }
+.grand-line strong { font-size: 28px; color: #fff; }
+.payers { display: grid; gap: 8px; }
+.payer { border: 1px solid var(--line-2); border-radius: 13px; background: var(--ink); padding: 10px 12px; }
+.payer.is-on { border-color: var(--pink); }
+.payer.is-due { border-color: rgba(255, 194, 71, 0.5); }
+.payer-tick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0; text-align: left; background: none; border: 0; color: #fff; }
+.payer-tick > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.payer-tick small, small.payer-how { color: var(--muted); }
+.payer-tick small { display: block; margin-top: 2px; }
+.payer-tick strong { font-size: 18px; }
+.tick { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; border: 1px solid #55505e; font-style: normal; font-weight: 700; }
+[aria-checked='true'] .tick { background: var(--pink); border-color: var(--pink); }
+[aria-checked='true'] .tick::before { content: '✓'; }
+.payer-how { margin-top: 8px; }
+small.payer-how { display: block; margin-left: 36px; }
+.payer-how .seg-btn { min-height: 44px; }
+.pay-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

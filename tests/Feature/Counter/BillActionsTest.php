@@ -166,7 +166,7 @@ it('refuses to pay a bill twice', function () {
     add($bill, 'Water', 20);
     pay($bill, ['cash' => 2000]);
 
-    expect(fn () => pay($bill, ['cash' => 2000]))->toThrow(CounterException::class, 'This bill has already been paid.')
+    expect(fn () => pay($bill, ['cash' => 2000]))->toThrow(CounterException::class, 'This bill has already been paid: Cash, taken by ')
         ->and(Payment::count())->toBe(1)
         ->and(Bill::whereNotNull('invoice_number')->count())->toBe(1)
         ->and(DB::table('invoice_counters')->value('last_number'))->toBe(1);
@@ -230,9 +230,9 @@ it('locks a paid bill', function () {
     $line = add($bill, 'Water', 20, qty: 2);
     pay($bill, ['cash' => 4000]);
 
-    expect(fn () => add($bill, 'Water', 20))->toThrow(CounterException::class, 'This bill has already been paid.')
-        ->and(fn () => app(RemoveOneItem::class)->handle($line, $this->staff))->toThrow(CounterException::class, 'This bill has already been paid.')
-        ->and(fn () => app(ApplyDiscount::class)->handle($bill, Discount::amount(500), 'Late', $this->staff))->toThrow(CounterException::class, 'This bill has already been paid.')
+    expect(fn () => add($bill, 'Water', 20))->toThrow(CounterException::class, 'This bill has already been paid: Cash, taken by ')
+        ->and(fn () => app(RemoveOneItem::class)->handle($line, $this->staff))->toThrow(CounterException::class, 'This bill has already been paid: Cash, taken by ')
+        ->and(fn () => app(ApplyDiscount::class)->handle($bill, Discount::amount(500), 'Late', $this->staff))->toThrow(CounterException::class, 'This bill has already been paid: Cash, taken by ')
         ->and($line->fresh()->qty)->toBe(2);
 });
 

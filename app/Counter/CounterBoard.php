@@ -218,6 +218,7 @@ final class CounterBoard
                     'label' => self::label($bill),
                     'total_paise' => $summary['total_paise'],
                     'running' => $summary['running'],
+                    'share' => $bill->split_from_id !== null,
                 ];
             })->all();
     }

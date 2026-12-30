@@ -3,7 +3,6 @@
 namespace App\Livewire;
 
 use App\Billing\BillSummary;
-use App\Billing\Discount;
 use App\Booking\Availability;
 use App\Booking\BookingException;
 use App\Booking\BookingRequest;
@@ -12,8 +11,6 @@ use App\Booking\CancelBooking;
 use App\Booking\CreateBooking;
 use App\Booking\OpeningHours;
 use App\Counter\Actions;
-use App\Counter\AddMenuItem;
-use App\Counter\ApplyDiscount;
 use App\Counter\BlockStation;
 use App\Counter\BookingClash;
 use App\Counter\CancelPaidBill;
@@ -26,12 +23,8 @@ use App\Counter\MarkNoShow;
 use App\Counter\MoveBooking;
 use App\Counter\MoveSession;
 use App\Counter\OpenCafeBill;
-use App\Counter\PayBill;
 use App\Counter\PayOutCash;
-use App\Counter\RemoveOneItem;
-use App\Counter\SetBillCustomer;
 use App\Counter\SetExpectedEnd;
-use App\Counter\StopSession;
 use App\Counter\SwitchPlayers;
 use App\Counter\UnblockStation;
 use App\Counter\UndoPayOut;
@@ -45,11 +38,11 @@ use App\Hub\HubState;
 use App\Hub\HubStatus;
 use App\Hub\OfflineLimits;
 use App\Hub\PhoneBookings;
+use App\Livewire\Concerns\ClosesMatches;
 use App\Livewire\Concerns\ManagesLights;
 use App\Livewire\Concerns\StartsMatches;
 use App\Members\MakeMember;
 use App\Models\Bill;
-use App\Models\BillLine;
 use App\Models\Booking;
 use App\Models\Club;
 use App\Models\CreditEntry;
@@ -59,7 +52,6 @@ use App\Models\ExpenseCategory;
 use App\Models\KitchenSlip;
 use App\Models\Membership;
 use App\Models\MenuCategory;
-use App\Models\MenuItem;
 use App\Models\Payment;
 use App\Models\PlaySession;
 use App\Models\Station;
@@ -96,9 +88,9 @@ use Throwable;
 #[Title('Counter')]
 class Counter extends Component
 {
-    use ManagesLights, StartsMatches;
+    use ClosesMatches, ManagesLights, StartsMatches;
 
-    /** Which sheet is open: code, match, players, manage, bill, block, bills, bookings, booking or phone. */
+    /** Which sheet is open: code, match, players, manage, bill, who-pays, split, block, bills, bookings, booking or phone. */
     #[Locked]
     public ?string $sheet = null;
 
@@ -221,8 +213,8 @@ class Counter extends Component
 
     public function openBill(string $billId): void
     {
-        $this->open('bill', bill: $this->bill($billId));
-        $this->reset('discountType', 'discountValue', 'discountReason', 'split', 'buyerGstin', 'buyerName', 'cancelBillReason', 'customerPhone');
+        $this->chosenBillId = null;
+        $this->showBill($this->bill($billId));
     }
 
     public function openBills(): void
@@ -499,13 +491,13 @@ class Counter extends Component
 
     public function stop(string $sessionId): void
     {
-        $session = $this->session($sessionId);
+        $this->perform('stop', ['session_id' => $this->session($sessionId)->id], 'afterStop');
+    }
 
-        $this->attempt(function () use ($session) {
-            $bill = app(StopSession::class)->handle($session, $this->user());
-            $this->openBill($bill->id);
-            $this->toast("{$session->station->name} stopped.");
-        });
+    private function afterStop(array $done): void
+    {
+        $this->openBill($done['bill_id']);
+        $this->toast($done['text']);
     }
 
     public function switchPlayers(string $sessionId, string $mode): void
@@ -583,44 +575,39 @@ class Counter extends Component
 
     public function addItem(int $menuItemId): void
     {
-        $item = MenuItem::where('club_id', $this->club()->id)->findOrFail($menuItemId);
-        $bill = $this->bill($this->billId);
-
-        $this->attempt(fn () => app(AddMenuItem::class)->handle($bill, $item, $this->user()));
+        $this->perform('add_item', ['bill_id' => $this->billId, 'item_id' => $menuItemId], 'say');
     }
 
     public function removeItem(string $lineId): void
     {
-        $line = BillLine::whereKey($lineId)->whereHas('bill', fn ($q) => $q->where('club_id', $this->club()->id))->firstOrFail();
-
-        $this->attempt(fn () => app(RemoveOneItem::class)->handle($line, $this->user()));
+        $this->perform('remove_item', ['bill_id' => $this->billId, 'line_id' => $lineId], 'say');
     }
 
     public function discount(): void
     {
-        $bill = $this->bill($this->billId);
+        $value = trim($this->discountValue);
+        $percent = $this->discountType === 'percent';
+        $amount = $percent ? (ctype_digit($value) ? (int) $value : 0) : self::paise($value);
+        if ($amount < 1 || ($percent && $amount > 100)) {
+            $this->toast($percent ? 'Enter a percentage from 1 to 100.' : 'Enter the discount in rupees.', 'error');
 
-        $this->attempt(function () use ($bill) {
-            $value = trim($this->discountValue);
-            $discount = match (true) {
-                $this->discountType === 'percent' && ctype_digit($value) && (int) $value >= 1 && (int) $value <= 100 => Discount::percent((int) $value),
-                $this->discountType === 'amount' && ($paise = self::paise($value)) > 0 => Discount::amount($paise),
-                default => throw new CounterException($this->discountType === 'percent'
-                    ? 'Enter a percentage from 1 to 100.'
-                    : 'Enter the discount in rupees.'),
-            };
+            return;
+        }
 
-            app(ApplyDiscount::class)->handle($bill, $discount, $this->discountReason, $this->user());
-            $this->reset('discountValue', 'discountReason');
-            $this->toast('Discount added.');
-        });
+        $this->perform('discount', [
+            'bill_id' => $this->billId, 'type' => $percent ? 'percent' : 'amount', 'value' => $amount, 'reason' => $this->discountReason,
+        ], 'afterDiscount');
+    }
+
+    private function afterDiscount(array $done): void
+    {
+        $this->reset('discountValue', 'discountReason');
+        $this->say($done);
     }
 
     public function clearDiscount(): void
     {
-        $bill = $this->bill($this->billId);
-
-        $this->attempt(fn () => app(ApplyDiscount::class)->handle($bill, null, null, $this->user()));
+        $this->perform('clear_discount', ['bill_id' => $this->billId], 'say');
     }
 
     /**
@@ -631,56 +618,43 @@ class Counter extends Component
      */
     public function pay(?string $method = null, int $shownTotal = 0): void
     {
-        $bill = $this->bill($this->billId);
-
-        $this->attempt(function () use ($bill, $method, $shownTotal) {
-            if ($method !== null) {
-                $payments = [$method => $shownTotal];
-            } else {
-                $payments = [];
-                foreach ($this->split as $way => $rupees) {
-                    if (trim((string) $rupees) === '') {
-                        continue;
-                    }
-                    $paise = self::paise((string) $rupees);
-                    if ($paise < 0) {
-                        throw new CounterException('Enter amounts in rupees, like 250 or 99.50.');
-                    }
-                    $payments[$way] = $paise;
+        $this->attempt(function () use ($method, $shownTotal) {
+            $payments = $method !== null ? [$method => $shownTotal] : [];
+            foreach ($method === null ? $this->split : [] as $way => $rupees) {
+                if (trim((string) $rupees) === '') {
+                    continue;
+                }
+                $payments[$way] = self::paise((string) $rupees);
+                if ($payments[$way] < 0) {
+                    throw new CounterException('Enter amounts in rupees, like 250 or 99.50.');
                 }
             }
 
-            $this->takePaymentFor($bill, $payments);
+            $this->perform('pay', [
+                'bill_id' => $this->billId, 'payments' => $payments, 'total' => $shownTotal,
+                'buyer_gstin' => $this->buyerGstin, 'buyer_name' => $this->buyerName,
+            ], 'say');
         });
     }
 
     public function saveCustomer(): void
     {
-        $bill = $this->bill($this->billId);
+        if (trim($this->customerPhone) === '') {
+            $this->toast('Enter a 10-digit mobile number.', 'error');
 
-        $this->attempt(function () use ($bill) {
-            if (trim($this->customerPhone) === '') {
-                throw new CounterException('Enter a 10-digit mobile number.');
-            }
-            app(SetBillCustomer::class)->handle($bill, $this->customerPhone, null, $this->user());
-            $this->reset('customerPhone');
-        });
+            return;
+        }
+        $this->perform('customer', ['bill_id' => $this->billId, 'phone' => $this->customerPhone], 'afterCustomer');
+    }
+
+    private function afterCustomer(): void
+    {
+        $this->reset('customerPhone');
     }
 
     public function removeCustomer(): void
     {
-        $bill = $this->bill($this->billId);
-
-        $this->attempt(fn () => app(SetBillCustomer::class)->handle($bill, '', null, $this->user()));
-    }
-
-    /**
-     * @param  array<string, int>  $payments
-     */
-    private function takePaymentFor(Bill $bill, array $payments): void
-    {
-        $paid = app(PayBill::class)->handle($bill, $payments, $this->user(), $this->buyerGstin, $this->buyerName);
-        $this->toast("Paid · {$paid->invoice_number}");
+        $this->perform('customer', ['bill_id' => $this->billId, 'phone' => ''], 'say');
     }
 
     public function discardBill(): void
@@ -829,6 +803,8 @@ class Counter extends Component
             'code', 'match', 'players' => $this->startData(),
             'manage' => $this->manageData($board),
             'bill' => $this->billData($now),
+            'who-pays' => $this->whoPaysData($now),
+            'split' => $this->splitData($now),
             'cash' => $this->cashData($now),
             'printers' => $this->printerData(),
             'lights' => $this->lightsData(),
@@ -949,14 +925,19 @@ class Counter extends Component
             return [];
         }
 
+        $summary = BillSummary::for($bill, $now);
+
         return [
             'bill' => $bill,
-            // Only a member has an account.
-            'methods' => $bill->customer?->isMember($bill->club_id) ? Payment::METHODS : Arr::except(Payment::METHODS, 'credit'),
+            // Only a member has an account, and only up to the limit.
+            'methods' => Arr::except(Payment::METHODS, 'credit'),
+            'account' => $this->accountFor($bill, $summary['total_paise']),
+            'needsPayers' => $this->needsPayers($bill),
+            'membersMatch' => $bill->sessions->contains('match_kind', PlaySession::MEMBERS),
             'kitchen' => $this->kitchenData($bill),
             'customerLine' => $bill->customer ? app(Customers::class)->summary($this->club(), $bill->customer) : null,
             'label' => CounterBoard::label($bill),
-            'summary' => BillSummary::for($bill, $now),
+            'summary' => $summary,
             'runningSession' => $bill->sessions->firstWhere('ended_at', null),
             'menu' => $bill->isOpen()
                 ? MenuCategory::where('club_id', $this->club()->id)->orderBy('sort')
@@ -1043,6 +1024,16 @@ class Counter extends Component
         return $customer
             ? ['name' => $customer->displayName(), 'line' => app(Customers::class)->summary($this->club(), $customer)]
             : ['name' => '', 'line' => 'New customer'];
+    }
+
+    /** "yes" or "over" the limit for a member's bill; null when nobody's account can take it. */
+    private function accountFor(Bill $bill, int $paise): ?string
+    {
+        if (! $bill->customer?->isMember($bill->club_id)) {
+            return null;
+        }
+
+        return Balance::of($this->club(), $bill->customer) + $paise <= (int) $this->club()->credit_limit_paise ? 'yes' : 'over';
     }
 
     #[Computed]
@@ -1166,6 +1157,13 @@ class Counter extends Component
                 $this->showClash($clash);
             }
         });
+    }
+
+    private function say(array $done): void
+    {
+        if (isset($done['text'])) {
+            $this->toast($done['text']);
+        }
     }
 
     private function closeAndSay(array $done): void

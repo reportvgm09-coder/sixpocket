@@ -44,7 +44,7 @@ it('leaves a paid bill\'s customer alone', function () {
         ->call('openBill', $bill->id)
         ->set('customerPhone', '9800000009')
         ->call('saveCustomer')
-        ->assertDispatched('toast', text: 'This bill has already been paid.');
+        ->assertDispatched('toast', text: 'This bill has already been paid: Cash, taken by '.$bill->closer->name.'.');
 
     expect($bill->fresh()->customer_id)->toBeNull();
 });

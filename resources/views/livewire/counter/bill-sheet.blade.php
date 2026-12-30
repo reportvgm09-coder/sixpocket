@@ -53,11 +53,11 @@
                     {{ \App\Support\IndianMobile::display($bill->customer->phone) }}
                 @endif
                 <small>{{ $customerLine }}</small></p>
-            @if ($open)
+            @if ($open && ! $bill->split_from_id)
                 <button type="button" class="link" wire:click="removeCustomer">remove</button>
             @endif
         </div>
-    @elseif ($open)
+    @elseif ($open && ! $membersMatch)
         <div class="who-add">
             <input class="inp" wire:model="customerPhone" wire:keydown.enter="saveCustomer" type="tel" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="Mobile number" aria-label="Customer's mobile number">
             <button type="button" class="btn btn-ghost" wire:click="saveCustomer" wire:loading.attr="disabled">Add</button>
@@ -93,15 +93,7 @@
         @endforelse
     </ul>
 
-    @if ($kitchen && $kitchen['count'])
-        <div class="kitchen-box">
-            <p><b>{{ $kitchen['count'] }} {{ Str::plural('item', $kitchen['count']) }} not sent to the kitchen</b></p>
-            <input class="inp" wire:model="kitchenNote" maxlength="120" placeholder="Note for the kitchen, e.g. less spicy" aria-label="Note for the kitchen">
-            <button type="button" class="btn btn-kitchen btn-lg btn-block" wire:click="sendToKitchen" wire:loading.attr="disabled">
-                <svg aria-hidden="true"><use href="#i-cup"/></svg>Send to kitchen
-            </button>
-        </div>
-    @endif
+    @include('livewire.counter.kitchen-box')
     @if ($open && $kitchen && $kitchen['last'])
         <button type="button" class="btn btn-ghost btn-block" wire:click="reprintSlip" wire:loading.attr="disabled">Print kitchen slip again</button>
     @endif
@@ -175,11 +167,18 @@
             <p class="foot-note">Stop the clock to take payment.</p>
         @elseif (! $summary['lines'])
             <button type="button" class="btn btn-ghost btn-lg btn-block" wire:click="discardBill">Discard empty bill</button>
+        @elseif ($needsPayers && $total)
+            <button type="button" class="btn btn-go btn-lg btn-block" wire:click="openBill('{{ $bill->id }}')">Who pays? <small>{{ Money::format($total) }}</small></button>
         @elseif ($total === 0)
             <button type="button" class="btn btn-go btn-lg btn-block" wire:click="pay('cash', 0)" wire:loading.attr="disabled">Close bill · ₹0</button>
         @else
             @if ($kitchen && $kitchen['count'])
                 <p class="foot-note unsent">{{ $kitchen['count'] }} {{ Str::plural('item', $kitchen['count']) }} not sent to the kitchen</p>
+            @endif
+            @if ($account === 'yes')
+                <button type="button" class="btn btn-go btn-lg btn-block" wire:click="pay('credit', {{ $total }})" wire:loading.attr="disabled">Put on {{ $bill->customer->displayName() }}’s account <small>{{ Money::format($total) }}</small></button>
+            @elseif ($account === 'over')
+                <p class="foot-note">Over the club’s credit limit: they pay now.</p>
             @endif
             <p class="foot-label">Paid in full by</p>
             <div class="pay">
@@ -190,12 +189,12 @@
                 @endforeach
             </div>
             <details wire:ignore.self class="more split">
-                <summary>Split between two</summary>
+                <summary>Part cash, part UPI</summary>
                 <div class="more-body split-body">
-                    @foreach ($methods as $method => $name)
+                    @foreach ($account ? Payment::METHODS : $methods as $method => $name)
                         <label class="split-field"><span>{{ $name }} ₹</span><input class="inp" wire:model="split.{{ $method }}" inputmode="decimal" placeholder="0"></label>
                     @endforeach
-                    <button type="button" class="btn btn-go" wire:click="pay" wire:loading.attr="disabled">Take split payment</button>
+                    <button type="button" class="btn btn-go" wire:click="pay(null, {{ $total }})" wire:loading.attr="disabled">Take both payments</button>
                 </div>
             </details>
         @endif

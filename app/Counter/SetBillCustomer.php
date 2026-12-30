@@ -18,7 +18,7 @@ final class SetBillCustomer
     public function handle(Bill $bill, string $phone, ?string $name, User $by): Bill
     {
         return DB::transaction(function () use ($bill, $phone, $name) {
-            $bill = Locks::openBill($bill);
+            $bill = Locks::editableBill($bill);
 
             if (trim($phone) === '') {
                 $bill->update(['customer_id' => null]);

@@ -92,7 +92,7 @@ it('takes a split payment from the rupee fields', function () {
         ->call('addItem', $fries->id)
         ->call('addItem', $fries->id)
         ->set('split', ['cash' => '150', 'upi' => '50', 'card' => ''])
-        ->call('pay')
+        ->call('pay', null, 20000)
         ->assertSee('SP1/2627/000001');
 
     expect(Payment::pluck('amount_paise', 'method')->all())->toBe(['cash' => 15000, 'upi' => 5000]);
@@ -135,7 +135,7 @@ it('refuses a one-tap payment when the bill changed after it was shown', functio
     app(AddMenuItem::class)->handle(Bill::sole(), $water, $this->staff);
 
     $page->call('pay', 'cash', 2000)
-        ->assertDispatched('toast', kind: 'error', text: 'Payments add up to ₹20, the bill is ₹40.');
+        ->assertDispatched('toast', kind: 'error', text: 'The bill is now ₹40. Check it again.');
     expect(Bill::sole()->status)->toBe('open');
 
     $page->call('pay', 'cash', 4000)->assertSee('SP1/2627/000001');

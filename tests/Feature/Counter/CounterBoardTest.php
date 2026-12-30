@@ -70,9 +70,9 @@ it('lists open bills with their totals, playing or waiting to pay', function () 
     app(StopSession::class)->handle($stopped, $this->staff);
 
     expect(CounterBoard::for($this->club, now())['open_bills'])->toBe([
-        ['id' => $stopped->bill_id, 'label' => 'Snooker 1 · Rahul', 'total_paise' => 43200, 'running' => false],
-        ['id' => $playing->bill_id, 'label' => 'Pool 2', 'total_paise' => 21600, 'running' => true],
-        ['id' => $cafe->id, 'label' => 'Café bill', 'total_paise' => 2000, 'running' => false],
+        ['id' => $stopped->bill_id, 'label' => 'Snooker 1 · Rahul', 'total_paise' => 43200, 'running' => false, 'share' => false],
+        ['id' => $playing->bill_id, 'label' => 'Pool 2', 'total_paise' => 21600, 'running' => true, 'share' => false],
+        ['id' => $cafe->id, 'label' => 'Café bill', 'total_paise' => 2000, 'running' => false, 'share' => false],
     ]);
 });
 

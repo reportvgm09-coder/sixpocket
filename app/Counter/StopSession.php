@@ -8,6 +8,8 @@ use App\Models\BillLine;
 use App\Models\Booking;
 use App\Models\PlaySession;
 use App\Models\User;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -16,11 +18,11 @@ use Illuminate\Support\Facades\DB;
  */
 final class StopSession
 {
-    public function handle(PlaySession $session, User $by): Bill
+    public function handle(PlaySession $session, User $by, ?CarbonInterface $at = null): Bill
     {
-        return DB::transaction(function () use ($session, $by) {
+        return DB::transaction(function () use ($session, $by, $at) {
             $session = Locks::runningSession($session);
-            $now = now();
+            $now = self::stopsAt($session, $at);
 
             $session->segments()->whereNull('ended_at')->update(['ended_at' => $now]);
             $session->update(['ended_at' => $now, 'ended_by' => $by->id]);
@@ -51,5 +53,16 @@ final class StopSession
 
             return $session->bill()->with('lines')->firstOrFail();
         });
+    }
+
+    /** When the button was pressed, but not before the last change to the game, nor later than now. */
+    private static function stopsAt(PlaySession $session, ?CarbonInterface $at): CarbonImmutable
+    {
+        $now = CarbonImmutable::now();
+        if ($at === null || $at->greaterThan($now)) {
+            return $now;
+        }
+
+        return CarbonImmutable::instance($at)->max($session->currentSegment()->started_at);
     }
 }
