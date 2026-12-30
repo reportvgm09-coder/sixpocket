@@ -1594,7 +1594,7 @@ small.payer-how { display: block; margin-left: 36px; }
 .map.aces .scene, .map.aces .man { filter: url(#aces); }
 .map.turned .floor { width: 540px; height: 330px; left: -270px; top: -165px; --fz: 0deg; border-radius: 0; transform: scale(var(--zoom, 1)) rotateX(var(--fx));
     background: linear-gradient(var(--ao)) 0 0 / 100% 46px no-repeat, linear-gradient(90deg, var(--ao)) 0 0 / 40px 100% no-repeat, linear-gradient(270deg, var(--ao)) 100% 0 / 40px 100% no-repeat, linear-gradient(0deg, var(--ao)) 0 100% / 100% 18px no-repeat,
-        linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 30px 30px, linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 30px 30px, url('../images/noise-floor.svg'), linear-gradient(#454250, #3a3745); }
+        linear-gradient(rgba(12, 10, 18, 0.5) 1px, transparent 1px) 0 0 / 30px 30px, linear-gradient(90deg, rgba(12, 10, 18, 0.5) 1px, transparent 1px) 0 0 / 30px 30px, url('../images/noise-floor.svg'), conic-gradient(rgba(255, 255, 255, 0.045) 25%, transparent 0 50%, rgba(255, 255, 255, 0.045) 0 75%, transparent 0) 0 0 / 60px 60px, linear-gradient(#4b4859, #423f4f); }
 .map.turned .f-edge { display: none; }
 /* the room's walls, with a neon line along the top */
 .walls { transform-style: preserve-3d; }
