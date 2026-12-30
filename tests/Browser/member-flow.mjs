@@ -174,8 +174,9 @@ try {
     await dialog.getByLabel('Type').selectOption('exclusive');
     await look(owner, 'member type');
     await dialog.getByRole('button', { name: 'Submit' }).click();
-    await owner.getByText('Can owe up to ₹2,000', { exact: true }).waitFor({ timeout: 10000 });
-    check((await owner.textContent('main')).includes('Exclusive since'), 'the owner makes them exclusive');
+    await owner.getByText(/Exclusive since/).first().waitFor({ timeout: 10000 });
+    ok('the owner makes them exclusive');
+    check(await owner.getByText('Can owe up to ₹2,000', { exact: true }).isVisible(), 'and their page says what they can owe');
     await look(owner, 'customer page');
     await staff.reload({ waitUntil: 'networkidle' });
     await staff.locator('button.tb', { hasText: 'Customers' }).click();
