@@ -1592,9 +1592,9 @@ small.payer-how { display: block; margin-left: 36px; }
 /* the camera, and the ACES filmic tone curve over what it sees (filter in counter.blade.php; counter-map.js drops it on a slow PC) */
 .map.turned .scene { position: absolute; inset: 0; }
 .map.aces .scene, .map.aces .man { filter: url(#aces); }
-.map.turned .floor { width: 540px; height: 330px; left: -270px; top: -165px; --fz: 0deg; border-radius: 0; transform: scale3d(var(--zoom, 1), var(--zoom, 1), var(--zoom, 1)) rotateX(var(--fx));
+.map.turned .floor { width: 540px; height: 330px; left: -270px; top: -165px; --fz: 0deg; border-radius: 0; transform: scale(calc(var(--zoom, 1) / 2)) scaleZ(calc(var(--zoom, 1) / 2)) rotateX(var(--fx)); zoom: 2; /* laid out double, then shrunk: browsers draw tilted layers at their laid-out size */
     background: linear-gradient(var(--ao)) 0 0 / 100% 46px no-repeat, linear-gradient(90deg, var(--ao)) 0 0 / 40px 100% no-repeat, linear-gradient(270deg, var(--ao)) 100% 0 / 40px 100% no-repeat, linear-gradient(0deg, var(--ao)) 0 100% / 100% 18px no-repeat,
-        linear-gradient(rgba(12, 10, 18, 0.5) 1px, transparent 1px) 0 0 / 30px 30px, linear-gradient(90deg, rgba(12, 10, 18, 0.5) 1px, transparent 1px) 0 0 / 30px 30px, url('../images/noise-floor.svg'), conic-gradient(rgba(255, 255, 255, 0.045) 25%, transparent 0 50%, rgba(255, 255, 255, 0.045) 0 75%, transparent 0) 0 0 / 60px 60px, linear-gradient(#4b4859, #423f4f); }
+        linear-gradient(rgba(0, 0, 0, 0.6) 1px, transparent 1px) 0 0 / 30px 30px, linear-gradient(90deg, rgba(0, 0, 0, 0.6) 1px, transparent 1px) 0 0 / 30px 30px, url('../images/noise-floor.svg'), conic-gradient(rgba(255, 255, 255, 0.045) 25%, transparent 0 50%, rgba(255, 255, 255, 0.045) 0 75%, transparent 0) 0 0 / 60px 60px, linear-gradient(#23212c, #1b1a23); }
 .map.turned .f-edge { display: none; }
 /* Pictures of the real tables. Shrinking a thing towards the camera (--cx --cy --cz) brings
    it nearer without changing how it looks, which stacks: room, table, balls, lamp. */
@@ -1604,11 +1604,12 @@ small.payer-how { display: block; margin-left: 36px; }
 .map.turned .pic.lamp { transform: scale3d(0.6, 0.6, 0.6); }
 .pic > div { position: absolute; width: 0; height: 0; transform: rotateX(calc(var(--fx) * -1)); }
 .pic p { position: absolute; margin: 0; }
+.pic > div, .pic p { transform-style: preserve-3d; } /* 3D all the way down, or the browser draws a small blurry copy first */
 .pic img { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 0.5s; }
 .pic .on, .st.lit .pic .off { opacity: 0; }
 .st.lit .pic .on { opacity: 1; }
 .st.off .pic p { opacity: 0.45; }
-.map.turned .st.photo.tb .top { background: none; }
+.map.turned .st.photo.tbl .top { background: none; }
 .map.turned .st.photo .top::before, .map.turned .st.photo .top::after { content: none; }
 .map.turned .st.photo .hit, .map.turned .st.photo .tap i { pointer-events: auto; }
 /* the room's walls, with a neon line along the top */
@@ -1622,24 +1623,23 @@ small.payer-how { display: block; margin-left: 36px; }
 /* the doorway, painted on the back wall (whose face is drawn upside down) */
 .wall.back .f { background: linear-gradient(#4b1231, #1b1524) 173px 0 / 94px 50px no-repeat, linear-gradient(#fff, #fff) 170px 0 / 100px 53px no-repeat, radial-gradient(closest-side, rgba(250, 2, 107, 0.55), transparent) 140px -40px / 160px 120px no-repeat, linear-gradient(var(--pink) 0 2px, transparent 2px), linear-gradient(var(--ao)) 0 0 / 100% 26px no-repeat, linear-gradient(90deg, var(--ao)) 10px 0 / 40px 100% no-repeat, linear-gradient(270deg, var(--ao)) calc(100% - 10px) 0 / 40px 100% no-repeat, url('../images/noise-wall.svg'), linear-gradient(#544a60, #3b3445); }
 /* under the furniture: a wide soft shade, a darker middle, and a tight spot where each leg stands */
-.map.turned .st .shadow { inset: -20px; border-radius: 26px; background: rgba(4, 2, 8, 0.34); filter: blur(11px); }
-.map.turned .st .shadow::before { content: ""; position: absolute; inset: 21px; border-radius: 8px; background: rgba(4, 2, 8, 0.8); }
-.map.turned .st.tb::before { content: ""; position: absolute; inset: -9px; background: radial-gradient(circle 17px at 18px 19px, var(--ao)), radial-gradient(circle 17px at calc(100% - 18px) 19px, var(--ao)), radial-gradient(circle 17px at 18px calc(100% - 19px), var(--ao)), radial-gradient(circle 17px at calc(100% - 18px) calc(100% - 19px), var(--ao)); transform: translateZ(0.5px); pointer-events: none; }
+.map.turned .st .shadow { inset: 4px; border-radius: 12px; background: rgba(4, 2, 8, 0.86); box-shadow: 0 0 12px 5px rgba(4, 2, 8, 0.7), 0 0 30px 14px rgba(4, 2, 8, 0.42); filter: none; }
+.map.turned .st.tbl::before { content: ""; position: absolute; inset: -9px; background: radial-gradient(circle 17px at 18px 19px, var(--ao)), radial-gradient(circle 17px at calc(100% - 18px) 19px, var(--ao)), radial-gradient(circle 17px at 18px calc(100% - 19px), var(--ao)), radial-gradient(circle 17px at calc(100% - 18px) calc(100% - 19px), var(--ao)); transform: translateZ(0.5px); pointer-events: none; }
 .map.turned .cafe-bx .f { background: linear-gradient(var(--ao)) 0 0 / 100% 16px no-repeat, #24150c; }
 /* unlit tables stay darker than lit ones, but clear to see */
-.map.turned .st.tb .top::before { background: rgba(3, 3, 7, 0.42); }
-.map.turned .st.tb:not(.lit) .ball::after { filter: brightness(0.7) saturate(0.85); }
+.map.turned .st.tbl .top::before { background: rgba(3, 3, 7, 0.42); }
+.map.turned .st.tbl:not(.lit) .ball::after { filter: brightness(0.7) saturate(0.85); }
 .map.turned .couch .f { background: linear-gradient(var(--ao)) 0 0 / 100% 12px no-repeat, linear-gradient(#6a3a5a, #4d2a42); }
 .map.turned .couch.bk .t { background: #8d5279; }
 .map.turned .leg .f { background: linear-gradient(0deg, var(--ao)) 0 100% / 100% 60% no-repeat, linear-gradient(var(--ao)) 0 0 / 100% 5px no-repeat, linear-gradient(90deg, #3a2010, #7a4824 45%, #402412); }
 .map.turned .st.snk .top { background-image: url('../images/snooker-top-v.webp'); border-radius: 9% / 5%; }
 .map.turned .st.sel .top { box-shadow: inset 0 0 0 4px var(--pink); }
 /* the lamp's light on the floor round a table in play: a box-shadow, so it stays dark underneath */
-.map.turned .st.tb .glow { inset: 2px; border-radius: 14px; background: none; box-shadow: 0 0 18px 7px rgba(255, 226, 172, 0.5), 0 0 50px 26px rgba(255, 208, 135, 0.36), 0 0 90px 46px rgba(255, 196, 115, 0.2); }
+.map.turned .st.tbl .glow { inset: 2px; border-radius: 14px; background: none; box-shadow: 0 0 18px 7px rgba(255, 226, 172, 0.5), 0 0 50px 26px rgba(255, 208, 135, 0.36), 0 0 90px 46px rgba(255, 196, 115, 0.2); }
 /* and a PS5's screen light on the floor before it */
 .map.turned .st.ps .glow { inset: -6px -30px -16px; background: radial-gradient(56% 94% at 50% 0, rgba(140, 145, 255, 0.85), rgba(120, 110, 255, 0.34) 55%, transparent); border-radius: 0 0 50% 50%; }
 .map.turned .st.sel .glow { opacity: 1; }
-.map.turned .st.tb.sel .glow { box-shadow: 0 0 18px 7px rgba(250, 2, 107, 0.6), 0 0 50px 26px rgba(250, 2, 107, 0.4), 0 0 90px 46px rgba(250, 2, 107, 0.18); }
+.map.turned .st.tbl.sel .glow { box-shadow: 0 0 18px 7px rgba(250, 2, 107, 0.6), 0 0 50px 26px rgba(250, 2, 107, 0.4), 0 0 90px 46px rgba(250, 2, 107, 0.18); }
 .map.turned .hit { inset: 0 -10px -12px; } /* nothing extra at the back, where the next table or sofa shows */
 .map.turned .st.ps .hit { inset: -4px; }
 .map.turned .man.sitback { clip-path: inset(0 0 92px); } /* the sofa's back hides the rest */

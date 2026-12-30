@@ -170,7 +170,7 @@ export function createMap({ floor, ovl, stations, stateOf, onPick, turned = fals
         const play = state === 'in_use';
         const photo = kind === 'ps' ? null : photoOf(kind, s);
         const el = document.createElement('div');
-        el.className = ['st', photo && 'photo', kind, kind !== 'ps' && 'tb', kind === 'pool' && s.w > s.h && 'h', play && 'lit', state === 'off' && 'off'].filter(Boolean).join(' ');
+        el.className = ['st', photo && 'photo', kind, kind !== 'ps' && 'tbl', kind === 'pool' && s.w > s.h && 'h', play && 'lit', state === 'off' && 'off'].filter(Boolean).join(' ');
         el.dataset.id = s.id;
         Object.assign(el.style, { left: s.x + 'px', top: s.y + 'px', width: s.w + 'px', height: s.h + 'px' });
         Object.entries(photo?.vars ?? {}).forEach(([k, v]) => el.style.setProperty(k, v));

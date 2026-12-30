@@ -50,3 +50,7 @@ unlit, taken from the map's own camera (`scripts/table-renders`, run with Blende
 raw models are not in the repo). So the camera is fixed at 52 degrees and only zooms. A picture
 belongs to one position: a table the owner moves or resizes falls back to the drawn table until
 new pictures are taken.
+
+**Dark floor, sharper room.** The floor is near-black tiles. The room is laid out at double size
+(`zoom: 2`) and shrunk back, because browsers draw tilted layers at their laid-out size. Map
+tables use the class `tbl`; `tb` is the counter's toolbar button.

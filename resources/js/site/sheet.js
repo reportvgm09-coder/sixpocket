@@ -306,7 +306,7 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
                 ppc = kind === 'snk' ? 0.6 : 0.7;
                 w = Math.round((kind === 'snk' ? 380 : 260) * ppc);
                 h = Math.round((kind === 'snk' ? 200 : 150) * ppc);
-                cls = 'st tb ' + (kind === 'snk' ? 'snk' : 'pool h');
+                cls = 'st tbl ' + (kind === 'snk' ? 'snk' : 'pool h');
                 inner = tableHTML(heroSt, kind, { w, h, hgt: Math.round((kind === 'snk' ? 85 : 80) * ppc), ppc, horiz: true, play: live, hero: true });
                 if (live) {
                     dx = Math.round(w * 0.1);

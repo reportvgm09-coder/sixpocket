@@ -185,7 +185,7 @@ body.sheet-open .sheet { transform: none; }
 .hero-wrap { position: absolute; left: 50%; top: 69%; width: 0; height: 0; transform-style: preserve-3d; transition: opacity 0.3s; }
 .hero-t { --fx: 58deg; --fz: -6deg; position: absolute; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(var(--fx)) rotateZ(var(--fz)); }
 .hero-t .st .shadow { inset: -14px; filter: blur(14px); background: rgba(0, 0, 0, 0.8); }
-.hero-t .st.tb .glow { inset: -70px; }
+.hero-t .st.tbl .glow { inset: -70px; }
 .hero-t .st.ps .glow { inset: -30px -20px 30% -20px; background: radial-gradient(closest-side, rgba(120, 110, 255, 0.36), transparent); }
 .hero-t .st.ps .top { inset: 12% -6% -10%; background: radial-gradient(closest-side, #221a2a, #141419); border: 0; border-radius: 50%; opacity: 0.9; }
 .hero-cap { position: absolute; left: 18px; bottom: 12px; z-index: 3; display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px; border-radius: 999px; background: rgba(10, 10, 13, 0.8); border: 1px solid var(--line-2); font-size: 12px; font-weight: 600; color: #d6d6de; transition: opacity 0.3s; }
