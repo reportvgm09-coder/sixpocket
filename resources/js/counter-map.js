@@ -8,8 +8,8 @@ const FRAME_MS = 40; // the players move in steps, so 25 frames a second is plen
 const WIDE = '(min-width: 900px)';
 
 /**
- * Zooms and moves the room so it fills the map, with space left for the
- * labels and, on a wide screen, for most of the panel. With height to spare it
+ * Zooms and moves the room so its tables fill the map, with space left for the
+ * labels; empty floor may run off the edges. With height to spare it
  * looks down more steeply, which makes the tables taller and easier to tap.
  * Perspective makes the size uneven, so it measures and corrects a few times.
  */
@@ -17,7 +17,7 @@ function fit(mapEl, floor) {
     const box = mapEl.getBoundingClientRect();
     if (!box.width) return; // hidden
     const wide = matchMedia(WIDE).matches;
-    const pad = wide ? { l: 92, t: 54, r: box.width < 1200 ? 90 : 240, b: 50 } : { l: 82, t: 32, r: 8, b: 32 };
+    const pad = wide ? { l: 108, t: 58, r: 30, b: 104 } : { l: 88, t: 34, r: 8, b: 52 };
     const w = box.width - pad.l - pad.r;
     const h = box.height - pad.t - pad.b;
     const wrap = floor.parentElement;
@@ -30,7 +30,7 @@ function fit(mapEl, floor) {
         floor.style.setProperty('--zoom', zoom);
         wrap.style.left = left + 'px';
         wrap.style.top = top + 'px';
-        const r = [floor, ...floor.querySelectorAll('.top, .tv2, .cafe-bx .t')].map((e) => e.getBoundingClientRect());
+        const r = [...floor.querySelectorAll('.top, .tv2')].map((e) => e.getBoundingClientRect());
         const x0 = Math.min(...r.map((a) => a.left));
         const x1 = Math.max(...r.map((a) => a.right));
         const y0 = Math.min(...r.map((a) => a.top));

@@ -39,10 +39,16 @@ async function open(width, height) {
     };
     return p;
 }
+const namesInside = (p) => p.evaluate(() => {
+    const m = document.querySelector('.map').getBoundingClientRect();
+    return [...document.querySelectorAll('.olab')].map((e) => e.getBoundingClientRect()).filter((r) => r.width)
+        .every((r) => r.left >= m.left && r.right <= m.right && r.top >= m.top && r.bottom <= m.bottom);
+});
 const refreshed = (p) => p.waitForResponse((r) => r.url().includes('livewire') && r.request().method() === 'POST');
 
 try {
     const p = await open(1366, 768);
+    check(await namesInside(p), 'no table name is cut off');
     const names = ['Snooker 1', 'Snooker 2', 'Pool 1', 'Pool 2', 'PS5 1', 'PS5 2'];
     for (const name of names) {
         const box = await p.tap(name);
@@ -84,12 +90,7 @@ try {
 
     const phone = await open(390, 844);
     check(await phone.locator('article.card:visible').count() === 6, 'a phone shows the map and all six cards');
-    const map = await phone.locator('.map').boundingBox();
-    const inside = await phone.locator('.olab:visible').evaluateAll((els, m) => els.every((e) => {
-        const r = e.getBoundingClientRect();
-        return r.left >= m.x && r.right <= m.x + m.width;
-    }), map);
-    check(inside, 'no table name is cut off on a phone');
+    check(await namesInside(phone), 'no table name is cut off on a phone');
     check(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the phone page does not scroll sideways');
     await phone.tap('PS5 2');
     await phone.waitForTimeout(900);
