@@ -37,7 +37,7 @@ it('changes a price for tables started after the change', function () {
 
     expect(Rate::where('game', 'snooker')->first()->paise_per_hour)->toBe(40000)
         ->and($running->segments()->first()->rate_paise_per_hour)->toBe(36000);
-    $this->get('/book')->assertSee('₹400');
+    $this->get('/')->assertSee('₹400');
 });
 
 it('refuses a price of zero', function () {

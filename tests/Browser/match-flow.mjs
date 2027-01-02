@@ -76,7 +76,7 @@ try {
     await member.locator('input[name="code"]').fill('246810'); // the demo member's, from DemoSeeder
     await member.locator('main form button[type="submit"]').first().click();
     await member.waitForURL((u) => u.pathname === '/account', { timeout: 10000 });
-    await member.goto(site + '/book', { waitUntil: 'networkidle' });
+    await member.goto(site + '/', { waitUntil: 'networkidle' });
     await member.locator('.olab', { hasText: 'Pool 1' }).click();
     await member.waitForSelector('body.sheet-open');
     await member.locator('#times button').first().waitFor({ timeout: 10000 });

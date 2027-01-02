@@ -70,7 +70,7 @@ async function weigh(page) {
             // redirects and aborted requests have no body
         }
     });
-    await page.goto(base + '/book', { waitUntil: 'networkidle' });
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
     await page.waitForTimeout(600);
     return sizes.reduce((a, b) => a + b, 0);
 }
@@ -126,7 +126,7 @@ async function run(browser, size) {
 
     // the second page opens first and has the same time on screen
     const second = await open(browser, size);
-    await second.goto(base + '/book', { waitUntil: 'networkidle' });
+    await second.goto(base + '/', { waitUntil: 'networkidle' });
 
     const at1 = await pickFirstTime(first);
     await snap(first, size, '2-pick');

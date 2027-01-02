@@ -13,9 +13,11 @@ use App\Models\Club;
 use App\Models\MenuItem;
 use App\Models\Rate;
 use App\Models\Station;
+use App\Support\Mode;
 use App\Support\Money;
 use App\WhatsApp\WhatsApp;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
@@ -30,8 +32,13 @@ final class HomeController extends Controller
 {
     private const DOTS = ['in_use' => 'busy', 'soon' => 'soon', 'free' => 'free', 'off' => 'off', 'unknown' => 'off'];
 
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
+        // The club PC has no customer site: it opens on the counter.
+        if (Mode::isHub()) {
+            return redirect('/counter');
+        }
+
         $club = Club::current();
         $now = CarbonImmutable::now();
         $rules = BookingRules::current();

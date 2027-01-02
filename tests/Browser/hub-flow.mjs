@@ -114,7 +114,7 @@ async function main() {
         const phone = await page(browser, { width: 390, height: 844 });
 
         step('0. The website');
-        await phone.goto(site + '/book', { waitUntil: 'networkidle' });
+        await phone.goto(site + '/', { waitUntil: 'networkidle' });
         const data = await phone.evaluate(() => JSON.parse(document.getElementById('sp-data').textContent));
         const stations = (function find(o) {
             if (Array.isArray(o) && o.length && o[0] && o[0].name && o[0].id) return o;
@@ -155,7 +155,7 @@ async function main() {
 
         step('4. Online booking for Pool 2 tomorrow');
         const before = await pcTimes(counter, 'Pool 2', 'Tomorrow');
-        await phone.goto(site + '/book', { waitUntil: 'networkidle' });
+        await phone.goto(site + '/', { waitUntil: 'networkidle' });
         await phone.locator('.olab', { hasText: 'Pool 2' }).click();
         await phone.waitForSelector('body.sheet-open');
         const [today, tomorrow] = await phone.$$eval('#dates button', (bs) => bs.map((b) => b.dataset.d));

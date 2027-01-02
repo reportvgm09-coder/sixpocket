@@ -14,14 +14,16 @@ use App\Http\Controllers\Site\LiveController;
 use App\Http\Controllers\Site\MemberLoginController;
 use App\Http\Controllers\Site\MenuController;
 use App\Livewire\Counter;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-// The website opens on the sign-in page, with a way in for guests. The club PC opens on the counter.
-Route::get('/', [MemberLoginController::class, 'start'])->name('start');
+// The website opens on the tables. The club PC opens on the counter.
+Route::get('/', HomeController::class)->name('home');
 
 // Customer pages live on the website only; the club PC runs the counter.
 Route::middleware('mode:cloud')->group(function () {
-    Route::get('/book', HomeController::class)->name('home');
+    // The tables were here for a while: links to them still work.
+    Route::get('/book', fn (Request $request) => redirect()->route('home', $request->only('book')));
     Route::get('/menu', MenuController::class)->name('menu');
     Route::view('/privacy', 'site.privacy')->name('privacy');
 

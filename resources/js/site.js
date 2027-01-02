@@ -208,7 +208,7 @@ function start(data) {
     }
     requestAnimationFrame(tick);
 
-    /* ---- /book?book=snooker-1 opens the sheet with that table chosen ---- */
+    /* ---- /?book=snooker-1 opens the sheet with that table chosen ---- */
     const want = new URLSearchParams(location.search).get('book');
     if (want) {
         const s = data.stations.find((x) => x.slug === want);
