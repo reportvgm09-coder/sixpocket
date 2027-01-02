@@ -1,8 +1,7 @@
-{{-- The website's first page, and where a member signs in. Guests go on to the tables. --}}
+{{-- Where a member signs in. Guests go back to the tables. --}}
 <x-layouts.site
-    :title="$start ? 'The Six Pocket · Snooker, pool & PS5 · Book online' : 'Member login · The Six Pocket'"
-    :description="$start ? 'Snooker, pool and PS5 with a café. Sign in or book as a guest, and pay at the club.' : null"
-    :robots="$start ? null : 'noindex'"
+    title="Member login · The Six Pocket"
+    robots="noindex"
     class="page-member page-login">
     <div class="shell">
         @include('site.partials.header')

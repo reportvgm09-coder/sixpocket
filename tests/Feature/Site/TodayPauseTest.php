@@ -137,7 +137,7 @@ it('pauses the live map', function () {
 it('marks Today as call to book on the homepage while paused', function () {
     pcCaughtUp(120);
 
-    $html = $this->get('/book')->assertOk()->getContent();
+    $html = $this->get('/')->assertOk()->getContent();
     preg_match('#<script type="application/json" id="sp-data">(.+?)</script>#s', $html, $m);
     $data = json_decode($m[1], true);
 

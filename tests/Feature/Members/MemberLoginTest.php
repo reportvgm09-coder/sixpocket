@@ -40,7 +40,7 @@ function memberCookie(): string
 
 function signedIn(string $cookie): bool
 {
-    return str_contains(test()->withCookie('member', $cookie)->get('/book')->assertOk()->getContent(), 'Sign out');
+    return str_contains(test()->withCookie('member', $cookie)->get('/')->assertOk()->getContent(), 'Sign out');
 }
 
 function wrongCode(): string
@@ -172,13 +172,15 @@ it('never opens the staff pages', function () {
     $this->assertGuest();
 });
 
-it('opens the website on the sign-in page, with a way in for guests', function () {
-    $this->get('/')->assertOk()->assertSee('Member code')->assertSee('Book as guest')->assertSee('Admin / Staff login')
-        ->assertSee('href="'.route('home').'"', false)->assertDontSee('noindex');
-    $this->get('/book')->assertOk()->assertSee('See what', false);
+it('opens the website on the tables, with sign-in in the menu', function () {
+    $this->get('/')->assertOk()->assertSee('See what', false)->assertDontSee('noindex')
+        ->assertSee('Member login')->assertSee('href="'.route('member.login').'"', false);
+    $this->get('/member/login')->assertOk()->assertSee('Member code')->assertSee('Book as guest')
+        ->assertSee('href="'.route('home').'"', false)->assertSee('noindex');
 });
 
-it('takes a signed-in member, or an old link to a table, straight to the tables', function () {
-    $this->get('/?book=pool-1')->assertRedirect('/book?book=pool-1');
-    $this->withCookie('member', memberCookie())->get('/')->assertRedirect('/book');
+it('takes links to /book to the tables', function () {
+    $this->get('/book')->assertRedirect('/');
+    $this->get('/book?book=pool-1')->assertRedirect('/?book=pool-1');
+    $this->withCookie('member', memberCookie())->get('/')->assertOk()->assertSee('Sign out');
 });

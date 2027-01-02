@@ -95,7 +95,7 @@ async function signIn(page, login) {
 
 // Tomorrow, so that the check works at any hour.
 async function pickTomorrow(page, table) {
-    await page.goto(base + '/book', { waitUntil: 'networkidle' });
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
     await page.locator('.olab', { hasText: table }).click();
     await page.waitForSelector('body.sheet-open');
     await page.locator('#dates button').nth(1).click();

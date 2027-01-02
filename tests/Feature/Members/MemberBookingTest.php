@@ -66,9 +66,9 @@ it('says so when the sign-in has ended meanwhile', function () {
 });
 
 it('greets a member by first name and keeps the page out of caches', function () {
-    $this->get('/book')->assertOk()->assertSee('"member":null', false)->assertSee('Member login');
+    $this->get('/')->assertOk()->assertSee('"member":null', false)->assertSee('Member login');
     signInMember();
-    $page = $this->get('/book')->assertOk()->assertSee('"member":"Ravi"', false)->assertSee('My account')->assertDontSee('9876543210');
+    $page = $this->get('/')->assertOk()->assertSee('"member":"Ravi"', false)->assertSee('My account')->assertDontSee('9876543210');
 
     expect($page->headers->get('Cache-Control'))->toContain('no-store')->toContain('private');
 });
