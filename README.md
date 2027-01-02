@@ -377,40 +377,8 @@ GitHub Actions (`.github/workflows/desktop.yml`) runs the tests on Windows and b
 
 The workflow publishes the installer as a GitHub release, and the app installs it the next time it restarts. If the website changes in a way an older app can't follow, the counter shows "Update needed".
 
-## First setup on the live site
+## The live site
 
-1. Run the migrations and seed the club:
+[docs/deploy-hostinger.md](docs/deploy-hostinger.md) is the step-by-step guide: putting the site on Hostinger the first time, updating it, backups, and what to do when something goes wrong.
 
-   ```bash
-   php artisan migrate --seed --force
-   ```
-
-2. Publish the owner pages' files and link the photo folder, so menu photos and receipts can be shown:
-
-   ```bash
-   php artisan filament:assets && php artisan storage:link
-   ```
-
-3. Create the owner's login. The command asks for the name, email, mobile and password.
-
-   ```bash
-   php artisan sixpocket:create-owner
-   ```
-
-4. Add the scheduler to the server's cron, once a minute. It marks no-shows and sends WhatsApp messages every minute, and removes old customer details at 3:10 AM each night. On Hostinger this goes in hPanel under Advanced, Cron Jobs, with the path to the site's folder:
-
-   ```bash
-   * * * * * cd /path/to/sixpocket && php artisan schedule:run >> /dev/null 2>&1
-   ```
-
-5. Before the counter can take payment, sign in as the owner and fill in, from the client's accountant:
-   - **Club & GST details**: legal name, GSTIN, address, state and state code.
-   - **Tax categories**: the GST rate and SAC code for each.
-
-   The counter refuses payment and names what's missing until then, and the Club & GST details page shows the same checklist.
-
-6. In the owner pages, set the real **Opening hours** and check the **Prices** and **Booking rules**. The seeder's hours (11 AM to 1 AM every day) are a placeholder.
-
-7. For member login, follow `docs/sms-setup.md`. For WhatsApp booking messages, which are optional, follow `docs/whatsapp-setup.md`.
-
-The full deploy guide for Hostinger will come with the deploy step (design doc, section 16).
+Before the counter can take payment, the owner has to fill in the **Club & GST details** and the **Tax categories**. Until then the counter refuses payment and names what's missing.
