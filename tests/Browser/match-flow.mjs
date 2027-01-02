@@ -1,7 +1,6 @@
 // Starting and closing a match, on the club PC and on the website, in a real
-// browser. Set the two servers up as for hub-flow.mjs, with the website's SMS
-// settings from the README's "Browser check"; this script plays the SMS
-// service on port 8767 and runs the PC's sync loop itself.
+// browser. Set the two servers up as for hub-flow.mjs; this script runs the PC's
+// sync loop itself.
 //
 //   SITE_DB=/abs/site.sqlite PC_DB=/abs/hub.sqlite [SHOTS=folder] \
 //     node tests/Browser/match-flow.mjs http://127.0.0.1:8000 http://127.0.0.1:8001
@@ -12,7 +11,6 @@
 // in My account. Then staff on a 360 px phone start, stop and take payment
 // for Pool 2 on the website. The club must have a slot left today.
 
-import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -34,17 +32,6 @@ const check = (good, msg) => {
 };
 const siteEnv = { ...process.env, SIXPOCKET_MODE: 'cloud', DB_CONNECTION: 'sqlite', DB_DATABASE: SITE_DB };
 const artisan = (...args) => execFileSync('php', ['artisan', ...args], { env: siteEnv }).toString();
-
-const texts = [];
-const sms = createServer((req, res) => {
-    let body = '';
-    req.on('data', (d) => (body += d));
-    req.on('end', () => {
-        texts.push(body);
-        res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify({ return: true, request_id: 'r1', message: ['SMS sent successfully.'] }));
-    });
-}).listen(8767, '127.0.0.1');
 
 let sync = null;
 const browser = await chromium.launch();
@@ -86,20 +73,17 @@ try {
     const member = await open(360, 780);
     await member.goto(site + '/member/login', { waitUntil: 'networkidle' });
     await member.locator('input[type="tel"]').fill('98000 00001');
-    await member.locator('main form button[type="submit"]').first().click();
-    await member.locator('input[autocomplete="one-time-code"]').waitFor({ timeout: 10000 });
-    const login = (texts.at(-1).match(/\b\d{6}\b/) || [])[0];
-    await member.locator('input[autocomplete="one-time-code"]').fill(login ?? '');
+    await member.locator('input[name="code"]').fill('246810'); // the demo member's, from DemoSeeder
     await member.locator('main form button[type="submit"]').first().click();
     await member.waitForURL((u) => u.pathname === '/account', { timeout: 10000 });
-    await member.goto(site + '/', { waitUntil: 'networkidle' });
+    await member.goto(site + '/book', { waitUntil: 'networkidle' });
     await member.locator('.olab', { hasText: 'Pool 1' }).click();
     await member.waitForSelector('body.sheet-open');
     await member.locator('#times button').first().waitFor({ timeout: 10000 });
     await member.locator('#times button').first().click();
     await member.click('#next');
     await member.waitForSelector('#p2:not([hidden])');
-    await member.click('#next');
+    await member.click('#pocket');
     await member.waitForSelector('#p3:not([hidden])', { timeout: 10000 });
     const code = (await member.textContent('#doneCode')).trim();
     check(/^SP-/.test(code), `Ravi booked Pool 1 today, ${code}`);
@@ -149,6 +133,7 @@ try {
     console.log('and closes it');
     await desk.card('Pool 1').getByRole('button', { name: /Stop/ }).click();
     await desk.sheet.locator('button.item', { hasText: 'Masala chai' }).click();
+    await desk.sheet.getByRole('button', { name: 'Everyone, shared' }).click();
     await desk.sheet.locator('.line', { hasText: 'Masala chai' }).waitFor({ timeout: 10000 });
     await desk.sheet.getByRole('button', { name: 'Stop the clock' }).click();
     await desk.sheet.getByRole('heading', { name: 'Who pays?' }).waitFor({ timeout: 10000 });
@@ -194,6 +179,7 @@ try {
     await phone.sheet.getByRole('button', { name: 'Stop the clock' }).click();
     await phone.sheet.getByText('Asking the club PC').waitFor({ timeout: 5000 });
     await phone.look('asking');
+    await phone.sheet.getByRole('button', { name: /^One bill/ }).click();
     await phone.sheet.locator('.btn-pay', { hasText: 'UPI' }).waitFor({ timeout: 20000 });
     await phone.look('bill');
     took = await seconds(() => phone.sheet.locator('.btn-pay', { hasText: 'UPI' }).click(), phone.sheet.locator('.paid-no'));
@@ -208,7 +194,6 @@ try {
 } finally {
     sync?.kill();
     await browser.close();
-    sms.close();
 }
 console.log(failures.length ? `\n${failures.length} failed` : '\nall ok');
 process.exit(failures.length ? 1 : 0);

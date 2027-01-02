@@ -251,7 +251,8 @@ trait StartsMatches
         $this->open('players', station: $station);
         $this->reset('startBookingId', 'code', 'codeSkipped', 'playerSearch', 'place');
         $this->editingSessionId = $session->id;
-        $this->players = $session->players->map(fn (SessionPlayer $p) => $p->isGuest() ? 0 : $p->customer_id)->all()
+        $known = $session->match_kind === PlaySession::MEMBERS ? $session->players : collect(); // "Player 2" isn't a pick
+        $this->players = $known->map(fn (SessionPlayer $p) => $p->isGuest() ? 0 : $p->customer_id)->all()
             ?: ($station->game === Game::Ps5 ? [null] : [null, null]);
     }
 

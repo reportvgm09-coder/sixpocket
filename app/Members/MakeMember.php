@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Makes a customer a member of the club. Staff may do this, and it works on
- * the club PC without internet.
+ * the club PC without internet. A new member's login code is in $newCode,
+ * this once, for whoever made them to pass on.
  */
 final class MakeMember
 {
@@ -43,7 +44,8 @@ final class MakeMember
                 return $current;
             }
 
-            $membership = Membership::create(['club_id' => $club->id, 'customer_id' => $customer->id, 'added_by' => $by->id]);
+            $membership = (new Membership(['club_id' => $club->id, 'customer_id' => $customer->id, 'added_by' => $by->id]))->drawCode();
+            $membership->save();
             Activity::record('member.added', $membership, $by, ['customer' => $customer->name]);
 
             return $membership;

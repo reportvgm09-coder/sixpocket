@@ -5,10 +5,12 @@ namespace App\Counter;
 use App\Enums\Game;
 use App\Enums\PlayerMode;
 use App\Models\Activity;
+use App\Models\BillLine;
 use App\Models\Customer;
 use App\Models\PlaySession;
 use App\Models\SessionPlayer;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -35,19 +37,39 @@ final class MatchPlayers
             }
 
             // One by one, so each change is sent to the website.
-            $session->players()->get()->each->delete();
+            $before = $session->players()->get()->each->delete();
+            $after = collect();
             foreach ($customerIds as $i => $customerId) {
-                SessionPlayer::create([
+                $after[] = SessionPlayer::create([
                     'club_id' => $session->club_id, 'play_session_id' => $session->id, 'position' => $i + 1,
                     'team' => count($customerIds) === 4 ? ($i < 2 ? 'A' : 'B') : null, 'customer_id' => $customerId,
                 ]);
             }
+            self::carryItems($session, $before, $after);
             $session->update(['match_kind' => PlaySession::MEMBERS]);
 
             Activity::record('session.players', $session, $by, [
                 'station' => $segment->station->name, 'players' => $session->fresh()->playersLabel(),
             ]);
         });
+    }
+
+    /**
+     * Café items stay with the player who had them: the same member, or the
+     * guest in the same place. What someone who left had is shared.
+     *
+     * @param  Collection<int, SessionPlayer>  $before
+     * @param  Collection<int, SessionPlayer>  $after
+     */
+    private static function carryItems(PlaySession $session, Collection $before, Collection $after): void
+    {
+        BillLine::where('bill_id', $session->bill_id)->whereIn('session_player_id', $before->pluck('id'))->get()
+            ->each(function (BillLine $line) use ($before, $after) {
+                $old = $before->firstWhere('id', $line->session_player_id);
+                $same = $after->first(fn (SessionPlayer $p) => $p->customer_id === $old->customer_id
+                    && ($old->customer_id !== null || $p->position === $old->position));
+                $line->update(['session_player_id' => $same?->id]);
+            });
     }
 
     /** @param  list<?int>  $customerIds */

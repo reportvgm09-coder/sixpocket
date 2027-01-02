@@ -72,6 +72,9 @@
                     @if ($line['qty'] > 1)
                         <small>{{ $line['qty'] }} × {{ Money::format($line['unit_paise']) }}</small>
                     @endif
+                    @if (isset($playerNames[$line['player_id'] ?? '']))
+                        <small class="line-for">for {{ $playerNames[$line['player_id']] }}</small>
+                    @endif
                     @if ($line['running'])
                         <small>so far</small>
                     @endif
@@ -82,7 +85,7 @@
                     @endif
                 </span>
                 @if ($open && $line['type'] === 'cafe')
-                    <button type="button" class="icon-btn" wire:click="removeItem('{{ $line['id'] }}')" aria-label="Remove one {{ $line['description'] }}">
+                    <button type="button" class="icon-btn" wire:click="removeItem('{{ $line['id'] }}')" aria-label="Remove one {{ $line['description'] }}{{ isset($playerNames[$line['player_id'] ?? '']) ? ' for '.$playerNames[$line['player_id']] : '' }}">
                         <svg aria-hidden="true"><use href="#i-minus"/></svg>
                     </button>
                 @endif
@@ -125,7 +128,7 @@
                     <h3>{{ $category->name }}</h3>
                     <div class="menu-grid">
                         @foreach ($category->items as $item)
-                            <button type="button" class="item" wire:click="addItem({{ $item->id }})" wire:key="item-{{ $item->id }}">
+                            <button type="button" class="item {{ $askItem?->id === $item->id ? 'is-asked' : '' }}" wire:click="addItem({{ $item->id }})" wire:key="item-{{ $item->id }}">
                                 <x-menu-photo :item="$item" size="96" />
                                 <span class="item-name">{{ $item->name }}</span>
                                 <small>{{ Money::format($item->price_paise) }}</small>
@@ -162,7 +165,20 @@
     @endif
 </div>
 
-@if ($open)
+@if ($open && $askItem)
+    <footer class="sheet-foot" wire:key="ask-{{ $askItem->id }}" role="group" aria-labelledby="ask-who" x-data x-init="$el.querySelector('button').focus({ preventScroll: true })" wire:keydown.escape.stop="cancelAddItem">
+        <p class="ask-who" id="ask-who">Who is the <b>{{ $askItem->name }}</b> for? <small>{{ Money::format($askItem->price_paise) }}</small></p>
+        <div class="ask-players">
+            @foreach ($askPlayers as $p)
+                <button type="button" class="btn btn-ghost btn-lg" wire:key="ask-{{ $p['id'] }}" wire:click="addItemFor('{{ $p['id'] }}')" wire:loading.attr="disabled"><span>{{ $p['name'] }}</span>@if ($p['team'])<small>Team {{ $p['team'] }}</small>@endif</button>
+            @endforeach
+        </div>
+        <div class="sheet-foot-2">
+            <button type="button" class="btn btn-ghost btn-lg" wire:click="addItemFor()" wire:loading.attr="disabled">Everyone, shared</button>
+            <button type="button" class="btn btn-ghost btn-lg" wire:click="cancelAddItem">Don’t add</button>
+        </div>
+    </footer>
+@elseif ($open)
     <footer class="sheet-foot">
         @if ($runningSession)
             <p class="foot-note">Stop the clock to take payment.</p>
@@ -174,7 +190,17 @@
             <button type="button" class="btn btn-go btn-lg btn-block" wire:click="openBill('{{ $bill->id }}')">Who pays? <small>{{ Money::format($total) }}</small></button>
         @elseif ($total === 0)
             <button type="button" class="btn btn-go btn-lg btn-block" wire:click="pay('cash', 0)" wire:loading.attr="disabled">Close bill · ₹0</button>
+        @elseif ($byPlayer && ! $asOne)
+            <div class="how-paid" role="group" aria-labelledby="how-paid">
+                <p class="ask-who" id="how-paid">How are they paying?</p>
+                <button type="button" class="btn btn-go btn-lg btn-block" wire:click="payAsOne">One bill <small>{{ Money::format($total) }}</small></button>
+                <button type="button" class="btn btn-ghost btn-lg btn-block" wire:click="splitByPlayer({{ $total }})" wire:loading.attr="disabled">Split by player
+                    <small>Player 1 {{ Money::format($byPlayer[0]) }} · Player 2 {{ Money::format($byPlayer[1]) }}</small></button>
+            </div>
         @else
+            @if ($byPlayer)
+                <button type="button" class="link" wire:click="askHowToPay">Split by player instead</button>
+            @endif
             @if ($kitchen && $kitchen['count'])
                 <p class="foot-note unsent">{{ $kitchen['count'] }} {{ Str::plural('item', $kitchen['count']) }} not sent to the kitchen</p>
             @endif

@@ -8,6 +8,7 @@ export const KIND = { snooker: 'snk', pool: 'pool', ps5: 'ps' };
 // 'unknown': the website can't see the floor right now; unlit but still tappable
 export const DOT = { in_use: 'busy', soon: 'soon', free: 'free', off: 'off', unknown: 'off' };
 const ROOM = 540; // the room's length on the map, in px
+const STANCE = 50; // room a player needs beside his table, in px; with less, he stands with his feet together
 const HEIGHT = { snk: 49, pool: 43, ps: 4 }; // table height on the map, in px
 
 /* ---- balls: a sprite sheet baked from the models' ball textures ---- */
@@ -96,8 +97,10 @@ export function tableHTML(el, kind, o) {
     Object.entries({ '--h': hgt + 'px', '--lw': px(lw), '--ld': px(ld), '--lz': lz + 'px', '--cw': px(w * 0.9) }).forEach(([k, v]) => el.style.setProperty(k, v));
     const cords = horiz ? [[-lw / 3, 0], [lw / 3, 0]] : [[0, -ld / 3], [0, ld / 3]];
     const lamp = (hero ? '' : `<div class="lamp"><i></i><b></b>${cords.map(([x, y]) => `<s style="left:${px(x)};top:${px(y)}"></s>`).join('')}</div>`) + '<div class="cone"></div>';
-    const man = play ? anc('m0', 0, cueY + TIP.side * ppc) + anc('m1', 40, cueY + TIP.side * ppc) : '';
-    const label = lab === 'left' ? anc('lab', 0, h / 2, hgt + 58) : lab === 'bottom' ? anc('lab', w / 2, h, 0) : lab ? anc('lab', w / 2, h / 2, hgt + lz + 12) : '';
+    const man = play ? anc('m0', 0, cueY + TIP.side * ppc) + anc('m1', 40, cueY + TIP.side * ppc)
+        // from the counter his feet show beside the table; from anywhere else its edge hides them
+        + (turned ? '' : anc('e0', 0, 0, hgt) + anc('e1', 0, h, hgt)) : '';
+    const label = lab === 'left' ? anc('lab', 0, h / 2, hgt + 58) : lab === 'bottom' ? anc('lab', w / 2, h, 0) : lab === 'front' ? anc('lab', w / 2, h, hgt * 0.3) : lab ? anc('lab', w / 2, h / 2, hgt + lz + 12) : '';
     if (photo) { // pictures of the real model stand in for the drawn table and lamp
         return `<div class="shadow"></div><div class="glow"></div>${photo.table}<div class="near"><div class="top"></div>${box(0, 0, w, h, 0, hgt, 'tap', false)}${balls}${man}${label}<div class="hit"></div></div>${photo.lamp}`;
     }
@@ -135,14 +138,14 @@ export function bayHTML(el, o) {
             s += anc('m0', cx, h * 0.72) + anc('m1', cx + 40, h * 0.72);
         }
         s += box(cx - 20, h * 0.56, 40, 20, 0, 18, 'couch') + box(cx - 20, h * 0.56 + 20, 40, 5, 0, 34, 'couch bk');
-        s += lab === 'side' ? anc('lab', cx - 32, -4, 28) : anc('lab', cx, -4, 50);
+        s += anc('lab', cx, -4, 50);
     } else {
         s += '<div class="tvw" style="left:30px;top:3px"><div class="tv"></div></div>'; // angled off the wall so you can see the screen
         s += box(34, 9, 26, 40, 0, 25, 'couch') + box(60, 9, 5, 40, 0, 46, 'couch bk');
         if (play) {
             s += anc('m0', 50, h / 2) + anc('m1', 90, h / 2);
         }
-        s += anc('lab', 0, h * 0.74, 8);
+        s += lab === 'bottom' ? anc('lab', w * 0.3, h) : anc('lab', 0, h * 0.74, 8);
     }
     return s;
 }
@@ -184,12 +187,13 @@ export function createMap({ floor, ovl, stations, stateOf, onPick, turned = fals
             id: s.id,
             onPick,
             lab: labelHTML(s, state),
-            labCls: turned ? { side: 'side', bottom: 'below' }[s.label] ?? '' : kind === 'ps' || s.label === 'left' || s.label === 'side' ? 'side' : s.label === 'bottom' ? 'below' : '',
+            labCls: turned ? (s.label === 'front' ? 'front' : '') + (s.high ? ' high' : '') : s.label === 'bottom' ? 'below' : kind === 'ps' || s.label === 'left' || s.label === 'side' ? 'side' : '',
             keyboard,
-            tilt: turned && kind !== 'ps' ? 7 : 0, // the player was drawn for a room turned 11 degrees; this one is square on
+            lean: kind !== 'ps', // the player bends along his shot, whichever way the room is turned
             kind: kind !== 'ps' ? 'shot' : turned ? 'sitBack' : 'sitSide',
             ppc: turned && kind === 'ps' ? 0.44 : PPC[kind], // smaller, so the game shows past him
             tl: kind === 'ps' ? 'sit' : 'shot',
+            tight: kind !== 'ps' && shown.some((t) => t !== s && t.y < s.y + s.h && s.y < t.y + t.h && s.x >= t.x + t.w && s.x - t.x - t.w < STANCE),
             off: index * 1370,
         });
         built.set(s.id, { el, actor, state, index });
@@ -206,14 +210,18 @@ export function createMap({ floor, ovl, stations, stateOf, onPick, turned = fals
         b.actor.lab?.classList.toggle('sel', s.id === selected);
     }
 
-    const shown = stations.filter((s) => s.active).map((s) => (turned ? { ...s, x: ROOM - s.y - s.h, y: s.x, w: s.h, h: s.w, label: s.game === 'ps5' ? 'top' : 'bottom' } : s));
+    const shown = stations.filter((s) => s.active).map((s) => (turned ? { ...s, x: ROOM - s.y - s.h, y: s.x, w: s.h, h: s.w, label: s.game === 'ps5' ? 'top' : 'front' } : s));
     if (turned) {
-        // side by side, the snooker tables' names would touch below: the far one's goes on top
-        shown.filter((s) => s.game === 'snooker').sort((a, b) => a.x - b.x).slice(1).forEach((s) => (s.label = 'top'));
-        // the PS5 bays stand close together: the outer one's name goes beside it
-        const bays = shown.filter((s) => s.game === 'ps5').sort((a, b) => a.x - b.x);
+        // names hang on the near side of their own table; on a phone, where side by
+        // side they would touch, every second snooker table's goes a step higher
+        shown.filter((s) => s.game === 'snooker').sort((a, b) => a.x - b.x).forEach((s, i) => (s.high = i % 2 === 1));
+        // the PS5 bays stand close together: every second name goes a row higher
+        shown.filter((s) => s.game === 'ps5').sort((a, b) => b.x - a.x).forEach((s, i) => (s.high = i % 2 === 1));
+    } else {
+        // the nearest PS5 bay is in the room's left corner, at a phone's edge: its name goes below
+        const bays = shown.filter((s) => s.game === 'ps5').sort((a, b) => a.y - b.y);
         if (bays.length > 1) {
-            bays[0].label = 'side';
+            bays.at(-1).label = 'bottom';
         }
     }
     shown.forEach((s, i) => build(s, i));

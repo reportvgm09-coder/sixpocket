@@ -12,7 +12,6 @@
             <summary aria-label="Menu"><svg width="20" height="20" aria-hidden="true"><use href="#i-menu"/></svg></summary>
             <nav>
                 <a href="{{ route('home') }}#book">Book a table</a>
-                <a href="{{ route('home') }}#prices">Prices</a>
                 <a href="{{ route('menu') }}">Café menu</a>
                 <a href="{{ route('home') }}#visit">Visit</a>
                 <a href="{{ route('privacy') }}">Privacy</a>
@@ -25,6 +24,7 @@
                 @else
                     <a href="{{ route('member.login') }}">Member login</a>
                 @endif
+                <a class="staff" href="{{ route('login') }}">Admin / Staff login</a>
             </nav>
         </details>
     </div>

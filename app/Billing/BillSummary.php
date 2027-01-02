@@ -15,7 +15,7 @@ final class BillSummary
 {
     /**
      * @return array{
-     *     lines: list<array{id: ?int, type: string, description: string, qty: int, unit_paise: int, amount_paise: int, rate_bp: int, running: bool, discount_share_paise: int, net_paise: int, taxable_paise: int, cgst_paise: int, sgst_paise: int}>,
+     *     lines: list<array{id: ?string, player_id: ?string, type: string, description: string, qty: int, unit_paise: int, amount_paise: int, rate_bp: int, running: bool, discount_share_paise: int, net_paise: int, taxable_paise: int, cgst_paise: int, sgst_paise: int}>,
      *     subtotal_paise: int, discount_paise: int, round_off_paise: int, total_paise: int,
      *     tax_by_rate: array<int, array{taxable_paise: int, cgst_paise: int, sgst_paise: int}>,
      *     running: bool
@@ -26,6 +26,7 @@ final class BillSummary
         $now ??= now();
         $rows = $bill->lines()->with('taxCategory')->get()->map(fn (BillLine $line) => [
             'id' => $line->id,
+            'player_id' => $line->session_player_id,
             'type' => $line->type,
             'description' => $line->description,
             'qty' => $line->qty,
@@ -43,6 +44,7 @@ final class BillSummary
             foreach (SessionCharges::lines($session, $now) as $line) {
                 $rows[] = [
                     'id' => null,
+                    'player_id' => null,
                     'type' => BillLine::TIME,
                     'description' => $line['description'],
                     'qty' => 1,

@@ -168,7 +168,7 @@ final class ChooseWhoPays
         $own = Bill::create([
             'club_id' => $bill->club_id, 'split_from_id' => $bill->id, 'status' => Bill::OPEN, 'opened_by' => $by->id,
             'customer_id' => $player->isGuest() ? null : $player->customer_id,
-            'customer_name' => $player->isGuest() ? null : $player->name(),
+            'customer_name' => $player->name() === 'Guest' ? null : $player->name(), // or "Player 1"
             'discount_type' => $share['discount_paise'] ? 'amount' : null,
             'discount_value' => $share['discount_paise'] ?: null,
             'discount_reason' => $share['discount_paise'] ? $bill->discount_reason : null,

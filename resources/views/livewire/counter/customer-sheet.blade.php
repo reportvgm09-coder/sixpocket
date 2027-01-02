@@ -18,6 +18,17 @@
 
     @if ($membership)
         <p class="muted-line"><x-member-tag :label="$customer->memberLabel($membership->club_id)"/> since {{ $membership->created_at->format('j M Y') }}</p>
+        @if ($memberCode)
+            <section class="cash-sum" aria-label="Login code" role="status">
+                <p class="cash-expected"><span>Their login code</span><strong class="login-code">{{ $memberCode }}</strong></p>
+                <p class="muted-line">Give it to them now: it won’t be shown again. They sign in on the website with their mobile number and this code.@if (App\Support\Mode::isHub()) It works there once this PC has been online.@endif</p>
+            </section>
+        @elseif ($membership->code_hash === null)
+            <p class="muted-line">No login code yet.</p>
+            <button type="button" class="btn btn-ghost btn-block" wire:click="newLoginCode" wire:loading.attr="disabled">Give login code</button>
+        @else
+            <button type="button" class="btn btn-ghost btn-block" wire:click="newLoginCode" wire:confirm="Give {{ $customer->displayName() }} a new login code? The old one stops working, and they’re signed out on every phone." wire:loading.attr="disabled">New login code</button>
+        @endif
     @elseif ($customer->phone)
         <fieldset class="group">
             <legend>Membership</legend>
@@ -25,7 +36,7 @@
                 <input class="inp" wire:model="memberName" autocomplete="off" maxlength="40" placeholder="Their name" aria-label="Their name">
             @endif
             <button type="button" class="btn btn-ghost btn-block" wire:click="makeMember" wire:loading.attr="disabled">Make member</button>
-            <p class="muted-line">Members sign in on the website with an SMS code and book without typing.</p>
+            <p class="muted-line">They get a code to sign in on the website and book without typing.</p>
         </fieldset>
     @endif
 

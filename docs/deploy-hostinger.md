@@ -17,7 +17,7 @@ In the commands, replace:
 - **From the client:** the club's address, phone and WhatsApp numbers, Google Maps link, real opening hours, menu, and the owner's email.
 - **From the client's accountant:** the legal name, GSTIN, registered address, state and state code, and the GST rate and SAC code for table time and for café items.
 
-Member login by SMS needs a registration that can take days. Start [sms-setup.md](sms-setup.md) now. The site can launch without it.
+Member login needs no setup: each member gets a code from the club.
 
 ## 1. Prepare the hosting in hPanel
 
@@ -160,7 +160,8 @@ WHATSAPP_API_VERSION=v26.0
 | `DB_CONNECTION` | `mariadb` if `mysql --version` said MariaDB, otherwise `mysql` |
 | `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | From step 1.6. Keep the single quotes round the password, and choose one without a `'` in it. |
 | `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` | The mailbox from step 1.7 |
-| `SMS_…`, `WHATSAPP_…` | Leave empty for now (step 9) |
+| `SMS_…` | Leave empty: not used |
+| `WHATSAPP_…` | Leave empty for now (step 9) |
 
 Make the file private and create the site's secret key:
 
@@ -329,7 +330,6 @@ The counter refuses payment until the first two are done, and names what's missi
 
 Then, when their accounts are ready:
 
-- Member login codes: [sms-setup.md](sms-setup.md)
 - WhatsApp booking messages, optional: [whatsapp-setup.md](whatsapp-setup.md)
 
 After any change to `.env`, run this or the site won't see it:

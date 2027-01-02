@@ -4,11 +4,13 @@
 import { mount, place, reduce } from './actors.js';
 import { ApiError, getTimes, postBooking } from './api.js';
 import { DOT, KIND, bayHTML, escape, tableHTML } from './map.js';
+import { createPot } from './pot.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 
 const GAME = { snooker: 'Snooker', pool: 'Pool', ps5: 'PS5' };
+const POT_MS = 550; // long enough to see the ball drop
 const NOTHING_FREE = "No free times left on this day. Try another day, or pick 'Any'.";
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -72,6 +74,7 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
     const heroT = $('#heroT');
     const heroOvl = $('#heroOvl');
     const next = $('#next');
+    const pot = createPot($('#pot'), submit);
     const page = [$('.shell'), $('#book')];
     const stations = data.stations.filter((s) => s.active);
     const contact = data.contact || {};
@@ -243,6 +246,7 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
             el.classList.toggle('bad', !!st.fields[field]);
             el.querySelector('.err').hidden = !st.fields[field];
             el.querySelector('.err').textContent = st.fields[field] ?? '';
+            el.querySelector('input').setAttribute('aria-invalid', !!st.fields[field]);
         }
         const err = $('#bookErr');
         err.hidden = !st.error;
@@ -365,10 +369,21 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
 
         $('#sumP').textContent = money(price());
         $('#sumT').textContent = !st.loaded ? 'Finding free times…' : !st.at ? 'No free times' : `${dateOf(st.date)?.top ?? ''} · ${timeRange(st.at, st.minutes)}`;
-        $('#shFoot .sum').hidden = st.step === 3;
-        next.textContent = st.step === 1 ? 'Continue' : st.step === 2 ? (st.sending ? 'Booking…' : 'Confirm booking') : 'Done';
-        next.disabled = (st.step === 1 && (!st.loaded || !st.at)) || st.sending;
+        $('#shFoot .sum').hidden = st.step !== 1; // the details step sums it up itself
+        next.textContent = st.step === 1 ? 'Continue' : 'Done';
+        next.disabled = st.step === 1 && (!st.loaded || !st.at);
         next.classList.toggle('wide', st.step === 3);
+        next.hidden = st.step === 2;
+        $('#pot').hidden = st.step !== 2;
+        if (!st.sending) {
+            pot.reset();
+        }
+        pot.ready(filled());
+    }
+
+    /** Enough is filled in to book. */
+    function filled() {
+        return !!data.member || /[6-9]\d{9}$/.test($('#ph').value.replace(/\D/g, ''));
     }
 
     /* ---- steps ---- */
@@ -380,6 +395,8 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
         }
         st.step = step;
         render();
+        // the button that was pressed is gone in the next step
+        (step === 2 ? $('#back') : step === 3 ? next : $('#shX')).focus({ preventScroll: true });
     }
 
     async function submit() {
@@ -391,7 +408,7 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
         st.fields = {};
         render();
         try {
-            const booking = await postBooking(data.endpoints.bookings, {
+            const sent = postBooking(data.endpoints.bookings, {
                 game: st.game,
                 station: String(st.station),
                 mode: st.game === 'ps5' ? st.mode : null,
@@ -402,6 +419,7 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
                 website: $('#website').value,
                 request_token: st.token,
             });
+            const [booking] = await Promise.all([sent, new Promise((done) => setTimeout(done, reduce ? 0 : POT_MS))]);
             st.sending = false;
             st.booking = booking;
             go(3);
@@ -418,12 +436,13 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
             data.member = null;
             st.fields = { phone: e.message };
             render();
-            $('#ph').focus();
+            showField('phone');
             return;
         }
         if (e.field === 'name' || e.field === 'phone') {
             st.fields = { [e.field]: e.message };
             render();
+            showField(e.field);
             return;
         }
         if (e.code === 'taken' || e.code === 'closed' || ['minutes', 'station', 'date', 'time'].includes(e.field)) {
@@ -434,11 +453,21 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
             }
             st.step = 1;
             loadTimes();
+            $('#notice').scrollIntoView({ block: 'center' });
             onChange();
             return;
         }
         st.error = { message: e.message, contact: ['limit', 'blocked', 'throttled'].includes(e.code) };
         render();
+        $('#bookErr').scrollIntoView({ block: 'center' });
+        pot.focus();
+    }
+
+    /** Brings a wrong field and its message out from behind the price bar, ready to type in. */
+    function showField(field) {
+        const el = $(field === 'name' ? '#fName' : '#fPhone');
+        el.querySelector('input').focus({ preventScroll: true });
+        el.scrollIntoView({ block: 'center' });
     }
 
     /* ---- opening and closing ---- */
@@ -534,8 +563,6 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
         if (st.step === 1 && st.at) {
             st.notice = null;
             go(2);
-        } else if (st.step === 2) {
-            submit();
         } else if (st.step === 3) {
             close();
         }
@@ -556,6 +583,7 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
     });
     $('#ph').addEventListener('input', (e) => {
         e.target.value = formatPhone(e.target.value);
+        pot.ready(filled());
         if (st.fields.phone) {
             st.fields = {};
             render();

@@ -1,5 +1,7 @@
 # Setting up login codes by SMS
 
+> **Not needed now.** Members sign in with a code the club gives them, and the site sends no SMS. This guide is kept in case texts are wanted later.
+
 Members sign in on the website with a 6-digit code sent by SMS. Until this is set up, members can't sign in; everyone can still book with a mobile number.
 
 It uses [Fast2SMS](https://www.fast2sms.com). In India, a business must first register itself and the exact text it sends. That is called **DLT registration**, and it can take several days, so start with it.

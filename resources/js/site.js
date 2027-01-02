@@ -144,6 +144,7 @@ function start(data) {
 
     /* ---- map motion: a slow idle sway, and drag to look around ---- */
     const floor = $('#floor');
+    const VIEW = 22; // degrees: the room seen from its right side, so no table or PS5 hides
     const t0 = performance.now();
     let dragX = 0;
     let dragY = 0;
@@ -191,7 +192,7 @@ function start(data) {
     function tick(t) {
         if (mapVisible) {
             const sway = reduce || dragging ? 0 : Math.sin((t - t0) / 2600) * 4;
-            floor.style.setProperty('--fz', -11 + sway + dragX + 'deg');
+            floor.style.setProperty('--fz', VIEW + sway + dragX + 'deg');
             floor.style.setProperty('--fx', 50 + dragY + 'deg');
             map.tick(t);
         }
@@ -200,7 +201,7 @@ function start(data) {
     }
     requestAnimationFrame(tick);
 
-    /* ---- /?book=snooker-1 opens the sheet with that table chosen ---- */
+    /* ---- /book?book=snooker-1 opens the sheet with that table chosen ---- */
     const want = new URLSearchParams(location.search).get('book');
     if (want) {
         const s = data.stations.find((x) => x.slug === want);

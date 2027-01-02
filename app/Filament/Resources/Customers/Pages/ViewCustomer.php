@@ -11,6 +11,7 @@ use App\Credit\WriteOff;
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Members\EndMembership;
 use App\Members\MakeMember;
+use App\Members\NewLoginCode;
 use App\Members\SetMembership;
 use App\Models\Bill;
 use App\Models\Club;
@@ -52,9 +53,18 @@ class ViewCustomer extends ViewRecord
                 ])
                 ->schema([TextInput::make('name')->label('Name')->required()->minLength(2)->maxLength(40), ...$this->memberFields()])
                 ->action(fn (array $data) => $this->attempt('They’re a member now', fn () => DB::transaction(function () use ($data) {
-                    app(MakeMember::class)->handle(Club::current(), $this->customer(), auth()->user(), $data['name']);
+                    $member = app(MakeMember::class)->handle(Club::current(), $this->customer(), auth()->user(), $data['name']);
                     $this->setMembership($data);
+
+                    return $member->newCode;
                 }))),
+            Action::make('newLoginCode')->label('New login code')->icon('heroicon-o-key')->color('gray')
+                ->visible(fn () => $this->membership() !== null)
+                ->requiresConfirmation()
+                ->modalDescription('They get a new code to sign in with. The old one stops working, and they’re signed out on every phone.')
+                ->action(fn () => $this->attempt('New code made', fn () => app(NewLoginCode::class)->handle(
+                    Club::current(), $this->customer(), auth()->user(),
+                ))),
             Action::make('memberSettings')->label('Member type')->icon('heroicon-o-check-badge')
                 ->visible(fn () => $this->membership() !== null)
                 ->fillForm(fn () => [
@@ -165,11 +175,11 @@ class ViewCustomer extends ViewRecord
         return (int) round((float) $data['rupees'] * 100);
     }
 
-    /** Runs an account change and says what happened. */
+    /** Runs an account change and says what happened. A login code it returns is shown until closed. */
     private function attempt(string $done, Closure $change): void
     {
         try {
-            $change();
+            $code = $change();
             $this->customer()->unsetRelation('memberships');
         } catch (CounterException $refused) {
             Notification::make()->danger()->title($refused->getMessage())->send();
@@ -177,5 +187,9 @@ class ViewCustomer extends ViewRecord
             return;
         }
         Notification::make()->success()->title($done)->send();
+        if (is_string($code)) {
+            Notification::make()->success()->persistent()->title('Login code: '.$code)
+                ->body('Give it to '.e($this->customer()->displayName()).' now: it won’t be shown again. They sign in with their mobile number and this code.')->send();
+        }
     }
 }

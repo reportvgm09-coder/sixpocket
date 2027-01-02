@@ -40,15 +40,12 @@ return [
     ],
 
     /*
-    | Members signing in on the website with a code sent by SMS.
+    | Members signing in on the website with their number and login code.
     */
     'members' => [
-        'code_minutes' => 5,
-        'code_tries' => 5,
-        'resend_seconds' => 30,
-        'codes_per_number' => 3,       // an hour
-        'codes_per_connection' => 10,  // an hour
-        'codes_per_day' => 200,        // sent, on the whole site
+        'tries_minutes' => 15,
+        'tries_per_number' => 5,       // wrong codes in that time
+        'tries_per_connection' => 20,
         'signed_in_days' => 90,
     ],
 

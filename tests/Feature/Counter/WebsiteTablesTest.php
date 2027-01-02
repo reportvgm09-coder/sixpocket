@@ -54,13 +54,13 @@ it('starts, stops, splits and takes payment through the PC, for staff and the ow
     $session = PlaySession::sole();
     Carbon::setTestNow(now()->addHour());
     syncPc();
-    answered($page->call('openBill', $session->bill_id)->call('addItem', MenuItem::sole()->id))->assertSee('Masala chai');
+    answered($page->call('openBill', $session->bill_id)->call('addItem', MenuItem::sole()->id)->call('addItemFor', $session->players[0]->id))->assertSee('for Arjun');
     answered($page->call('stop', $session->id))->assertSet('sheet', 'who-pays')->assertSee('₹240');
     answered($page->call('togglePaysNow', $session->players[0]->id)->call('confirmWhoPays', 24000))
         ->assertSet('sheet', 'split')->assertSee('One still to pay');
 
     $share = Bill::where('status', Bill::OPEN)->sole();
-    answered($page->call('payShare', $share->id, 'cash', 12000))->assertSee('All paid');
+    answered($page->call('payShare', $share->id, 'cash', 15000))->assertSee('All paid'); // ₹90 of pool and the chai
     expect($share->fresh()->status)->toBe(Bill::PAID)->and($share->payments()->sole()->user_id)->toBe($by->id);
 })->with(['staff' => [false], 'owner' => [true]]);
 

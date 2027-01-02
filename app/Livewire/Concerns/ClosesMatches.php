@@ -47,7 +47,8 @@ trait ClosesMatches
         } elseif ($this->needsPayers($bill)) {
             $this->open('who-pays', bill: $bill);
             $this->payers = $this->billPlayers($bill)->pluck('id')->all();
-            $this->reset('paysNow', 'lineFor');
+            $this->reset('paysNow');
+            $this->lineFor = $this->itemsOf($bill, $this->payers);
         } else {
             $this->showWholeBill($bill);
         }
@@ -70,11 +71,40 @@ trait ClosesMatches
     /** @return Collection<int, SessionPlayer> */
     private function billPlayers(Bill $bill): Collection
     {
-        return $bill->sessions()->with('players.customer.memberships')->get()->flatMap->players->values();
+        return $bill->sessions()->with('players.customer.memberships', 'players.session')->get()->flatMap->players->values();
+    }
+
+    /**
+     * What to call each player: two guests are told apart by number.
+     *
+     * @param  Collection<int, SessionPlayer>  $players
+     * @return array<string, string> by player id
+     */
+    private static function playerNames(Collection $players): array
+    {
+        $guests = $players->filter(fn (SessionPlayer $p) => $p->name() === 'Guest')->pluck('id')->values();
+
+        return $players->mapWithKeys(fn (SessionPlayer $p) => [
+            $p->id => $p->name().($guests->count() > 1 && $guests->contains($p->id) ? ' '.($guests->search($p->id) + 1) : ''),
+        ])->all();
+    }
+
+    /**
+     * The café items added for these players.
+     *
+     * @param  list<string>  $playerIds
+     * @return array<string, string> line => player
+     */
+    private function itemsOf(Bill $bill, array $playerIds): array
+    {
+        return $bill->lines()->where('type', BillLine::CAFE)->whereIn('session_player_id', $playerIds)->pluck('session_player_id', 'id')->all();
     }
 
     public function togglePayer(string $playerId): void
     {
+        if (! in_array($playerId, $this->payers, true)) {
+            $this->lineFor = array_filter($this->lineFor) + $this->itemsOf($this->bill($this->billId), [$playerId]);
+        }
         $this->payers = in_array($playerId, $this->payers, true) ? array_values(array_diff($this->payers, [$playerId])) : [...$this->payers, $playerId];
         $this->lineFor = array_filter($this->lineFor, fn ($id) => in_array($id, $this->payers, true));
     }
@@ -115,6 +145,23 @@ trait ClosesMatches
         $this->perform('pay', ['bill_id' => $this->bill($billId)->id, 'payments' => [$method => $shownTotal], 'total' => $shownTotal], 'say');
     }
 
+    /** Non-members pay it as one bill. */
+    public function payAsOne(): void
+    {
+        $this->chosenBillId = $this->bill($this->billId)->id;
+    }
+
+    /** Back to asking: one bill, or split. */
+    public function askHowToPay(): void
+    {
+        $this->chosenBillId = null;
+    }
+
+    public function splitByPlayer(int $shownTotal): void
+    {
+        $this->perform('split_by_player', ['bill_id' => $this->bill($this->billId)->id, 'total' => $shownTotal], 'afterWhoPays');
+    }
+
     public function undoSplit(): void
     {
         $this->perform('undo_split', ['bill_id' => $this->bill($this->billId)->id], 'afterUndoSplit');
@@ -140,6 +187,7 @@ trait ClosesMatches
         }
 
         $players = $this->billPlayers($bill);
+        $names = self::playerNames($players);
         $summary = BillSummary::for($bill, $now);
         $paying = $players->whereIn('id', $this->payers)->values();
         $shares = $problem = null;
@@ -160,12 +208,13 @@ trait ClosesMatches
             'kitchen' => $this->kitchenData($bill),
             'problem' => $problem,
             'paying' => $paying,
-            'rows' => $players->map(function (SessionPlayer $p) use ($shares, $limit) {
+            'names' => $names,
+            'rows' => $players->map(function (SessionPlayer $p) use ($shares, $limit, $names) {
                 $share = $shares[$p->id] ?? null;
                 $member = ! $p->isGuest() && $p->customer->isMember($this->club()->id);
 
                 return [
-                    'id' => $p->id, 'name' => $p->name(), 'team' => $p->team, 'share' => $share,
+                    'id' => $p->id, 'name' => $names[$p->id], 'team' => $p->team, 'share' => $share,
                     'member' => $member ? $p->customer->memberLabel($this->club()->id) : null,
                     'account' => match (true) {
                         ! $member => 'never',

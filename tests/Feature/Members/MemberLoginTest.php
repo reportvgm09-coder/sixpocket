@@ -1,17 +1,19 @@
 <?php
 
+use App\Counter\CounterException;
 use App\Credit\Customers;
 use App\Credit\RemoveCustomerDetails;
+use App\Filament\Resources\Customers\Pages\ViewCustomer;
 use App\Members\EndMembership;
 use App\Members\MakeMember;
-use App\Models\LoginCode;
+use App\Members\NewLoginCode;
+use App\Members\SignInMember;
 use App\Models\MemberLogin;
+use App\Models\Membership;
 use App\Models\User;
-use App\Sms\SmsFailed;
-use App\Support\IndianMobile;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Livewire\Livewire;
 
 const MEMBER_PHONE = '9876543210';
 const STRANGER_PHONE = '9800000009';
@@ -21,51 +23,36 @@ beforeEach(function () {
     $this->club = readyClub();
     $this->boss = User::factory()->owner($this->club)->create();
     $this->ravi = app(Customers::class)->forPhone(MEMBER_PHONE, 'Ravi');
-    app(MakeMember::class)->handle($this->club, $this->ravi, $this->boss);
-    $this->wa = fakeWhatsApp();
-    $this->wa->ready = false; // login has nothing to do with WhatsApp
-    $this->sms = fakeSms();
+    $this->membership = app(MakeMember::class)->handle($this->club, $this->ravi, $this->boss);
+    $this->code = $this->membership->newCode;
 });
 
-function askCode(string $phone = MEMBER_PHONE): TestResponse
+function signInWith(string $code, string $phone = MEMBER_PHONE): TestResponse
 {
-    return test()->post('/member/login', ['phone' => $phone]);
-}
-
-function enterCode(?string $code): TestResponse
-{
-    return test()->post('/member/code', ['code' => $code]);
+    return test()->post('/member/login', ['phone' => $phone, 'code' => $code]);
 }
 
 /** Signs in and returns what the phone keeps. */
 function memberCookie(): string
 {
-    askCode()->assertRedirect('/member/code');
-
-    return enterCode(test()->sms->lastCode())->assertSessionHasNoErrors()->getCookie('member')->getValue();
+    return signInWith(test()->code)->assertSessionHasNoErrors()->getCookie('member')->getValue();
 }
 
 function signedIn(string $cookie): bool
 {
-    return str_contains(test()->withCookie('member', $cookie)->get('/')->assertOk()->getContent(), 'Sign out');
+    return str_contains(test()->withCookie('member', $cookie)->get('/book')->assertOk()->getContent(), 'Sign out');
 }
 
 function wrongCode(): string
 {
-    return test()->sms->lastCode() === '000000' ? '000001' : '000000';
+    return test()->code === '000000' ? '000001' : '000000';
 }
 
-it('signs a member in with the code from the SMS', function () {
-    $this->get('/member/login')->assertOk()->assertSee('Send code')->assertSee('6-digit code by SMS')->assertDontSee('WhatsApp');
-    askCode('098765 43210')->assertRedirect('/member/code');
-    expect($this->wa->tries)->toBe(0);
-    $this->get('/member/code')->assertOk()->assertSee('+91 98765 43210');
+it('signs a member in with their number and code, again and again', function () {
+    $this->get('/member/login')->assertOk()->assertSee('Member code')->assertDontSee('SMS');
+    expect($this->code)->toMatch('/^\d{6}$/');
 
-    expect($this->sms->sent)->toHaveCount(1)
-        ->and($this->sms->sent[0]['phone'])->toBe('+91'.MEMBER_PHONE)
-        ->and($code = $this->sms->lastCode())->toMatch('/^\d{6}$/');
-
-    $response = enterCode(substr($code, 0, 3).' '.substr($code, 3))->assertRedirect();
+    $response = signInWith(substr($this->code, 0, 3).' '.substr($this->code, 3), '098765 43210')->assertRedirect('/account');
     $cookie = $response->getCookie('member');
     expect($cookie->isHttpOnly())->toBeTrue()->and($cookie->getSameSite())->toBe('lax')
         ->and($cookie->getExpiresTime())->toBe(now()->addDays(90)->getTimestamp())
@@ -73,158 +60,82 @@ it('signs a member in with the code from the SMS', function () {
         ->and(MemberLogin::sole()->token_hash)->toBe(hash('sha256', $cookie->getValue()));
 
     $this->travel(91)->days();
-    expect(signedIn($cookie->getValue()))->toBeFalse();
-});
-
-it('answers a stranger exactly as a member, and sends them nothing', function () {
-    $walk = function (string $phone) {
-        $this->flushSession();
-        $seen = [];
-        $note = function (TestResponse $r) use (&$seen, $phone) {
-            $body = str_replace([csrf_token(), '+91'.$phone, $phone, IndianMobile::display('+91'.$phone)], '*', (string) $r->getContent());
-            $seen[] = [$r->getStatusCode(), $r->headers->get('Location'), array_keys($r->headers->all()), $body];
-        };
-        $note(askCode($phone));
-        $note($this->get('/member/code'));
-        foreach (range(1, 6) as $try) {
-            $note(enterCode($phone === MEMBER_PHONE ? wrongCode() : '000000'));
-            $note($this->get('/member/code'));
-        }
-        $note(askCode($phone)); // too soon
-        $note($this->get('/member/code'));
-
-        return $seen;
-    };
-
-    expect($walk(STRANGER_PHONE))->toBe($walk(MEMBER_PHONE))
-        ->and(array_column($this->sms->sent, 'phone'))->toBe(['+91'.MEMBER_PHONE])
-        ->and(LoginCode::where('phone', '+91'.STRANGER_PHONE)->sole()->code_hash)->toBeNull();
+    expect(signedIn($cookie->getValue()))->toBeFalse()->and(signedIn(memberCookie()))->toBeTrue();
 });
 
 it('keeps the code only scrambled', function () {
-    askCode();
-    $row = (array) DB::table('login_codes')->first();
-    expect($row['code_hash'])->toHaveLength(64)
-        ->and(json_encode($row))->not->toContain($this->sms->lastCode())
-        ->and($row['code_hash'])->not->toBe(hash('sha256', $this->sms->lastCode()));
+    $row = json_encode($this->membership->fresh()->getAttributes());
+    expect($row)->toContain('code_hash')->not->toContain($this->code)
+        ->and($this->membership->fresh()->newCode)->toBeNull()
+        ->and($this->membership->toArray())->not->toHaveKey('code_hash');
 });
 
-it('refuses a code after 5 minutes, but not just before', function () {
-    askCode();
-    $this->travel(301)->seconds();
-    enterCode($this->sms->lastCode())->assertSessionHasErrors('code');
-
-    askCode();
-    $this->travel(299)->seconds();
-    enterCode($this->sms->lastCode())->assertSessionHasNoErrors();
+it('answers a stranger exactly as a member with a wrong code', function () {
+    signInWith(wrongCode())->assertRedirect('/member/login')->assertSessionHasErrors(['code' => SignInMember::WRONG]);
+    signInWith('000000', STRANGER_PHONE)->assertRedirect('/member/login')->assertSessionHasErrors(['code' => SignInMember::WRONG]);
+    signInWith('')->assertSessionHasErrors(['code' => SignInMember::WRONG]);
+    signInWith($this->code, '12345')->assertSessionHasErrors('phone');
+    $this->post('/member/login', ['phone' => ['x'], 'code' => ['x']])->assertSessionHasErrors('phone');
+    expect(MemberLogin::count())->toBe(0)->and(session()->getOldInput())->not->toHaveKey('code');
 });
 
-it('refuses a code used once already', function () {
-    askCode();
-    $id = session('member_code');
-    enterCode($this->sms->lastCode())->assertSessionHasNoErrors();
-
-    $this->withSession(['member_code' => $id]);
-    enterCode($this->sms->lastCode())->assertSessionHasErrors('code');
-    expect(MemberLogin::count())->toBe(1);
-});
-
-it('allows five tries', function () {
-    askCode();
+it('allows five wrong tries on a number, then makes them wait', function () {
     foreach (range(1, 4) as $try) {
-        enterCode(wrongCode())->assertSessionHasErrors('code');
+        signInWith(wrongCode());
     }
-    enterCode($this->sms->lastCode())->assertSessionHasNoErrors();
+    signInWith($this->code)->assertSessionHasNoErrors(); // which clears the count
 
-    $this->travel(31)->seconds();
-    askCode();
     foreach (range(1, 5) as $try) {
-        enterCode(wrongCode());
+        signInWith(wrongCode())->assertSessionHasErrors(['code' => SignInMember::WRONG]);
     }
-    enterCode($this->sms->lastCode())->assertSessionHasErrors('code');
+    signInWith($this->code)->assertSessionHasErrors(['code' => SignInMember::TOO_MANY]);
+
+    $this->travel(16)->minutes();
+    signInWith($this->code)->assertSessionHasNoErrors();
 });
 
-it('takes a code only in the browser that asked, and only the latest one', function () {
-    askCode();
-    $first = $this->sms->lastCode();
-    $this->travel(31)->seconds();
-    do {
-        askCode();
-    } while ($this->sms->lastCode() === $first && $this->travel(31)->seconds());
-    enterCode($first)->assertSessionHasErrors('code');
-
-    $this->flushSession();
-    enterCode($this->sms->lastCode())->assertRedirect('/member/login');
-    $this->get('/member/code')->assertRedirect('/member/login');
-    expect(MemberLogin::count())->toBe(0);
-});
-
-it('makes them wait 30 seconds, and allows 3 codes an hour to a number', function () {
-    askCode();
-    $this->travel(29)->seconds();
-    askCode()->assertSessionHasErrors(['phone' => 'Please wait 30 seconds before asking for another code.']);
-    $this->travel(2)->seconds();
-    askCode()->assertSessionHasNoErrors();
-    $this->travel(31)->seconds();
-    askCode()->assertSessionHasNoErrors();
-    $this->travel(31)->seconds();
-    askCode()->assertSessionHasErrors(['phone' => 'Too many tries. Please wait a while, or book with your number.']);
-    expect($this->sms->sent)->toHaveCount(3);
-
-    $this->travel(61)->minutes();
-    askCode()->assertSessionHasNoErrors();
-});
-
-it('allows 10 an hour from one connection', function () {
-    foreach (range(1, 10) as $n) {
-        askCode('98000001'.sprintf('%02d', $n))->assertSessionHasNoErrors();
+it('allows 20 wrong tries from one connection, and right ones don’t count', function () {
+    foreach (range(1, 5) as $n) {
+        signInWith($this->code)->assertSessionHasNoErrors();
     }
-    askCode()->assertSessionHasErrors('phone');
-    $this->travel(31)->seconds();
+    foreach (range(1, 20) as $n) {
+        signInWith('000000', '98000001'.sprintf('%02d', $n))->assertSessionHasErrors(['code' => SignInMember::WRONG]);
+    }
+    signInWith($this->code)->assertSessionHasErrors(['code' => SignInMember::TOO_MANY]);
     $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.9']);
-    askCode()->assertSessionHasNoErrors();
+    signInWith($this->code)->assertSessionHasNoErrors();
 });
 
-it('sends at most 200 a day, and strangers do not use them up', function () {
-    config(['sixpocket.members.codes_per_day' => 2]);
-    askCode(STRANGER_PHONE);
-    $this->travel(31)->seconds();
-    askCode();
-    $this->travel(31)->seconds();
-    askCode()->assertSessionHasNoErrors();
-    $this->travel(31)->seconds();
-    askCode()->assertSessionHasErrors('phone');
-    askCode(STRANGER_PHONE)->assertSessionHasErrors('phone');
-    expect($this->sms->sent)->toHaveCount(2);
+it('lets staff give a new code, which ends the old one everywhere', function () {
+    $cookie = memberCookie();
+    $staff = User::factory()->staff($this->club)->create();
+    expect(fn () => app(NewLoginCode::class)->handle($this->club, $this->ravi, User::factory()->create()))->toThrow(CounterException::class, 'Only the club');
 
-    $this->travel(1)->days();
-    askCode()->assertSessionHasNoErrors();
+    foreach (range(1, 6) as $try) {
+        signInWith(wrongCode());
+    }
+    do {
+        $new = app(NewLoginCode::class)->handle($this->club, $this->ravi, $staff);
+    } while ($new === $this->code);
+
+    expect(signedIn($cookie))->toBeFalse();
+    signInWith($new)->assertSessionHasNoErrors(); // no waiting after the wrong tries
+    signInWith($this->code)->assertSessionHasErrors('code');
 });
 
-it('says so when codes cannot be sent', function () {
-    $down = 'We can’t send codes right now. You can still book with your number.';
-    $this->sms->ready = false;
-    $this->get('/member/login')->assertOk()->assertSee($down)->assertDontSee('Send code');
-    askCode()->assertRedirect('/member/login');
-    expect(LoginCode::count())->toBe(0);
+it('gives a code to a member from before there were codes', function () {
+    $this->membership->update(['code_hash' => null]);
+    signInWith($this->code)->assertSessionHasErrors(['code' => SignInMember::WRONG]);
 
-    $this->sms->ready = true;
-    $this->sms->fails = new SmsFailed('x');
-    askCode()->assertRedirect('/member/code');
-    $this->get('/member/login')->assertSee($down);
-    $this->sms->fails = null;
-    $this->travel(121)->seconds();
-    $this->get('/member/login')->assertDontSee($down);
-
-    // trouble with one number is not trouble for everyone
-    $this->sms->fails = new SmsFailed('x', everyone: false);
-    askCode();
-    $this->get('/member/login')->assertDontSee($down);
+    $this->actingAs($this->boss);
+    Livewire::test(ViewCustomer::class, ['record' => $this->ravi->id])->assertSee('No login code yet')
+        ->callAction('newLoginCode')->assertNotified('New code made')->assertDontSee('No login code yet');
+    expect(Membership::sole()->code_hash)->not->toBeNull();
 });
 
-it('asks for a proper number', function () {
-    askCode('12345')->assertSessionHasErrors('phone');
-    enterCode('123456')->assertRedirect('/member/login');
+it('refuses the code once the membership ended', function () {
+    app(EndMembership::class)->handle($this->club, $this->ravi, $this->boss);
+    signInWith($this->code)->assertSessionHasErrors(['code' => SignInMember::WRONG]);
 });
 
 it('signs a member out everywhere when it ends, for good', function () {
@@ -245,13 +156,7 @@ it('signs them out when their number changes', function () {
 it('signs them out when their details are deleted', function () {
     $cookie = memberCookie();
     app(RemoveCustomerDetails::class)->handle($this->ravi, $this->boss);
-    expect(signedIn($cookie))->toBeFalse()->and(MemberLogin::count())->toBe(0)->and(LoginCode::count())->toBe(0);
-});
-
-it('refuses a code when the membership ended after it was sent', function () {
-    askCode();
-    app(EndMembership::class)->handle($this->club, $this->ravi, $this->boss);
-    enterCode($this->sms->lastCode())->assertSessionHasErrors('code');
+    expect(signedIn($cookie))->toBeFalse()->and(MemberLogin::count())->toBe(0);
 });
 
 it('signs out, and a copied cookie stops working', function () {
@@ -265,4 +170,15 @@ it('never opens the staff pages', function () {
     $this->withCookie('member', $cookie)->get('/counter')->assertRedirect('/login');
     $this->withCookie('member', $cookie)->get('/admin')->assertRedirect();
     $this->assertGuest();
+});
+
+it('opens the website on the sign-in page, with a way in for guests', function () {
+    $this->get('/')->assertOk()->assertSee('Member code')->assertSee('Book as guest')->assertSee('Admin / Staff login')
+        ->assertSee('href="'.route('home').'"', false)->assertDontSee('noindex');
+    $this->get('/book')->assertOk()->assertSee('See what', false);
+});
+
+it('takes a signed-in member, or an old link to a table, straight to the tables', function () {
+    $this->get('/?book=pool-1')->assertRedirect('/book?book=pool-1');
+    $this->withCookie('member', memberCookie())->get('/')->assertRedirect('/book');
 });

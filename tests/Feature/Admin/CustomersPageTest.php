@@ -99,3 +99,26 @@ it('shows money in the activity log in rupees', function () {
     expect(Activity::where('action', 'credit.written_off')->sole()->details())
         ->toContain('₹500')->not->toContain('50000');
 });
+
+it('adds a customer, as a member with a login code when asked', function () {
+    $page = Livewire::test(ListCustomers::class)->assertActionVisible('addCustomer')
+        ->callAction('addCustomer', ['name' => ' Asha  Rao ', 'phone' => '98111 12222', 'member' => true])->assertHasNoActionErrors();
+
+    $asha = Customer::where('phone', '+919811112222')->sole();
+    expect($asha->name)->toBe('Asha Rao')
+        ->and(Membership::sole())->customer_id->toBe($asha->id)->code_hash->not->toBeNull()
+        ->and(Activity::where('action', 'customer.added')->sole()->data)->toBe(['customer' => 'Asha Rao']);
+    $page->assertRedirect(CustomerResource::getUrl('view', ['record' => $asha]));
+
+    Livewire::test(ListCustomers::class)->callAction('addCustomer', ['name' => 'Kabir', 'phone' => '9811113333', 'member' => false]);
+    expect(Customer::where('phone', '+919811113333')->sole()->isMember())->toBeFalse();
+});
+
+it('changes nothing when the number is known or wrong', function () {
+    Livewire::test(ListCustomers::class)->callAction('addCustomer', ['name' => 'Someone else', 'phone' => '+91 98765 43210', 'member' => true])
+        ->assertRedirect(CustomerResource::getUrl('view', ['record' => $this->ravi]));
+    Livewire::test(ListCustomers::class)->callAction('addCustomer', ['name' => 'Asha', 'phone' => '1234567890', 'member' => false])
+        ->assertNoRedirect();
+
+    expect($this->ravi->fresh()->name)->toBe('Ravi')->and(Membership::count())->toBe(0)->and(Customer::count())->toBe(2);
+});

@@ -25,6 +25,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Printing\Kitchen;
 use App\Reports\DayRange;
+use App\Reports\Insights;
 use App\Reports\TakingsReport;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
@@ -230,4 +231,17 @@ it('keeps the game on the PC until every share has gone', function () {
     $prune();
     $prune();
     expect(Bill::count())->toBe(0);
+});
+
+it('gives each share its part of the time played on the owner\'s charts', function () {
+    whoPays(teamGame(), [1 => true, 2 => true]);
+
+    $rows = collect(Insights::for($this->club, now(), 7)['rows']);
+
+    expect($rows->sum(fn ($row) => $row[7]))->toBe(30000)
+        ->and($rows->sum(fn ($row) => $row[8]))->toBe(60)
+        ->and($rows->where(2, 'Café')->sum(fn ($row) => $row[10]))->toEqualWithDelta(2, 0.01)
+        ->and($rows->where(2, 'Pool')->pluck(3)->unique()->all())->toBe(['Pool 2'])
+        ->and($rows->where(2, 'Café')->pluck(3)->unique()->all())->toBe(['Masala chai'])
+        ->and($rows->pluck(4)->unique()->all())->toBe(['On credit']);
 });

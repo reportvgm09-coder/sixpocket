@@ -57,6 +57,9 @@
                 <dt>Written off</dt><dd>{{ Money::format($t['written_off_paise']) }}</dd>
             </dl>
             <p class="sp-small">Not counted in takings: the bill already was.</p>
+            @if ($owed->isNotEmpty())
+                <p class="sp-small"><a class="sp-link" href="{{ \App\Filament\Resources\Customers\CustomerResource::getUrl('index') }}">Owed to the club now {{ Money::format($owed->sum()) }} · {{ $plural($owed->count(), 'person', 'people') }}</a></p>
+            @endif
         </x-filament::section>
 
         <x-filament::section>

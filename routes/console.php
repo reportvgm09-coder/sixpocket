@@ -14,7 +14,7 @@ Schedule::command('messages:send')->everyMinute()->withoutOverlapping(5)->when(f
 // The privacy notice: customer details go 12 months after their last booking.
 Schedule::command('customers:prune')->dailyAt('03:10');
 
-// Also in the notice: login codes go after a day, message records after 90.
+// Also in the notice: message records go after 90 days.
 Schedule::command('messages:prune')->dailyAt('03:20')->when(fn () => Mode::isCloud());
 
 // What the website asked the club PC to do: a day, on both sides.

@@ -171,12 +171,3 @@ it('replies to a hidden number by user id', function () {
     app(CloudApi::class)->reply(HOOK_USER, 'x');
     Http::assertSent(fn (HttpRequest $r) => $r['recipient'] === HOOK_USER && ! isset($r['to']));
 });
-
-it('still sends login codes to someone who stopped messages', function () {
-    $ravi = signInMember(HOOK_FROM);
-    $ravi->update(['messages_stopped_at' => now()]);
-    $this->flushSession();
-    $sms = fakeSms();
-    $this->withCookie('member', 'none')->post('/member/login', ['phone' => HOOK_FROM]);
-    expect($sms->sent)->toHaveCount(1)->and($this->wa->sent)->toBe([]);
-});

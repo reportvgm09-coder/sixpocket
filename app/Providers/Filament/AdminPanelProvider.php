@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\InitialsAvatar;
+use App\Filament\Pages\Charts;
 use App\Filament\Pages\GstReport;
 use App\Filament\Pages\Home;
 use App\Filament\Pages\Takings;
@@ -43,7 +44,7 @@ class AdminPanelProvider extends PanelProvider
 {
     /** Pages that show money: they warn when the club PC is behind (admin design, 5). */
     public const MONEY_PAGES = [
-        Home::class, Takings::class, GstReport::class, ListExpenses::class, ListCashCounts::class,
+        Home::class, Charts::class, Takings::class, GstReport::class, ListExpenses::class, ListCashCounts::class,
         ListBills::class, ViewBill::class, ListBookings::class, ViewBooking::class,
         ListCustomers::class, ViewCustomer::class,
     ];
@@ -82,7 +83,7 @@ class AdminPanelProvider extends PanelProvider
             // middleware; running them again starts a fresh session and signs
             // the owner out. Only the mode and sign-in checks are re-run.
             ->persistentMiddleware([OnlyInMode::class.':cloud'])
-            ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => app(Vite::class)(['resources/css/admin.css'])->toHtml())
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => app(Vite::class)(['resources/css/admin.css', 'resources/js/admin.js'])->toHtml())
             ->renderHook(
                 PanelsRenderHook::PAGE_START,
                 fn (): View => view('filament.freshness', ['notice' => PcFreshness::notice(Club::current(), now())]),

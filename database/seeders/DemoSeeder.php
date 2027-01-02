@@ -11,6 +11,7 @@ use App\Models\MenuItem;
 use App\Models\TaxCategory;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 use RuntimeException;
 
 /**
@@ -76,8 +77,8 @@ class DemoSeeder extends Seeder
         $owner->clubs()->syncWithoutDetaching([$club->id => ['role' => Role::Owner->value]]);
         $staff->clubs()->syncWithoutDetaching([$club->id => ['role' => Role::Staff->value]]);
 
-        // One regular who is a member.
+        // One regular who is a member. Demo login on the website: 98000 00001, code 246810.
         $regular = app(Customers::class)->forPhone('9800000001', 'Ravi (demo)');
-        app(MakeMember::class)->handle($club, $regular, $staff);
+        app(MakeMember::class)->handle($club, $regular, $staff)->update(['code_hash' => Hash::make('246810')]);
     }
 }

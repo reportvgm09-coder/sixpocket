@@ -21,6 +21,7 @@
                     <p class="live shut"><i></i>Closed now · book ahead</p>
                 @endif
                 <h1>See what's free.<br><em>Grab it.</em></h1>
+                <p class="sub">Snooker, pool and PS5 club. Pay after you play.</p>
             </section>
 
             <div class="filters" id="filters" role="group" aria-label="Show on the map">
@@ -37,6 +38,7 @@
             </div>
 
             @include('site.partials.cards')
+            <p class="incl">@isset($rates['ps5']['double'])PS5 for 2 players {{ \App\Support\Money::format($rates['ps5']['double']) }}/hr · @endisset Prices include GST</p>
 
             <noscript>
                 <p class="nojs">
@@ -46,7 +48,6 @@
                 </p>
             </noscript>
 
-            @include('site.partials.prices')
             @include('site.partials.cafe')
             @include('site.partials.visit')
         </main>

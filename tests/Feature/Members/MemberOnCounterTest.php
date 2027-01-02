@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\Membership;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -29,6 +30,18 @@ it('makes a member from the customer sheet, asking for a missing name', function
     $page->set('memberName', 'Ravi')->call('makeMember')
         ->assertSee('Member')->assertSee('since 10 Dec 2026')->assertDontSee('Make member');
     expect(Membership::sole()->customer->name)->toBe('Ravi');
+
+    // their code is shown once, until the sheet is opened again
+    $code = $page->get('memberCode');
+    expect(Hash::check($code, Membership::sole()->code_hash))->toBeTrue();
+    $page->assertSee('Their login code')->assertSee($code)
+        ->call('openCustomer', $customer->id)->assertDontSee('Their login code')->assertDontSee('No login code yet');
+
+    // and staff can give a new one
+    $page->assertSee('New login code')->call('newLoginCode')->assertSee('Their login code');
+    expect(Hash::check($page->get('memberCode'), Membership::sole()->code_hash))->toBeTrue();
+    Membership::sole()->update(['code_hash' => null]);
+    $page->call('openCustomer', $customer->id)->assertSee('No login code yet')->assertSee('Give login code');
 });
 
 it('marks members in the list, on bookings and while they play', function () {
@@ -60,4 +73,20 @@ it('shows Exclusive in place of Member everywhere', function () {
     }
     app(CheckInBooking::class)->handle($booking, $this->staff, now());
     Livewire::test(Counter::class)->assertSeeHtml($badge)->assertDontSeeHtml('tag-member');
+});
+
+it('adds a customer at the counter, and shows a new member\'s code', function () {
+    $page = Livewire::test(Counter::class)->call('openCustomers')->assertSee('Add customer')
+        ->set('customerSearch', '98111 12222')->call('openAddCustomer')->assertSet('newPhone', '98111 12222')
+        ->call('addCustomer');
+    expect(Customer::count())->toBe(0); // no name yet
+
+    $page->set('newName', 'Asha')->set('newMember', true)->call('addCustomer')
+        ->assertSet('sheet', 'customer')->assertSee('Asha')->assertSee('Their login code');
+    expect(Hash::check($page->get('memberCode'), Membership::sole()->code_hash))->toBeTrue();
+
+    // the same number again opens them, unchanged
+    $page->call('openAddCustomer')->set('newName', 'Other')->set('newPhone', '09811112222')->set('newMember', true)->call('addCustomer')
+        ->assertSet('sheet', 'customer')->assertSet('memberCode', null)->assertSee('Asha');
+    expect(Customer::sole()->name)->toBe('Asha')->and(Membership::count())->toBe(1);
 });

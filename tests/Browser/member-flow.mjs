@@ -1,13 +1,13 @@
-// Members, SMS and WhatsApp in a real browser, at 360 px wide.
+// Members and WhatsApp in a real browser, at 360 px wide.
 //
 // Start the site on a freshly seeded demo database with the settings in the
-// README's "Browser check"; this script plays both services itself on port 8767.
+// README's "Browser check"; this script plays WhatsApp itself on port 8767.
 //
 //   node tests/Browser/member-flow.mjs http://127.0.0.1:8000 [screenshot folder]
 //
 // The owner switches messages on and sends a test; a guest books for tomorrow
 // with only a number and gets a message; staff make them a member; the
-// owner makes them exclusive; they sign in with the SMS code, book without typing, cancel in My account and sign out;
+// owner makes them exclusive; they sign in with the code staff were shown, book without typing, cancel in My account and sign out;
 // a STOP reply shows in the owner pages. Fails on any console error, and on
 // anything wider than the screen.
 
@@ -36,20 +36,13 @@ const fail = (msg) => {
 const ok = (msg) => console.log('  ok   ' + msg);
 const check = (cond, msg) => (cond ? ok(msg) : fail(msg));
 
-// --- stand-in for WhatsApp and the SMS service
+// --- stand-in for WhatsApp
 const sent = [];
-const texts = [];
 const whatsapp = createServer((req, res) => {
     let body = '';
     req.on('data', (d) => (body += d));
     req.on('end', () => {
         const message = JSON.parse(body);
-        if (req.url === '/dev/bulkV2') {
-            texts.push({ ...message, key: req.headers.authorization });
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ return: true, request_id: 'r1', message: ['SMS sent successfully.'] }));
-            return;
-        }
         message.id = `wamid.${sent.length + 1}`;
         sent.push(message);
         res.setHeader('Content-Type', 'application/json');
@@ -102,7 +95,7 @@ async function signIn(page, login) {
 
 // Tomorrow, so that the check works at any hour.
 async function pickTomorrow(page, table) {
-    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.goto(base + '/book', { waitUntil: 'networkidle' });
     await page.locator('.olab', { hasText: table }).click();
     await page.waitForSelector('body.sheet-open');
     await page.locator('#dates button').nth(1).click();
@@ -141,7 +134,7 @@ try {
     check(await guest.getByText('We’ll send your booking details on WhatsApp.').isVisible(), 'the form says a message will come');
     await guest.fill('#ph', NUMBER);
     await look(guest, 'guest form');
-    await guest.click('#next');
+    await guest.click('#pocket');
     await guest.waitForSelector('#p3:not([hidden])', { timeout: 10000 });
     const code = (await guest.textContent('#doneCode')).trim();
     ok(`booked ${code} with only a number`);
@@ -163,7 +156,8 @@ try {
     await sheet.getByLabel('Their name').fill('Meera');
     await sheet.getByRole('button', { name: 'Make member' }).click();
     await sheet.getByRole('button', { name: 'Make member' }).waitFor({ state: 'detached', timeout: 10000 });
-    ok('staff make them a member');
+    const loginCode = (await sheet.locator('.login-code').textContent()).trim();
+    check(/^\d{6}$/.test(loginCode), 'staff make them a member and see their login code');
     await look(staff, 'counter customer');
 
     console.log('owner, member type');
@@ -188,16 +182,8 @@ try {
     const member = await open(browser);
     await member.goto(base + '/member/login', { waitUntil: 'networkidle' });
     await look(member, 'login');
-    before = sent.length;
     await member.fill('input[name="phone"]', NUMBER);
-    await Promise.all([member.waitForNavigation(), member.getByRole('button', { name: 'Send code' }).click()]);
-    await look(member, 'code');
-    for (let i = 0; i < 50 && !texts.length; i++) {
-        await new Promise((r) => setTimeout(r, 200));
-    }
-    check(texts.length === 1 && texts[0].numbers === NUMBER && texts[0].key === 'k', 'the code goes by SMS, once');
-    check(sent.length === before, 'and not by WhatsApp');
-    await member.fill('input[name="code"]', texts[0].variables_values);
+    await member.fill('input[name="code"]', loginCode);
     await Promise.all([member.waitForNavigation(), member.getByRole('button', { name: 'Sign in' }).click()]);
     check(member.url().endsWith('/account'), 'the code signs them in');
     const account = await member.textContent('main');
@@ -209,7 +195,7 @@ try {
     check((await member.locator('#asMember').isVisible()) && !(await member.locator('#ph').isVisible()), 'nothing to type when booking');
     await look(member, 'member form');
     check((await member.textContent('#memberName')) === 'Meera', 'booking as Meera');
-    await member.click('#next');
+    await member.click('#pocket');
     await member.waitForSelector('#p3:not([hidden])', { timeout: 10000 });
     const second = (await member.textContent('#doneCode')).trim();
     await message('booking_confirmed', before);

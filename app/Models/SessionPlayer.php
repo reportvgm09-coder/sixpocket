@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 /**
- * One player in a members match. No customer means a guest.
+ * One player in a members match; no customer means a guest. A non-members
+ * match has them only to say whose a café item is: "Player 1", "Player 2".
  */
 #[Fillable(['club_id', 'play_session_id', 'position', 'team', 'customer_id'])]
 class SessionPlayer extends Model
@@ -30,6 +31,10 @@ class SessionPlayer extends Model
 
     public function name(): string
     {
+        if ($this->session->match_kind !== PlaySession::MEMBERS) {
+            return "Player {$this->position}";
+        }
+
         return $this->isGuest() ? 'Guest' : $this->customer->displayName();
     }
 

@@ -33,11 +33,11 @@
             </div>
         @endforeach
     </div>
-    <p class="muted-line">Ticked players share it equally. Tick one and they pay it all.</p>
+    <p class="muted-line">{{ array_filter($lineFor) && $n > 1 ? 'Each pays for their own café items, and the rest is shared equally.' : 'Ticked players share it equally.' }} Tick one and they pay it all.</p>
 
     @if ($cafe && $n > 1)
-        <details wire:ignore.self class="more">
-            <summary>Give a café item to one player</summary>
+        <details wire:ignore.self class="more" @if (array_filter($lineFor)) open @endif>
+            <summary>Who had which café item</summary>
             <div class="more-body">
                 @foreach ($cafe as $line)
                     <label class="field" wire:key="for-{{ $line['id'] }}">
@@ -45,7 +45,7 @@
                         <select class="inp" wire:model.live="lineFor.{{ $line['id'] }}">
                             <option value="">Shared</option>
                             @foreach ($paying as $p)
-                                <option value="{{ $p->id }}">{{ $p->name() }}{{ $p->isGuest() && $p->team ? ' (Team '.$p->team.')' : '' }}</option>
+                                <option value="{{ $p->id }}">{{ $names[$p->id] }}</option>
                             @endforeach
                         </select>
                     </label>

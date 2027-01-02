@@ -42,8 +42,7 @@ function fit(mapEl, floor) {
     const wide = matchMedia(WIDE).matches;
     const tag = wide ? 40 : 30; // a name's height
     const edge = wide ? 24 : 8;
-    const tvName = wide ? 112 : 82; // the last TV's name hangs off its left side
-    const pad = { l: edge, t: tag * 1.2, r: wide ? edge : 22, b: tag + 28 };
+    const pad = { l: edge, t: tag * (wide ? 2.4 : 3.1), r: wide ? edge : 22, b: wide ? 44 : 26 };
     const w = box.width - pad.l - pad.r;
     const h = box.height - pad.t - pad.b;
     const wrap = floor.parentElement;
@@ -59,7 +58,7 @@ function fit(mapEl, floor) {
         scene.style.perspective = DIST * zoom + 'px';
         scene.style.perspectiveOrigin = `${left}px ${top - LIFT * zoom}px`;
         const tables = rects('.top');
-        const x0 = Math.min(...tables.map((a) => a.left), ...rects('.tv2').map((a) => a.left - tvName + pad.l));
+        const x0 = Math.min(...tables.map((a) => a.left), ...rects('.tv2').map((a) => a.left)) - 20 * zoom;
         const x1 = Math.max(...tables.map((a) => a.right));
         const y0 = Math.min(...rects('.wall.back .f').map((a) => a.top));
         const y1 = Math.max(...rects('.leg .f, .pic.table p').map((a) => a.bottom));
@@ -118,6 +117,7 @@ export const floorMap = () => ({
                 const now = of(s.id);
                 const time = now.started ? this.$store.clock.since(now.started).replace(/:\d\d$/, '') + ' · ' : '';
                 const lock = now.state === 'blocked' || now.state === 'off' ? '<svg aria-hidden="true"><use href="#i-lock"/></svg>' : '';
+                if (now.state === 'free' && !now.text) return `<b>${escape(s.name)}</b><em class="free">Free</em>`;
                 return `<b>${escape(s.name)}</b>${now.text ? `<em class="${now.state}">${time}${escape(now.text)}</em>` : ''}${lock}`;
             },
         });

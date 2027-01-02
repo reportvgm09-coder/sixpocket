@@ -14,6 +14,9 @@
         {{ $customer->phone ? IndianMobile::display($customer->phone) : 'No number' }}
         @if ($membership)
             · {{ $label }} since {{ $membership->created_at->format('j M Y') }}
+            @if ($membership->code_hash === null)
+                · No login code yet
+            @endif
         @endif
         @if ($customer->messages_stopped_at)
             · Messages stopped

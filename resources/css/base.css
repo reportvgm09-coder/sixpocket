@@ -7,6 +7,7 @@
 :root {
     --pink: #fa026b;
     --pink-2: #ff4d94;
+    --pink-btn: #e60062; /* under white text: 4.6:1, where --pink is 3.97:1 */
     --pink-glow: rgba(250, 2, 107, 0.55);
     --ink: #08080a;
     --ink-2: #111115;
