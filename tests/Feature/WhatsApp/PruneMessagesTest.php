@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\LoginCode;
 use App\Models\MemberLogin;
 use App\Models\Message;
 use App\WhatsApp\Template;
@@ -12,15 +11,12 @@ beforeEach(function () {
     $this->club = readyClub();
 });
 
-it('clears codes after a day, sign-ins that ran out and messages after 90 days, and nothing newer', function () {
+it('clears sign-ins that ran out and messages after 90 days, and nothing newer', function () {
     $membership = signInMember()->memberships()->sole();
     MemberLogin::query()->delete();
     foreach (['old' => now(), 'new' => now()->addSecond()] as $token => $until) {
         MemberLogin::create(['membership_id' => $membership->id, 'phone' => '+919876543210', 'token_hash' => $token, 'last_seen_at' => now(), 'expires_at' => $until]);
     }
-    LoginCode::query()->delete();
-    LoginCode::create(['phone' => '1', 'sent_at' => now()->subDay()->subSecond()]);
-    LoginCode::create(['phone' => '2', 'sent_at' => now()->subDay()->addSecond()]);
     foreach (['test' => now()->subDays(90)->subSecond(), 'booked' => now()->subDays(90)->addSecond()] as $kind => $at) {
         Message::forceCreate(['club_id' => $this->club->id, 'kind' => $kind, 'status' => 'sent', 'sent_at' => $at, 'created_at' => $at]);
     }
@@ -28,7 +24,6 @@ it('clears codes after a day, sign-ins that ran out and messages after 90 days, 
     $this->artisan('messages:prune')->assertSuccessful();
 
     expect(MemberLogin::pluck('token_hash')->all())->toBe(['new'])
-        ->and(LoginCode::pluck('phone')->all())->toBe(['2'])
         ->and(Message::pluck('kind')->all())->toBe(['booked']);
 });
 

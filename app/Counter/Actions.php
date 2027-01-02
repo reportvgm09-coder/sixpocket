@@ -32,6 +32,7 @@ final class Actions
         'players' => 'players',
         'stop' => 'stop',
         'who_pays' => 'whoPays',
+        'split_by_player' => 'splitByPlayer',
         'undo_split' => 'undoSplit',
         'add_item' => 'addItem',
         'remove_item' => 'removeItem',
@@ -105,6 +106,14 @@ final class Actions
         }];
     }
 
+    private function splitByPlayer(Club $club, array $in, User $by): array
+    {
+        $bill = self::bill($club, $in);
+        app(SplitByPlayer::class)->handle($bill, (int) ($in['total'] ?? -1), $by);
+
+        return ['bill_id' => $bill->id, 'text' => 'Split between Player 1 and Player 2.'];
+    }
+
     private function undoSplit(Club $club, array $in, User $by): array
     {
         return ['bill_id' => app(UndoSplit::class)->handle(self::bill($club, $in), $by)->id, 'text' => 'The split is undone.'];
@@ -113,7 +122,7 @@ final class Actions
     private function addItem(Club $club, array $in, User $by): array
     {
         $item = MenuItem::where('club_id', $club->id)->findOrFail($in['item_id'] ?? null);
-        app(AddMenuItem::class)->handle(self::bill($club, $in), $item, $by);
+        app(AddMenuItem::class)->handle(self::bill($club, $in), $item, $by, playerId: $in['player_id'] ?? null);
 
         return [];
     }

@@ -16,20 +16,19 @@ use App\Http\Controllers\Site\MenuController;
 use App\Livewire\Counter;
 use Illuminate\Support\Facades\Route;
 
-// The customer site.
-Route::get('/', HomeController::class)->name('home');
+// The website opens on the sign-in page, with a way in for guests. The club PC opens on the counter.
+Route::get('/', [MemberLoginController::class, 'start'])->name('start');
 
 // Customer pages live on the website only; the club PC runs the counter.
 Route::middleware('mode:cloud')->group(function () {
+    Route::get('/book', HomeController::class)->name('home');
     Route::get('/menu', MenuController::class)->name('menu');
     Route::view('/privacy', 'site.privacy')->name('privacy');
 
-    // Members sign in with a code on WhatsApp, apart from staff logins.
+    // Members sign in with their number and the code the club gave them, apart from staff logins.
     Route::controller(MemberLoginController::class)->prefix('member')->group(function () {
         Route::get('/login', 'create')->name('member.login');
         Route::post('/login', 'store')->middleware('throttle:30,1');
-        Route::get('/code', 'code')->name('member.code');
-        Route::post('/code', 'check')->middleware('throttle:30,1');
         Route::post('/logout', 'destroy')->name('member.logout');
     });
 

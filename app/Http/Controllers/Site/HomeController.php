@@ -13,11 +13,9 @@ use App\Models\Club;
 use App\Models\MenuItem;
 use App\Models\Rate;
 use App\Models\Station;
-use App\Support\Mode;
 use App\Support\Money;
 use App\WhatsApp\WhatsApp;
 use Carbon\CarbonImmutable;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
@@ -32,13 +30,8 @@ final class HomeController extends Controller
 {
     private const DOTS = ['in_use' => 'busy', 'soon' => 'soon', 'free' => 'free', 'off' => 'off', 'unknown' => 'off'];
 
-    public function __invoke(Request $request): Response|RedirectResponse
+    public function __invoke(Request $request): Response
     {
-        // The club PC has no customer site: it opens on the counter.
-        if (Mode::isHub()) {
-            return redirect('/counter');
-        }
-
         $club = Club::current();
         $now = CarbonImmutable::now();
         $rules = BookingRules::current();
@@ -70,8 +63,6 @@ final class HomeController extends Controller
             'free' => $cards->where('state', 'free')->count(),
             'games' => $this->games($cards),
             'rates' => $rates,
-            'prices' => $this->prices($active, $rates),
-            'tapes' => $this->tapes($rates),
             'from' => Money::format(min(array_map(fn ($r) => is_array($r) ? min($r) : $r, $rates))),
             'menu' => $this->menu($club),
             'hours' => OpeningHours::summary($club),
@@ -147,53 +138,6 @@ final class HomeController extends Controller
                 'label' => $game->label(),
                 'free' => $cards->where('game', $game->value)->where('state', 'free')->count(),
             ])->values()->all();
-    }
-
-    private function prices(Collection $active, array $rates): array
-    {
-        $count = fn (Game $game) => $active->where('game', $game)->count();
-        $rupees = fn (int $paise) => ltrim(Money::format($paise), '₹');
-        $cards = [];
-
-        foreach (Game::cases() as $game) {
-            $rate = $rates[$game->value] ?? null;
-            if (! $rate || ! $count($game)) {
-                continue;
-            }
-            $n = $count($game);
-            $cards[] = [
-                'game' => $game->label(),
-                'about' => match ($game) {
-                    Game::Snooker => $n.' full-size '.Str::plural('table', $n),
-                    Game::Pool => $n.' '.Str::plural('table', $n),
-                    Game::Ps5 => $n.' '.Str::plural('console', $n).' · single / double',
-                },
-                'amounts' => is_array($rate)
-                    ? collect($rate)->map(fn ($paise, $mode) => ['rupees' => $rupees($paise), 'per' => $mode])->values()->all()
-                    : [['rupees' => $rupees($rate), 'per' => 'per hour']],
-            ];
-        }
-
-        return $cards;
-    }
-
-    /**
-     * The words on the two scrolling tapes.
-     *
-     * @return array{0: list<string>, 1: list<string>}
-     */
-    private function tapes(array $rates): array
-    {
-        $words = [];
-        foreach ($rates as $game => $rate) {
-            $label = Game::from($game)->label();
-            foreach (is_array($rate) ? $rate : ['' => $rate] as $mode => $paise) {
-                $words[] = trim("{$label} {$mode}").' '.Money::format($paise).'/hr';
-            }
-        }
-        $words[] = 'Café inside';
-
-        return [$words, ['Book in 3 taps', 'Pay at the club', 'Live table availability', 'No sign-up']];
     }
 
     /**

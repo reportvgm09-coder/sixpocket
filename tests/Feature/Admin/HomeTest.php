@@ -1,9 +1,5 @@
 <?php
 
-use App\Counter\AddMenuItem;
-use App\Counter\CountCash;
-use App\Counter\OpenCafeBill;
-use App\Counter\PayBill;
 use App\Counter\StartSession;
 use App\Filament\Pages\Home;
 use App\Models\Club;
@@ -13,7 +9,7 @@ use App\Reports\TodaySummary;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
-it('shows today\'s takings, the floor and the next bookings', function () {
+it('shows today\'s takings and the tables now', function () {
     Carbon::setTestNow(ist('2026-12-10 18:00'));
     owner();
     $bill = paidBill(station('Snooker 1'), 72, ['cash' => 50000]);
@@ -26,10 +22,10 @@ it('shows today\'s takings, the floor and the next bookings', function () {
         ->assertSee('₹500')
         ->assertSee('Cash ₹500')
         ->assertSee('Pool 2')
-        ->assertSee('playing 0:30')
+        ->assertSee('1 of 6 playing')
+        ->assertSee('0:30:00')
         ->assertSee('8:30 PM')
-        ->assertSee('PS5 1')
-        ->assertSee('Amit');
+        ->assertSee('PS5 1');
 
     expect($bill->total_paise)->toBe(50000);
 });
@@ -45,25 +41,35 @@ it('counts a 12:30 AM bill in tonight\'s takings', function () {
         ->and($summary['takings']['takings_paise'])->toBe($late->total_paise);
 });
 
-it('shows open bills, today\'s expenses and the last cash count', function () {
+it('gives each table its collection and hours, and the café by category', function () {
     Carbon::setTestNow(ist('2026-12-10 16:00'));
     owner();
     $club = Club::current();
-    $staff = User::factory()->staff($club)->create();
-    $paid = app(OpenCafeBill::class)->handle($club, $staff);
-    app(AddMenuItem::class)->handle($paid, menuItem($club, 'Pot of tea', 300), $staff);
-    app(PayBill::class)->handle($paid->fresh(), ['cash' => 30000], $staff);
-    app(CountCash::class)->handle($club, 26000, 20000, null, $staff, now()); // ₹40 short
-    $open = app(OpenCafeBill::class)->handle($club, $staff);
-    app(AddMenuItem::class)->handle($open, menuItem($club, 'Club sandwich', 120), $staff);
+    $first = paidBill(station('Snooker 1'), 60);
+    $second = paidBill(station('Snooker 1'), 90, null, ist('2026-12-10 19:00'));
+    paidBill(station('Pool 1'), 60, null, ist('2026-12-09 19:00')); // yesterday's
+    walkInAt(station('PS5 1'), '2026-12-10 19:30');
     Expense::factory()->create(['spent_on' => '2026-12-10', 'amount_paise' => 85000]);
-    Expense::factory()->create(['spent_on' => '2026-12-09', 'amount_paise' => 99900]);
-    Carbon::setTestNow(ist('2026-12-10 17:00'));
+    Carbon::setTestNow(ist('2026-12-10 20:00'));
+
+    $today = TodaySummary::for($club, now());
+    $tables = collect($today['tables'])->keyBy('name');
+    $cafe = $today['cafe'];
+
+    expect($tables['Snooker 1'])->minutes->toBe(150)->state->toBe('free')
+        ->and($tables['PS5 1'])->minutes->toBe(30)->since->toBe(ist('2026-12-10 19:30')->getTimestamp())->paise->toBe(0)->state->toBe('in_use')
+        ->and($tables['Pool 1'])->minutes->toBe(0)->paise->toBe(0)
+        ->and($tables->sum('paise') + $cafe['total']['paise'])->toBe($first->total_paise + $second->total_paise)
+        ->and($cafe['categories'])->toHaveCount(1)
+        ->and($cafe['categories'][0]['qty'])->toBe(2)
+        ->and($cafe['categories'][0]['items'][0]['name'])->toBe('Club sandwich')
+        ->and($cafe['categories'][0]['methods']['Cash'])->toBe($cafe['total']['paise'])
+        ->and(array_sum($cafe['total']['methods']))->toBe($cafe['total']['paise']);
 
     $this->get('/admin')->assertOk()
-        ->assertSee('1 open bill · ₹120')
-        ->assertSee('Expenses today ₹850')
-        ->assertSee('Last cash count 4:00 PM: ₹40 short');
+        ->assertSee('2 h 30 m')->assertSee('₹850')
+        ->assertSee('Café orders by category')->assertSee($cafe['categories'][0]['name'])->assertSee('Club sandwich')
+        ->assertDontSee('Next bookings')->assertDontSee('sixPocketInsights');
 });
 
 it('says when the club PC last sent its records', function () {
@@ -86,14 +92,14 @@ it('says nothing about a PC when the club has none, and shows a quiet day plainl
     $this->get('/admin')->assertOk()
         ->assertDontSee('Club PC:')
         ->assertSee('₹0')
-        ->assertSee('No more bookings today');
+        ->assertSee('No café orders paid yet today');
 });
 
-it('refreshes itself every 30 seconds', function () {
+it('refreshes itself every 10 seconds', function () {
     Carbon::setTestNow(ist('2026-12-10 12:00'));
     owner();
 
-    Livewire::test(Home::class)->assertSeeHtml('wire:poll.30s');
+    Livewire::test(Home::class)->assertSeeHtml('wire:poll.10s');
 });
 
 it('has a Tables button, and Start or the bill on each table', function () {

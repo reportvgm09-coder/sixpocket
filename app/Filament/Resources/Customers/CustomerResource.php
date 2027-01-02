@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Customers and what they owe (customers design, 7). Opened here to change a
- * membership or an account; never added or removed as rows.
+ * membership or an account. Add customer on the list checks the number first.
  */
 class CustomerResource extends OwnerResource
 {
@@ -59,7 +59,7 @@ class CustomerResource extends OwnerResource
 
     public static function getCreateAuthorizationResponse(): Response
     {
-        return Response::deny('Customers are added at the counter and by booking.');
+        return Response::deny('Use Add customer, which checks the number first.');
     }
 
     public static function getDeleteAuthorizationResponse(Model $record): Response

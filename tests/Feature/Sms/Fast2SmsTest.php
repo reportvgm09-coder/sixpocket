@@ -103,8 +103,7 @@ it('leaves the key out of the club PC installer', function () {
 
 it('has the text to register, and every setting, in the guide', function () {
     $guide = file_get_contents(base_path('docs/sms-setup.md'));
-    $minutes = config('sixpocket.members.code_minutes');
 
-    expect($guide)->toContain("```text\n{#numeric#} is your code to sign in to The Six Pocket. It works for {$minutes} minutes. Don't share it with anyone.\n```")
+    expect($guide)->toContain("```text\n{#numeric#} is your code to sign in to The Six Pocket. It works for 5 minutes. Don't share it with anyone.\n```")
         ->toContain('`SMS_API_KEY`')->toContain('`SMS_SENDER_ID`')->toContain('`SMS_MESSAGE_ID`')->toContain('php artisan sms:test');
 });

@@ -3,9 +3,11 @@
 namespace App\Hub;
 
 use App\Booking\BookingCode;
+use App\Members\SignInMember;
 use App\Models\CreditEntry;
 use App\Models\Expense;
 use App\Models\Hub;
+use App\Models\MemberLogin;
 use App\Models\Membership;
 use App\Sync\BookingMerge;
 use App\Sync\SyncRecorder;
@@ -79,9 +81,11 @@ final class ApplyPush
                             throw new RefusedRow($id, 'The PC can only send entries made at the counter.');
                         }
                         if ($table === 'memberships') {
-                            // The PC only adds plain members; what the website has stands.
+                            // The PC only adds plain members and gives new login codes; what else the website has stands.
                             if (! $stored) {
                                 SyncRow::apply($table, ['type' => Membership::MEMBER, 'credit' => false, 'ended_at' => null, 'ended_by' => null] + $row, true);
+                            } else {
+                                $this->applyLoginCode($stored, $row);
                             }
                         } elseif ($table === 'customers') {
                             $this->applyCustomer($hub, $row);
@@ -100,6 +104,26 @@ final class ApplyPush
 
             return ['applied_up_to' => $appliedUpTo, 'recoded' => array_values($recoded)];
         });
+    }
+
+    /**
+     * A login code staff gave on the PC replaces an older one, here too:
+     * the member is signed out everywhere and may try again at once.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function applyLoginCode(object $stored, array $row): void
+    {
+        $made = $row['code_made_at'] ?? null;
+        if (empty($row['code_hash']) || ! is_string($made) || ($stored->code_made_at !== null && $made <= $stored->code_made_at)) {
+            return;
+        }
+
+        DB::table('memberships')->where('id', $stored->id)->update(['code_hash' => $row['code_hash'], 'code_made_at' => $made]);
+        MemberLogin::where('membership_id', $stored->id)->delete();
+        if ($phone = DB::table('customers')->where('id', $stored->customer_id)->value('phone')) {
+            SignInMember::forgetTries($phone);
+        }
     }
 
     /**

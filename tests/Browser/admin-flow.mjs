@@ -86,8 +86,8 @@ try {
     await owner.getByText('Saved').first().waitFor({ timeout: 10000 });
     ok('Pool price changed to ₹200');
 
-    await owner.goto(base + '/', { waitUntil: 'networkidle' });
-    check((await owner.content()).includes('Pool ₹200/hr'), 'the homepage shows Pool ₹200/hr');
+    await owner.goto(base + '/book', { waitUntil: 'networkidle' });
+    check((await owner.locator('.rc', { hasText: 'Pool 1' }).textContent()).includes('₹200'), 'the homepage shows Pool ₹200/hr');
 
     await owner.goto(base + '/admin/takings', { waitUntil: 'networkidle' });
     check((await owner.textContent('body')).includes('Takings minus expenses'), 'Takings opens');

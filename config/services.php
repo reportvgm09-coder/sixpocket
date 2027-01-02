@@ -35,7 +35,7 @@ return [
         ],
     ],
 
-    // Fast2SMS, for login codes: see docs/sms-setup.md
+    // Fast2SMS, not used for now: see docs/sms-setup.md
     'sms' => [
         'key' => env('SMS_API_KEY'),
         'sender_id' => env('SMS_SENDER_ID'),

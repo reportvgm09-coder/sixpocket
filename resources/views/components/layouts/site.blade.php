@@ -13,6 +13,20 @@
     @if ($description)
         <meta name="description" content="{{ $description }}">
     @endif
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="The Six Pocket">
+    <meta property="og:title" content="{{ $title }}">
+    @if ($description)
+        <meta property="og:description" content="{{ $description }}">
+    @endif
+    <meta property="og:image" content="{{ asset('images/share.jpg') }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="The Six Pocket: see what's free, grab it.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
+    <link rel="icon" href="{{ asset('images/icon.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ asset('images/icon-180.png') }}">
     {{ $head ?? '' }}
     @vite('resources/css/site.css')
     @stack('scripts')

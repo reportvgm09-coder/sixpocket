@@ -41,7 +41,9 @@ final class CreateBooking
             throw BookingException::invalid('name', 'Enter your name (2 to 40 letters).');
         }
         $phone = IndianMobile::normalize($r->phone)
-            ?? throw BookingException::invalid('phone', 'Enter a 10-digit mobile number.');
+            ?? throw BookingException::invalid('phone', strlen((string) preg_replace('/\D/', '', $r->phone)) === 10
+                ? 'Check the number. Indian mobile numbers start with 6, 7, 8 or 9.'
+                : 'Enter a 10-digit mobile number.');
         if (! in_array($r->minutes, Availability::durationsFor(PHP_INT_MAX), true)) {
             throw BookingException::invalid('minutes', 'Pick one of the lengths shown.');
         }

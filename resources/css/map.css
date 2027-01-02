@@ -2,12 +2,12 @@
 
 /* ---------- 3D map (no 3D library: CSS transforms and baked images) ---------- */
 .map { position: relative; height: 412px; perspective: 1600px; perspective-origin: 50% 0%; touch-action: pan-y; margin-top: 2px; }
-.map-wrap { position: absolute; left: 50%; top: 52%; width: 0; height: 0; transform-style: preserve-3d; }
+.map-wrap { position: absolute; left: calc(50% + 32px); top: 52%; width: 0; height: 0; transform-style: preserve-3d; }
 .floor {
     --fx: 50deg;
-    --fz: -11deg;
+    --fz: 22deg; /* seen from the right, so the PS5 bays on the left wall are in view; site.js moves it */
     position: absolute; width: 330px; height: 540px; left: -165px; top: -270px; transform-style: preserve-3d;
-    transform: scale(0.7) rotateX(var(--fx)) rotateZ(var(--fz));
+    transform: scale(0.6) rotateX(var(--fx)) rotateZ(var(--fz));
     background:
         linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px) 0 0 / 30px 30px,
         linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px) 0 0 / 30px 30px,
@@ -126,13 +126,14 @@
 .olab::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 18px; background: linear-gradient(rgba(255, 255, 255, 0.4), transparent); }
 .olab.sel { border-color: var(--pink); background: #1d0812; }
 .olab.plain { background: rgba(30, 30, 36, 0.88); color: #bdbdc6; font-weight: 600; font-size: 12px; height: 24px; pointer-events: none; }
-.olab.ent { color: #fff; background: var(--pink); border-color: var(--pink); }
+.olab.ent { color: #fff; background: var(--pink-btn); border-color: var(--pink-btn); }
 .olab.side { transform-origin: 100% 50%; }
 .olab.side::after { left: 100%; top: 50%; width: 12px; height: 1px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.08)); }
 .olab.below { transform-origin: 50% 0; }
 .olab.below::after { top: auto; bottom: 100%; height: 9px; background: linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.45)); }
 .man { position: absolute; left: 0; top: 0; z-index: 1; transform-origin: 0 0; background-repeat: no-repeat; pointer-events: none; will-change: transform; transition: opacity 0.3s; }
 .man.shot { background-image: url('../images/man-shot.webp'); }
+.man.shot.tight { background-image: url('../images/man-shot-tight.webp'); } /* feet together, for a narrow gap between two tables */
 .man.sitside { background-image: url('../images/man-sitside.webp'); }
 .man.sitback { background-image: url('../images/man-sitback.webp'); }
 .olab.dim, .man.dim { opacity: 0.18; }

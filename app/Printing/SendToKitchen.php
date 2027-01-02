@@ -35,7 +35,9 @@ final class SendToKitchen
                 throw new CounterException('Choose a kitchen printer first.');
             }
 
-            $items = array_map(fn (array $u) => ['qty' => $u['qty'], 'name' => $u['line']->description], $unsent);
+            // The same item for two players is one row to make.
+            $items = collect($unsent)->groupBy(fn (array $u) => $u['line']->description)
+                ->map(fn ($same, string $name) => ['qty' => $same->sum('qty'), 'name' => $name])->values()->all();
             foreach ($unsent as ['line' => $line]) {
                 $line->update(['sent_qty' => $line->qty]);
             }

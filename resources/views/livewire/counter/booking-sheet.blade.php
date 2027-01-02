@@ -9,7 +9,7 @@
 <div class="sheet-body">
     <dl class="facts">
         @if ($justBookedId === $booking->id)
-            <div><dt>Code</dt><dd><strong>{{ $booking->code }}</strong> Tell the caller: they give it when they come.</dd></div>
+            <div><dt>Code</dt><dd><strong>{{ $booking->code }}</strong><small class="facts-hint">Tell the caller: they give it when they come.</small></dd></div>
         @endif
         <div><dt>Table</dt><dd>{{ $row['station'] }}</dd></div>
         <div><dt>Time</dt><dd>{{ $booking->starts_at->format('D j M') }} · {{ BookingDetails::timeRange($booking->starts_at, $booking->ends_at) }} ({{ BookingDetails::duration($booking->minutes()) }})</dd></div>

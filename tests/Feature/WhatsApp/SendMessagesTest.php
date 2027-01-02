@@ -211,9 +211,9 @@ it('tells an online customer at once, without keeping them waiting', function ()
 
 it('says on the site and the counter that messages go out, only when they do', function () {
     $line = 'We’ll send your booking details on WhatsApp.';
-    $this->get('/')->assertSee($line);
+    $this->get('/book')->assertSee($line);
     $this->wa->ready = false;
-    $this->get('/')->assertDontSee($line);
+    $this->get('/book')->assertDontSee($line);
 
     $this->actingAs($this->staff);
     Livewire\Livewire::test(Counter::class)->call('openPhone')->assertSee('Send on WhatsApp');

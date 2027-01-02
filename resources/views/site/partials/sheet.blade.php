@@ -48,13 +48,13 @@
         <p class="as-member" id="asMember" hidden>Booking as <b id="memberName"></b></p>
         <label class="field" id="fPhone">
             <span>Mobile number</span>
-            <div class="inp"><em>+91</em><input id="ph" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16" placeholder="98765 43210"></div>
-            <p class="err" role="alert" hidden></p>
+            <div class="inp"><em>+91</em><input id="ph" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16" placeholder="98765 43210" aria-describedby="phErr"></div>
+            <p class="err" id="phErr" role="alert" hidden></p>
         </label>
         <label class="field" id="fName">
             <span>Your name <i>optional</i></span>
-            <div class="inp"><input id="nm" name="name" autocomplete="name" maxlength="40" placeholder="So we can call you by name"></div>
-            <p class="err" role="alert" hidden></p>
+            <div class="inp"><input id="nm" name="name" autocomplete="name" maxlength="40" placeholder="So we can call you by name" aria-describedby="nmErr"></div>
+            <p class="err" id="nmErr" role="alert" hidden></p>
         </label>
         <label class="hp" aria-hidden="true">Website <input id="website" name="website" tabindex="-1" autocomplete="off"></label>
         <div class="note"><svg width="18" height="18" aria-hidden="true"><use href="#i-shield"/></svg><span>No sign-up and no advance payment. You pay at the club after you play.</span></div>
@@ -86,5 +86,10 @@
     <div class="sh-foot" id="shFoot">
         <div class="sum"><b id="sumP"></b><small id="sumT"></small></div>
         <button type="button" class="btn btn-pink" id="next">Continue</button>
+        <div class="pot" id="pot" hidden>
+            <span class="pot-hint" role="status">Slide to confirm</span>
+            <button type="button" class="pocket" id="pocket" aria-label="Confirm booking"></button>
+            <span class="ball8" aria-hidden="true"><i><b>8</b></i></span>
+        </div>
     </div>
 </section>

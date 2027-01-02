@@ -1,6 +1,6 @@
 # Setting up WhatsApp
 
-This turns on booking messages on the website. It's optional: until it's done, no messages are sent and booking works as usual. Login codes for members go by SMS instead: see `docs/sms-setup.md`.
+This turns on booking messages on the website. It's optional: until it's done, no messages are sent and booking works as usual. Member login doesn't need it.
 
 The website must be live at `https://www.sixpocket.in` before step 5.
 

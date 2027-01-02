@@ -36,7 +36,7 @@ it('adds an item with a photo, shown on the menu page', function () {
         ->and($item->photo_path)->toEndWith('.webp');
     expect(array_slice(getimagesize(Storage::disk('public')->path($item->photo_path)), 0, 2))->toBe([800, 600]);
     $this->get('/menu')->assertSee('Masala chai')->assertSee(basename($item->photo_path));
-    $this->get('/')->assertSee(basename($item->photo_path));
+    $this->get('/book')->assertSee(basename($item->photo_path));
 });
 
 it('shrinks a photo to 800 pixels wide as WebP, and leaves a small one its size', function () {

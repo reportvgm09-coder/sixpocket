@@ -25,6 +25,7 @@ use App\Counter\MoveSession;
 use App\Counter\OpenCafeBill;
 use App\Counter\PayOutCash;
 use App\Counter\SetExpectedEnd;
+use App\Counter\SplitByPlayer;
 use App\Counter\SwitchPlayers;
 use App\Counter\UnblockStation;
 use App\Counter\UndoPayOut;
@@ -43,7 +44,9 @@ use App\Livewire\Concerns\AsksClubPc;
 use App\Livewire\Concerns\ClosesMatches;
 use App\Livewire\Concerns\ManagesLights;
 use App\Livewire\Concerns\StartsMatches;
+use App\Members\AddCustomer;
 use App\Members\MakeMember;
+use App\Members\NewLoginCode;
 use App\Models\Bill;
 use App\Models\Booking;
 use App\Models\Club;
@@ -54,8 +57,10 @@ use App\Models\ExpenseCategory;
 use App\Models\KitchenSlip;
 use App\Models\Membership;
 use App\Models\MenuCategory;
+use App\Models\MenuItem;
 use App\Models\Payment;
 use App\Models\PlaySession;
+use App\Models\SessionPlayer;
 use App\Models\Station;
 use App\Models\User;
 use App\Printing\Kitchen;
@@ -149,6 +154,11 @@ class Counter extends Component
     public string $phoneToken = '';
 
     // Bill sheet
+
+    /** The café item waiting to hear which player it is for. */
+    #[Locked]
+    public ?int $askItemId = null;
+
     public string $discountType = 'amount';
 
     public string $discountValue = '';
@@ -187,7 +197,17 @@ class Counter extends Component
 
     public string $customerSearch = '';
 
+    // Add customer sheet
+    public string $newName = '';
+
+    public string $newPhone = '';
+
+    public bool $newMember = false;
+
     public string $memberName = '';
+
+    /** A login code just given, until their sheet is closed: it can't be read again. */
+    public ?string $memberCode = null;
 
     public string $repayRupees = '';
 
@@ -399,12 +419,36 @@ class Counter extends Component
         $this->reset('customerSearch');
     }
 
+    /** What was searched for, and not found, is most likely who to add. */
+    public function openAddCustomer(): void
+    {
+        $typed = trim($this->customerSearch);
+        $this->open('add-customer');
+        $this->reset('newName', 'newPhone', 'newMember');
+        if ($typed !== '' && $this->people() === []) {
+            preg_match('/^[\d\s+\-()]+$/', $typed) ? $this->newPhone = $typed : $this->newName = mb_substr($typed, 0, 40);
+        }
+    }
+
+    public function addCustomer(): void
+    {
+        $this->attempt(function () {
+            $result = app(AddCustomer::class)->handle($this->club(), $this->newName, $this->newPhone, $this->newMember, $this->user());
+            $this->openCustomer($result['customer']->id);
+            $this->memberCode = $result['newCode'];
+            $this->reset('newName', 'newPhone', 'newMember');
+            $result['added']
+                ? $this->toast($result['customer']->name.' added.')
+                : $this->toast('That number is already here: '.$result['customer']->displayName().'. Nothing was changed.', 'error');
+        });
+    }
+
     public function openCustomer(int $id): void
     {
         $customer = Customer::findOrFail($id);
         $this->open('customer');
         $this->customerId = $customer->id;
-        $this->reset('memberName');
+        $this->reset('memberName', 'memberCode');
         $this->reset('repayRupees');
         $this->repayToken = strtolower((string) Str::ulid());
     }
@@ -589,7 +633,55 @@ class Counter extends Component
 
     public function addItem(int $menuItemId): void
     {
+        if ($this->playersToAsk($this->bill($this->billId))->isNotEmpty()) {
+            $this->askItemId = $menuItemId;
+
+            return;
+        }
         $this->perform('add_item', ['bill_id' => $this->billId, 'item_id' => $menuItemId], 'say');
+    }
+
+    /** Adds the item just asked about: for one player, or shared when null. */
+    public function addItemFor(?string $playerId = null): void
+    {
+        if ($this->askItemId === null) {
+            return;
+        }
+        $itemId = $this->askItemId;
+        $this->askItemId = null;
+        $this->perform('add_item', ['bill_id' => $this->billId, 'item_id' => $itemId, 'player_id' => $playerId], 'say');
+    }
+
+    public function cancelAddItem(): void
+    {
+        $this->askItemId = null;
+    }
+
+    /**
+     * The players a café item could be for, when there is a choice: on an open
+     * table, until one of them is chosen to pay it all. Non-members are just
+     * Player 1 and Player 2.
+     *
+     * @return Collection<int, array{id: string, name: string, team: ?string}>
+     */
+    private function playersToAsk(Bill $bill): Collection
+    {
+        if (! $bill->isOpen() || $bill->split_from_id !== null || $this->chosenBillId === $bill->id) {
+            return collect();
+        }
+        $session = $bill->sessions()->latest('id')->first();
+        if (! $session) {
+            return collect();
+        }
+        if ($session->match_kind !== PlaySession::MEMBERS) {
+            return collect(SplitByPlayer::session($bill) ? ['1', '2'] : [])->map(fn (string $n) => ['id' => $n, 'name' => "Player {$n}", 'team' => null]);
+        }
+        $players = $this->billPlayers($bill);
+        $names = self::playerNames($players);
+
+        return $players->count() > 1
+            ? $players->map(fn (SessionPlayer $p) => ['id' => $p->id, 'name' => $names[$p->id], 'team' => $p->team])
+            : collect();
     }
 
     public function removeItem(string $lineId): void
@@ -703,9 +795,19 @@ class Counter extends Component
         $customer = Customer::findOrFail($this->customerId);
 
         $this->attempt(function () use ($customer) {
-            app(MakeMember::class)->handle($this->club(), $customer, $this->user(), $this->memberName);
+            $this->memberCode = app(MakeMember::class)->handle($this->club(), $customer, $this->user(), $this->memberName)->newCode;
             $this->reset('memberName');
             $this->toast($customer->fresh()->name.' is a member now.');
+        });
+    }
+
+    public function newLoginCode(): void
+    {
+        $customer = Customer::findOrFail($this->customerId);
+
+        $this->attempt(function () use ($customer) {
+            $this->memberCode = app(NewLoginCode::class)->handle($this->club(), $customer, $this->user());
+            $this->toast('New login code made.');
         });
     }
 
@@ -945,13 +1047,21 @@ class Counter extends Component
         }
 
         $summary = BillSummary::for($bill, $now);
+        $ask = $this->playersToAsk($bill);
+        $askItem = $this->askItemId && $ask->isNotEmpty() ? MenuItem::where('club_id', $bill->club_id)->find($this->askItemId) : null;
 
         return [
             'bill' => $bill,
+            'playerNames' => self::playerNames($this->billPlayers($bill)),
+            'askPlayers' => $ask,
+            'askItem' => $askItem,
             // Only a member has an account, and only up to the limit.
             'methods' => Arr::except(Payment::METHODS, 'credit'),
             'account' => $this->accountFor($bill, $summary['total_paise']),
             'needsPayers' => $this->needsPayers($bill),
+            // Two non-members, stopped: one bill, or what each would pay.
+            'byPlayer' => $bill->isOpen() && $bill->split_from_id === null && ! $summary['running'] && $summary['total_paise'] ? SplitByPlayer::preview($bill) : null,
+            'asOne' => $this->chosenBillId === $bill->id,
             'membersMatch' => $bill->sessions->contains('match_kind', PlaySession::MEMBERS),
             'kitchen' => $this->kitchenData($bill),
             'customerLine' => $bill->customer ? app(Customers::class)->summary($this->club(), $bill->customer) : null,
@@ -1075,6 +1185,7 @@ class Counter extends Component
         $this->justBookedId = null;
         $this->customerId = null;
         $this->kitchenNote = '';
+        $this->askItemId = null;
     }
 
     private function station(?int $id): Station

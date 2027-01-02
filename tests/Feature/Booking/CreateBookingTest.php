@@ -147,7 +147,7 @@ it('checks the name, number, duration and time', function (array $with, string $
     'one-letter name' => [['name' => ' R '], 'name', 'Enter your name (2 to 40 letters).'],
     'long name' => [['name' => str_repeat('a', 41)], 'name', 'Enter your name (2 to 40 letters).'],
     'short number' => [['phone' => '12345'], 'phone', 'Enter a 10-digit mobile number.'],
-    'landline-like number' => [['phone' => '22 2345 6789'], 'phone', 'Enter a 10-digit mobile number.'],
+    'landline-like number' => [['phone' => '22 2345 6789'], 'phone', 'Check the number. Indian mobile numbers start with 6, 7, 8 or 9.'],
     '45 minutes' => [['minutes' => 45], 'minutes', 'Pick one of the lengths shown.'],
     'off the half hour' => [['at' => '2026-12-10 21:15'], 'time', 'Pick one of the times shown.'],
     'before opening' => [['date' => '2026-12-11', 'at' => '2026-12-11 10:00', 'minutes' => 60], 'time', 'Pick one of the times shown.'],

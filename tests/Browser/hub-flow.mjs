@@ -114,7 +114,7 @@ async function main() {
         const phone = await page(browser, { width: 390, height: 844 });
 
         step('0. The website');
-        await phone.goto(site + '/', { waitUntil: 'networkidle' });
+        await phone.goto(site + '/book', { waitUntil: 'networkidle' });
         const data = await phone.evaluate(() => JSON.parse(document.getElementById('sp-data').textContent));
         const stations = (function find(o) {
             if (Array.isArray(o) && o.length && o[0] && o[0].name && o[0].id) return o;
@@ -155,7 +155,7 @@ async function main() {
 
         step('4. Online booking for Pool 2 tomorrow');
         const before = await pcTimes(counter, 'Pool 2', 'Tomorrow');
-        await phone.goto(site + '/', { waitUntil: 'networkidle' });
+        await phone.goto(site + '/book', { waitUntil: 'networkidle' });
         await phone.locator('.olab', { hasText: 'Pool 2' }).click();
         await phone.waitForSelector('body.sheet-open');
         const [today, tomorrow] = await phone.$$eval('#dates button', (bs) => bs.map((b) => b.dataset.d));
@@ -171,7 +171,7 @@ async function main() {
         await phone.waitForSelector('#p2:not([hidden])');
         await phone.fill('#nm', 'Hub Flow');
         await phone.fill('#ph', '9' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0'));
-        await phone.click('#next');
+        await phone.click('#pocket');
         await phone.waitForSelector('#p3:not([hidden])', { timeout: 10000 });
         const booking = (await phone.textContent('#doneCode')).trim();
         const booked = Date.now();

@@ -70,7 +70,7 @@ async function weigh(page) {
             // redirects and aborted requests have no body
         }
     });
-    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.goto(base + '/book', { waitUntil: 'networkidle' });
     await page.waitForTimeout(600);
     return sizes.reduce((a, b) => a + b, 0);
 }
@@ -94,6 +94,19 @@ async function details(page, name) {
     await page.fill('#ph', phone());
 }
 
+/** Slides the 8-ball into the pocket. */
+async function slide(page) {
+    const mid = async (sel) => {
+        const b = await page.locator(sel).boundingBox();
+        return [b.x + b.width / 2, b.y + b.height / 2];
+    };
+    const [from, to] = [await mid('.ball8'), await mid('#pocket')];
+    await page.mouse.move(...from);
+    await page.mouse.down();
+    await page.mouse.move(...to, { steps: 12 });
+    await page.mouse.up();
+}
+
 async function snap(page, size, what) {
     if (shots) {
         await page.screenshot({ path: `${shots}/${size.name}-${what}.png` });
@@ -113,7 +126,7 @@ async function run(browser, size) {
 
     // the second page opens first and has the same time on screen
     const second = await open(browser, size);
-    await second.goto(base + '/', { waitUntil: 'networkidle' });
+    await second.goto(base + '/book', { waitUntil: 'networkidle' });
 
     const at1 = await pickFirstTime(first);
     await snap(first, size, '2-pick');
@@ -124,7 +137,7 @@ async function run(browser, size) {
     await snap(first, size, '3-details');
     await details(second, 'Second Try');
 
-    await first.click('#next');
+    await slide(first);
     await first.waitForSelector('#p3:not([hidden])', { timeout: 10000 });
     const code = (await first.textContent('#doneCode')).trim();
     /^SP-[2-9A-HJKMNP-Z]{4}$/.test(code) ? ok(`booked ${code}`) : fail(`no booking code, got "${code}"`);
@@ -132,7 +145,7 @@ async function run(browser, size) {
     await snap(first, size, '4-booked');
 
     second.expected422 = true;
-    await second.click('#next');
+    await second.click('#pocket'); // a tap on the pocket pots it too
     await second.waitForSelector('#notice:not([hidden])', { timeout: 10000 });
     const notice = (await second.textContent('#notice')).trim();
     notice === TAKEN ? ok('second page told the time was taken') : fail(`second page said "${notice}"`);

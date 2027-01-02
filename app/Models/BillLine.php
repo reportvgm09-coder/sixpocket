@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    'bill_id', 'type', 'description', 'session_segment_id', 'menu_item_id', 'qty', 'sent_qty', 'unit_paise', 'total_paise',
+    'bill_id', 'type', 'description', 'session_segment_id', 'menu_item_id', 'session_player_id', 'qty', 'sent_qty', 'unit_paise', 'total_paise',
     'minutes', 'tax_category_id', 'discount_share_paise', 'tax_rate_bp', 'hsn_sac', 'taxable_paise', 'cgst_paise', 'sgst_paise',
 ])]
 class BillLine extends Model

@@ -14,6 +14,12 @@ export const MAN = {
     sitBack: { fw: 104, fh: 281, n: 4, ax: 52.9, ay: 255.0, ppc: 1.5 },
 };
 
+// the player was drawn in a room turned 11 degrees left, where his cue points this much up the screen
+const DRAWN = 7;
+
+// below this line of the picture there are only legs, which a table can hide
+const LEGS = 121;
+
 // the cue tip at address, in cm from the anchor
 export const TIP = { ahead: 93.5, side: -4.7 };
 
@@ -48,7 +54,7 @@ timeline('sit', [[0, 520], [1, 520], [2, 520], [3, 520]]);
  * Returns the actor, also pushed onto list.
  */
 export function mount(stEl, ovlEl, list, o) {
-    const a = { id: o.id, kind: o.kind, ppc: o.ppc, tl: o.tl, off: o.off || 0, tilt: o.tilt || 0, f: -1, ph: 0 };
+    const a = { id: o.id, kind: o.kind, ppc: o.ppc, tl: o.tl, off: o.off || 0, lean: o.lean || false, f: -1, ph: 0 };
     const labAnchor = stEl.querySelector('[data-a="lab"]');
     if (o.lab && labAnchor) {
         a.labAnc = labAnchor;
@@ -63,6 +69,8 @@ export function mount(stEl, ovlEl, list, o) {
         ovlEl.appendChild(a.lab);
         a.side = /\bside\b/.test(o.labCls || '');
         a.below = /\bbelow\b/.test(o.labCls || '');
+        a.front = /\bfront\b/.test(o.labCls || '');
+        a.high = /\bhigh\b/.test(o.labCls || '');
     }
     const bb = stEl.querySelector('[data-a="bb"]');
     if (bb) {
@@ -75,8 +83,10 @@ export function mount(stEl, ovlEl, list, o) {
         const M = MAN[o.kind];
         a.m0 = m0;
         a.m1 = stEl.querySelector('[data-a="m1"]');
+        a.e0 = stEl.querySelector('[data-a="e0"]');
+        a.e1 = stEl.querySelector('[data-a="e1"]');
         a.man = document.createElement('div');
-        a.man.className = 'man ' + o.kind.toLowerCase();
+        a.man.className = 'man ' + o.kind.toLowerCase() + (o.tight ? ' tight' : '');
         a.man.style.width = M.fw + 'px';
         a.man.style.height = M.fh + 'px';
         ovlEl.appendChild(a.man);
@@ -117,6 +127,25 @@ function resetBall(a) {
     );
 }
 
+/** Cuts off the part of the legs that is behind the table's near edge (e0 to e1, on screen). */
+function behind(M, k, tilt, p0, e0, e1) {
+    const [sin, cos] = [Math.sin((-tilt * Math.PI) / 180), Math.cos((-tilt * Math.PI) / 180)];
+    // a point on the screen, in the picture's own pixels
+    const at = (p) => {
+        const [x, y] = [(p.left - p0.left) / k, (p.top - p0.top) / k];
+        return [x * cos - y * sin + M.ax, x * sin + y * cos + M.ay];
+    };
+    const [[x0, y0], [x1, y1]] = [at(e0), at(e1)];
+    if (Math.abs(y1 - y0) < 1) {
+        return 'none';
+    }
+    const edge = (y) => x0 + ((y - y0) * (x1 - x0)) / (y1 - y0);
+    const [top, end] = [edge(LEGS), edge(M.fh)];
+    const left = Math.min(0, end) - 1;
+    const points = [[left, 0], [M.fw, 0], [M.fw, LEGS], [top, LEGS], [end, M.fh], [left, M.fh]];
+    return `polygon(${points.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(',')})`;
+}
+
 /** Places labels and players from their anchors, and steps the animation. */
 export function place(ovlEl, list, t) {
     if (!list.length) {
@@ -124,16 +153,19 @@ export function place(ovlEl, list, t) {
     }
     const o = ovlEl.getBoundingClientRect();
     // read every rectangle first, then write, so the browser lays out once
-    const rects = list.map((a) => [a.labAnc?.getBoundingClientRect(), a.m0?.getBoundingClientRect(), a.m1?.getBoundingClientRect()]);
+    const rects = list.map((a) => [a.labAnc?.getBoundingClientRect(), a.m0?.getBoundingClientRect(), a.m1?.getBoundingClientRect(), a.high ? [a.lab.offsetWidth, a.lab.offsetHeight] : null, a.e0?.getBoundingClientRect(), a.e1?.getBoundingClientRect()]);
     list.forEach((a, i) => {
-        const [l, p0, p1] = rects[i];
+        const [l, p0, p1, size, e0, e1] = rects[i];
         const sc = a.lab?.classList.contains('sel') ? ' scale(1.1)' : '';
         if (l) {
             a.lab.style.transform = a.side
                 ? `translate(${(l.left - o.left - 12).toFixed(1)}px,${(l.top - o.top).toFixed(1)}px) translate(-100%,-50%)${sc}`
+                : a.front
+                  ? `translate(${(l.left - o.left).toFixed(1)}px,${(l.top - o.top - (a.high && o.width < 700 ? 32 : 0)).toFixed(1)}px) translate(-50%,-50%)${sc}`
                 : a.below
                   ? `translate(${(l.left - o.left).toFixed(1)}px,${(l.top - o.top + 9).toFixed(1)}px) translate(-50%,0)${sc}`
-                  : `translate(${(l.left - o.left).toFixed(1)}px,${(l.top - o.top - 18).toFixed(1)}px) translate(-50%,-100%)${sc}`;
+                  // a raised name is the outermost one: it never leaves the map's left edge
+                  : `translate(${(size ? Math.max(l.left - o.left, size[0] / 2 + 6) : l.left - o.left).toFixed(1)}px,${(l.top - o.top - 18 - (size ? size[1] + 5 : 0)).toFixed(1)}px) translate(-50%,-100%)${sc}`;
         }
         if (!p0 && !a.bb) {
             return;
@@ -141,7 +173,11 @@ export function place(ovlEl, list, t) {
         const M = MAN[a.kind];
         if (p0) {
             const k = (Math.hypot(p1.left - p0.left, p1.top - p0.top) / 40) * (a.ppc / M.ppc);
-            a.man.style.transform = `translate(${(p0.left - o.left).toFixed(1)}px,${(p0.top - o.top).toFixed(1)}px) rotate(${a.tilt}deg) scale(${k.toFixed(4)}) translate(${-M.ax}px,${-M.ay}px)`;
+            const tilt = a.lean ? (Math.atan2(p1.top - p0.top, p1.left - p0.left) * 180) / Math.PI + DRAWN : 0;
+            a.man.style.transform = `translate(${(p0.left - o.left).toFixed(1)}px,${(p0.top - o.top).toFixed(1)}px) rotate(${tilt.toFixed(1)}deg) scale(${k.toFixed(4)}) translate(${-M.ax}px,${-M.ay}px)`;
+            if (e0) {
+                a.man.style.clipPath = behind(M, k, tilt, p0, e0, e1);
+            }
         }
         const tl = TL[a.tl];
         const ph = reduce ? 0 : (t + a.off) % tl.len;

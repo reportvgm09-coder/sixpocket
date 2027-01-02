@@ -51,7 +51,7 @@
                 <p class="cancel-note">{{ $cancelNote }}</p>
             @endif
 
-            <a class="again" href="{{ url('/') }}">Book another table <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="again" href="{{ route('home') }}">Book another table <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
         </main>
     </div>
 </x-layouts.site>

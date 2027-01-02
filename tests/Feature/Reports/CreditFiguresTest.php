@@ -9,7 +9,6 @@ use App\Credit\WriteOff;
 use App\Models\Club;
 use App\Reports\DayRange;
 use App\Reports\TakingsReport;
-use App\Reports\TodaySummary;
 use Illuminate\Support\Carbon;
 
 beforeEach(function () {
@@ -62,11 +61,10 @@ it('counts a repayment taken at 12:30 AM with the night before', function () {
     expect(days('2026-12-10', '2026-12-10')['totals']['collected']['cash'])->toBe(20000);
 });
 
-it('shows on Home what the club is owed, and on Takings what was collected', function () {
+it('shows on Takings what was collected and what the club is owed', function () {
     creditBill();
     app(TakeRepayment::class)->handle($this->club, $this->ravi, 5000, 'cash', $this->owner);
 
-    expect(TodaySummary::for($this->club, now()))->owed_paise->toBe(45000)->owed_count->toBe(1);
-    $this->get('/admin')->assertSee('Owed to the club ₹450 · 1 person');
-    $this->get('/admin/takings')->assertSee('On credit')->assertSee('Credit collected')->assertSee('Written off');
+    $this->get('/admin/takings')->assertSee('On credit')->assertSee('Credit collected')->assertSee('Written off')
+        ->assertSee('Owed to the club now ₹450 · 1 person');
 });

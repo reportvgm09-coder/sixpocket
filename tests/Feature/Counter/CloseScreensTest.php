@@ -158,7 +158,7 @@ it('takes a non-members bill to the one who booked, on their account first if a 
     $session = PlaySession::sole();
     Carbon::setTestNow(now()->addHour());
     $page->call('openBill', $session->bill_id)->call('stop', $session->id)->assertSet('sheet', 'bill')
-        ->assertSee('Put on Arjun’s account')->assertSee('Cash')->call('pay', 'credit', 18000);
+        ->call('payAsOne')->assertSee('Put on Arjun’s account')->assertSee('Cash')->call('pay', 'credit', 18000);
 
     expect(Balance::of($this->club, $this->arjun))->toBe(18000);
 });

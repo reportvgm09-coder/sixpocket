@@ -10,7 +10,7 @@ use Filament\Pages\Dashboard;
 
 /**
  * The owner's first page: today at the club (admin design, 6). Refreshes
- * every 30 seconds.
+ * every 10 seconds.
  */
 class Home extends Dashboard
 {

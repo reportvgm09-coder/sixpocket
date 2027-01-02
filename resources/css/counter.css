@@ -28,6 +28,13 @@ body.staff {
     min-height: 64px;
 }
 
+@media (min-width: 900px) and (max-width: 1199px) {
+    .ctr-top { flex-wrap: nowrap; gap: 12px; }
+    .ctr-nav { flex-wrap: nowrap; gap: 6px; }
+    .ctr-nav .tb { padding: 0 11px; font-size: 14px; }
+    .ctr-nav .tb svg { display: none; }
+}
+
 .ctr-clock {
     display: flex;
     flex-direction: column;
@@ -42,6 +49,8 @@ body.staff {
     font-weight: 800;
     font-size: 26px;
     letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .ctr-clock span {
@@ -109,7 +118,11 @@ body.staff {
     font-weight: 600;
     font-size: 15px;
     white-space: nowrap;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
+
+.tb:hover { background: #24242c; border-color: rgba(255, 255, 255, 0.28); color: #fff; }
+.tb-quiet:hover { background: none; border-color: var(--line-2); }
 
 .tb svg {
     width: 20px;
@@ -145,16 +158,22 @@ body.staff {
 
 .ctr-stats {
     display: flex;
-    gap: 18px;
-    margin: 6px 0 16px;
-    color: var(--muted);
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 6px 0 14px;
     font-size: 14px;
+    font-weight: 600;
 }
 
 .stat {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 17px;
+    border: 1px solid var(--line);
+    background: var(--ink-2);
 }
 
 .stat i {
@@ -454,13 +473,19 @@ body.staff {
     pointer-events: none;
 }
 
+@media (hover: hover) {
+    .btn:hover { filter: brightness(1.1); }
+    .btn-ghost:hover { border-color: rgba(255, 255, 255, 0.3); }
+    .card.is-free:hover { border-color: rgba(46, 229, 157, 0.35); }
+}
+
 .btn-go {
     background: var(--free);
     color: #04130c;
 }
 
 .btn-stop {
-    background: var(--pink);
+    background: var(--pink-btn);
     color: #fff;
     box-shadow: 0 10px 26px -12px var(--pink-glow);
 }
@@ -659,6 +684,19 @@ a.btn {
     text-align: center;
     padding: 10px 0;
 }
+
+/* which player a café item is for */
+.ask-who { font-size: 17px; }
+.ask-who small { color: var(--muted); font-size: 14px; }
+.ask-players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ask-players .btn { flex-direction: column; gap: 0; min-width: 0; min-height: 60px; border-color: var(--pink); }
+.ask-players .btn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask-players .btn small { color: var(--muted); font-size: 12px; font-weight: 500; }
+.how-paid { display: flex; flex-direction: column; gap: 10px; }
+.how-paid .btn { flex-direction: column; gap: 2px; min-height: 64px; }
+.how-paid .btn small { font-size: 14px; font-weight: 500; opacity: 0.8; }
+.item.is-asked { border-color: var(--pink); box-shadow: 0 0 0 1px var(--pink); }
+.line-desc .line-for { color: var(--pink-2); font-weight: 600; }
 
 /* ---------- form parts ---------- */
 .group {
@@ -1110,6 +1148,8 @@ select.inp + .btn {
     text-align: left;
 }
 
+.sheet-body > .bk-row { margin-bottom: -8px; } /* the sheet spaces its parts 18px apart; rows of one list sit closer */
+
 .bk-row.is-cancelled,
 .bk-row.is-no_show,
 .bk-row.is-completed {
@@ -1145,6 +1185,9 @@ select.inp + .btn {
 .bk-row .flag {
     font-size: 12px;
 }
+
+.facts-hint { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; font-weight: 400; }
+.facts .link { margin-left: 0; }
 
 .facts {
     display: grid;
@@ -1396,7 +1439,9 @@ select.inp + .btn {
 .inp-date {
     width: auto;
     flex: 1;
-    min-width: 150px;
+    min-width: 158px;
+    padding: 0 10px;
+    font-size: 15px;
     color-scheme: dark;
 }
 
@@ -1604,13 +1649,16 @@ small.payer-how { display: block; margin-left: 36px; }
 .asking i { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; border-radius: 50%; animation: asking 0.8s linear infinite; }
 @keyframes asking { to { transform: rotate(1turn); } }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+/* the button just pressed, while its answer is on the way (Livewire sets data-loading) */
+.btn[data-loading], .tb[data-loading], .seg-btn[data-loading], .item[data-loading], .bk-row[data-loading], .kind[data-loading], .pick[data-loading] { opacity: 1; filter: none; animation: working 0.9s 0.15s ease-in-out infinite; }
+@keyframes working { 50% { opacity: 0.45; } }
 
 /* ---------- 3D floor map ---------- */
 [x-cloak] { display: none !important; }
 .ctr-floor { position: relative; }
 .floor-switch { position: absolute; right: 0; top: -46px; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--ink-3); font-size: 14px; font-weight: 600; }
 .ctr-floor .map { display: none; }
-.has-map .map { display: block; height: 74vw; min-height: 240px; margin: 0 0 14px; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; }
+.has-map .map { display: block; height: 62vw; min-height: 220px; margin: 0 0 14px; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; }
 /* ambient occlusion: --ao is the falloff of the soft dark shade where two surfaces meet */
 .map.turned { --ao: rgba(4, 2, 8, 0.72), rgba(4, 2, 8, 0.38) 28%, rgba(4, 2, 8, 0.14) 62%, rgba(4, 2, 8, 0); --fz: 0deg; perspective: none; touch-action: auto; }
 /* the camera, and the ACES filmic tone curve over what it sees (filter in counter.blade.php; counter-map.js drops it on a slow PC) */
@@ -1647,7 +1695,7 @@ small.payer-how { display: block; margin-left: 36px; }
 /* the doorway, painted on the back wall (whose face is drawn upside down) */
 .wall.back .f { background: linear-gradient(#4b1231, #1b1524) 173px 0 / 94px 50px no-repeat, linear-gradient(#fff, #fff) 170px 0 / 100px 53px no-repeat, radial-gradient(closest-side, rgba(250, 2, 107, 0.55), transparent) 140px -40px / 160px 120px no-repeat, linear-gradient(var(--pink) 0 2px, transparent 2px), linear-gradient(var(--ao)) 0 0 / 100% 26px no-repeat, linear-gradient(90deg, var(--ao)) 10px 0 / 40px 100% no-repeat, linear-gradient(270deg, var(--ao)) calc(100% - 10px) 0 / 40px 100% no-repeat, url('../images/noise-wall.svg'), linear-gradient(#544a60, #3b3445); }
 /* under the furniture: a wide soft shade, a darker middle, and a tight spot where each leg stands */
-.map.turned .st .shadow { inset: 4px; border-radius: 12px; background: rgba(4, 2, 8, 0.86); box-shadow: 0 0 12px 5px rgba(4, 2, 8, 0.7), 0 0 30px 14px rgba(4, 2, 8, 0.42); filter: none; }
+.map.turned .st .shadow { inset: 16px; border-radius: 12px; background: rgba(4, 2, 8, 0.66); box-shadow: 0 0 14px 12px rgba(4, 2, 8, 0.66), 0 0 30px 22px rgba(4, 2, 8, 0.34); filter: none; }
 .map.turned .st.tbl::before { content: ""; position: absolute; inset: -9px; background: radial-gradient(circle 17px at 18px 19px, var(--ao)), radial-gradient(circle 17px at calc(100% - 18px) 19px, var(--ao)), radial-gradient(circle 17px at 18px calc(100% - 19px), var(--ao)), radial-gradient(circle 17px at calc(100% - 18px) calc(100% - 19px), var(--ao)); transform: translateZ(0.5px); pointer-events: none; }
 .map.turned .cafe-bx .f { background: linear-gradient(var(--ao)) 0 0 / 100% 16px no-repeat, #24150c; }
 /* unlit tables stay darker than lit ones, but clear to see */
@@ -1659,7 +1707,7 @@ small.payer-how { display: block; margin-left: 36px; }
 .map.turned .st.snk .top { background-image: url('../images/snooker-top-v.webp'); border-radius: 9% / 5%; }
 .map.turned .st.sel .top { box-shadow: inset 0 0 0 4px var(--pink); }
 /* the lamp's light on the floor round a table in play: a box-shadow, so it stays dark underneath */
-.map.turned .st.tbl .glow { inset: 2px; border-radius: 14px; background: none; box-shadow: 0 0 18px 7px rgba(255, 226, 172, 0.5), 0 0 50px 26px rgba(255, 208, 135, 0.36), 0 0 90px 46px rgba(255, 196, 115, 0.2); }
+.map.turned .st.tbl .glow { inset: 2px; border-radius: 14px; background: none; box-shadow: 0 0 18px 7px rgba(255, 226, 172, 0.5), 0 0 50px 26px rgba(255, 208, 135, 0.36), 0 0 90px 46px rgba(255, 196, 115, 0.2); filter: blur(7px); /* or the light ends in a hard line under the table */ }
 /* and a PS5's screen light on the floor before it */
 .map.turned .st.ps .glow { inset: -6px -30px -16px; background: radial-gradient(56% 94% at 50% 0, rgba(140, 145, 255, 0.85), rgba(120, 110, 255, 0.34) 55%, transparent); border-radius: 0 0 50% 50%; }
 .map.turned .st.sel .glow { opacity: 1; }
@@ -1677,6 +1725,16 @@ small.payer-how { display: block; margin-left: 36px; }
 .map .olab.ent { height: 28px; font-size: 13px; }
 .map .olab em { font-style: normal; color: var(--pink-2); }
 .map .olab em.booked { color: var(--soon); }
+.map .olab em.free { color: var(--free); }
+.map .olab em { font-variant-numeric: tabular-nums; }
+.map .olab { transition: border-color 0.2s, background 0.2s; }
+.map .olab:hover { border-color: rgba(255, 255, 255, 0.5); background: #1c1c23; }
+.map .olab.front::after { content: none; }
+.map .olab.high:not(.front)::after { height: 62px; }
+.map .olab.front { transform-origin: 50% 50%; }
+/* a free bay's screen idles quietly; only a game in play catches the eye */
+.map.turned .st:not(.lit) .tv2 { background: #0b0b12; box-shadow: none; }
+.map.turned .st:not(.lit) .tv2::before { opacity: 0.13; }
 .map .olab svg { width: 15px; height: 15px; color: var(--muted); }
 .map .olab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
@@ -1685,6 +1743,7 @@ small.payer-how { display: block; margin-left: 36px; }
 @media (max-width: 899px) {
     .floor-switch { top: -38px; min-height: 32px; font-size: 13px; }
     .map .olab { height: 30px; padding: 0 9px 0 8px; font-size: 12px; }
+    .map .olab.high:not(.front)::after { height: 52px; }
     .map .olab em, .map .olab.ent { display: none; }
 }
 

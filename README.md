@@ -15,7 +15,7 @@ This is the booking website, counter screen and owner pages for The Six Pocket s
 - No double bookings: two people pressing Book for the same time get one booking, and the second is told "Someone just booked that time."
 - One number can hold 2 upcoming online bookings. A table is held for 15 minutes after the start time; after that the booking is marked a no-show.
 - **The booking page** at `/b/{code}?k=…`: the booking, directions, add to calendar, share on WhatsApp, and cancel until the start time.
-- **Members** are added by the club, at the counter or in the owner pages. At `/member/login` they sign in with a 6-digit code sent by SMS, then book without typing anything. `/account` shows their bookings, past bills and what they owe. A member is **Member** or **Exclusive**; for now Exclusive is only a badge, until the client names its benefits.
+- **Members** are added by the club, at the counter or in the owner pages. The website opens on the sign-in page, where guests can go on to the tables at `/book`. Each member gets their own 6-digit login code when they're added. It is shown once, kept only as a hash, and used with their mobile number to sign in; staff can give a new one at the counter, and the owner from the customer's page. Signed in, they book without typing anything. `/account` shows their bookings, past bills and what they owe. A member is **Member** or **Exclusive**; for now Exclusive is only a badge, until the client names its benefits.
 - **WhatsApp messages**, if the owner switches them on: booked, a reminder 2 hours before, changed and cancelled. Replying STOP ends them. See [WhatsApp](#whatsapp) below.
 - `/menu` (the café menu) and `/privacy` (the privacy notice).
 - It works without JavaScript too, showing Call and WhatsApp instead of the map.
@@ -36,7 +36,7 @@ This is the booking website, counter screen and owner pages for The Six Pocket s
 - **More**: change the expected end, switch a PS5 between 1 and 2 players, or move the group to another free table. Each part is charged at its own rate.
 - **Block** a table for a repair or a private event, until a time or until it's unblocked.
 - **Stop & bill**: time is charged per minute with a 30-minute minimum, and café items go on the same bill. A café bill can also be opened on its own.
-- **Who pays?** opens after a members match stops. One player takes the whole bill, or it's split equally between those ticked, each with their own bill and number. Members' shares go on their accounts; a guest pays at once by cash, UPI or card. A café item can be given to one player. A split can be undone until the first share is paid or put on an account. A non-members bill carries the name of whoever booked.
+- **Who pays?** opens after a members match stops. One player takes the whole bill, or it's split equally between those ticked, each with their own bill and number. Members' shares go on their accounts; a guest pays at once by cash, UPI or card. Adding a café item to a table with two or more players asks who it's for. In a members match that player pays for it when the bill is split, and the rest is shared; it can still be changed here. Non-members are Player 1 and Player 2: when their game stops, staff choose one bill, or split by player, each paying for their own items and half of the rest. A split can be undone until the first share is paid or put on an account. A non-members bill carries the name of whoever booked.
 - **Payment**: a discount with a reason, then cash, UPI or card, or a split between two. An optional buyer GSTIN gives a business GST bill.
 - Every paid bill is a **GST tax invoice** with the next number in the financial year (`SP1/2627/000001`). Every action is logged with who did it.
 
@@ -52,8 +52,9 @@ This is the booking website, counter screen and owner pages for The Six Pocket s
 
 - **Mobile numbers** are optional on a walk-in and can be added to any open bill. A number shows the customer's name, visits, what they owe and no-shows. The same number typed with `0`, `+91` or spaces is one customer.
 - **Every member has an account.** "Put on {name}'s account" is a way to pay, alone or as half of a split. One limit covers every member: **Booking rules** in the owner pages, ₹2,000 to start with. Over the limit, they pay at once. The invoice shows what went on the account, never the total owed.
+- **Add customer**, at the counter and in the owner pages, takes a name and number, and can make them a member at once. A number already known is opened, not changed.
 - **Customers** in the counter's top bar searches by name or number and takes a payment in cash, UPI or card. Cash counts in the drawer. A repayment can be undone for 10 minutes by whoever took it, until the cash is counted.
-- **Owner pages:** a customers list with what each owes, and on each customer: make them a member, choose their type, record money paid to the owner, write off with a reason, record a refund, or delete their details (not while money is owed). **Home** shows what the club is owed; **Takings** shows credit given, collected and written off. Repayments are not takings: the bill already was.
+- **Owner pages:** a customers list with what each owes, and on each customer: make them a member, choose their type, record money paid to the owner, write off with a reason, record a refund, or delete their details (not while money is owed). **Takings** shows what the club is owed, and credit given, collected and written off. Repayments are not takings: the bill already was.
 - All of it works on the club PC without internet, and syncs when it's back.
 - Customer details are removed 12 months after the last visit, unless money is owed.
 
@@ -77,7 +78,8 @@ After updating an existing copy, run `php artisan migrate`.
 
 **The owner pages** at `/admin`, for the owner only (staff get "You don’t have access to the owner pages."). On the club PC they don't exist.
 
-- **Home:** today's takings so far, every table now, the rest of today's bookings, open bills, today's expenses, the last cash count and when the club PC last sent its records. It refreshes every 30 seconds.
+- **Home:** today's takings so far, a picture card for each table with its collection and hours played, café orders by category, and when the club PC last sent its records. It refreshes every 10 seconds, and game clocks tick in between.
+- **Charts:** takings, bills and hours over 7, 30 or 90 days, and a pivot table.
 - **Money:**
   - **Takings** and the **GST report** for any dates, with CSV downloads for the accountant. Takings go by business day (a bill paid at 12:30 AM counts in the night before); the GST report goes by the date on each invoice, as GST returns do. Cancelled bills are listed but never counted.
   - **Expenses** (the owner's, with an optional receipt photo, and the counter's paid-outs, read only) and **Cash counts** (read only).
@@ -160,6 +162,7 @@ To try signing in, add the demo logins. This seeder refuses to run on the live s
 
 ```bash
 php artisan db:seed --class=DemoSeeder
+php artisan db:seed --class=DemoHistorySeeder   # optional: made-up bills for the owner's charts
 ```
 
 The demo logins are:
@@ -219,10 +222,10 @@ A third check goes through credit at phone size: staff start a walk-in, add the 
 node tests/Browser/credit-flow.mjs http://127.0.0.1:8000
 ```
 
-A fourth check goes through members, SMS and WhatsApp at 360 px wide, against a stand-in for both services that it starts itself on port 8767. Start the site on a freshly seeded demo database with these settings:
+A fourth check goes through members and WhatsApp at 360 px wide, against a stand-in for WhatsApp that it starts itself on port 8767. Start the site on a freshly seeded demo database with these settings:
 
 ```bash
-WHATSAPP_TOKEN=t WHATSAPP_PHONE_ID=1055 WHATSAPP_APP_SECRET=stand-in WHATSAPP_VERIFY_TOKEN=v WHATSAPP_API_URL=http://127.0.0.1:8767 SMS_API_KEY=k SMS_SENDER_ID=SIXPKT SMS_MESSAGE_ID=1 SMS_API_URL=http://127.0.0.1:8767 php artisan serve --no-reload
+WHATSAPP_TOKEN=t WHATSAPP_PHONE_ID=1055 WHATSAPP_APP_SECRET=stand-in WHATSAPP_VERIFY_TOKEN=v WHATSAPP_API_URL=http://127.0.0.1:8767 php artisan serve --no-reload
 ```
 
 ```bash
@@ -237,7 +240,7 @@ node tests/Browser/floor-flow.mjs http://127.0.0.1:8000
 
 ## SMS
 
-Members' login codes go through Fast2SMS, from the website only. `docs/sms-setup.md` has the setup steps for the client and the exact text to register. Until the three `SMS_` lines in `.env` are filled in, member login says it isn't available, and booking works as usual. `php artisan sms:test` sends a test to your own number.
+Not used: members sign in with a code the club gives them, so the `SMS_` lines in `.env` stay empty. The Fast2SMS connection (`app/Sms`, `docs/sms-setup.md`, `php artisan sms:test`) is still here in case texts are wanted later.
 
 ## WhatsApp
 
@@ -327,7 +330,7 @@ It takes about two minutes. The club has to be open while it runs, because the p
 
 ### Match check
 
-This one plays a whole match on fresh databases: a member books, staff start it on the PC with the code as two teams with a guest, split the bill, and then a phone runs a table from the website's **Tables** page. Start the website with the four `SMS_` settings from the browser check above; the script plays the SMS service itself. A slot has to be free today.
+This one plays a whole match on fresh databases: a member books, staff start it on the PC with the code as two teams with a guest, split the bill, and then a phone runs a table from the website's **Tables** page. A slot has to be free today.
 
 ```bash
 SITE_DB=/tmp/site.sqlite PC_DB=/tmp/hub.sqlite node tests/Browser/match-flow.mjs http://127.0.0.1:8000 http://127.0.0.1:8001
