@@ -22,6 +22,7 @@ function start(data) {
     const active = data.stations.filter((s) => s.active);
 
     /* ---- map, cards and sheet ---- */
+    let mapTime = 0; // how long the map has been moving, in ms
     let moved = false; // a drag that ends on a table is not a tap
     const sheet = createSheet({ data, stateOf, onSelect: select, onChange: refresh });
     const map = createMap({
@@ -39,6 +40,7 @@ function start(data) {
     function select(id) {
         const sel = id === 'any' ? null : id;
         map.select(sel);
+        map.tick(mapTime); // the map stands still while the sheet is open
         $$('.rc').forEach((c) => c.classList.toggle('sel', +c.dataset.id === sel));
     }
 
@@ -76,6 +78,7 @@ function start(data) {
     /* ---- live states ---- */
     function applyLive() {
         map.update();
+        map.tick(mapTime);
         $$('.rc').forEach((card) => {
             const s = stateOf(+card.dataset.id);
             card.querySelector('.dot').className = 'dot ' + DOT[s.state];
@@ -146,6 +149,7 @@ function start(data) {
     const floor = $('#floor');
     const VIEW = 22; // degrees: the room seen from its right side, so no table or PS5 hides
     const t0 = performance.now();
+    let last = t0;
     let dragX = 0;
     let dragY = 0;
     let dragging = false;
@@ -190,12 +194,15 @@ function start(data) {
     addEventListener('pointercancel', release);
 
     function tick(t) {
-        if (mapVisible) {
-            const sway = reduce || dragging ? 0 : Math.sin((t - t0) / 2600) * 4;
+        // the map stops behind the sheet, so the sheet slides smoothly, and goes on from there
+        if (mapVisible && !sheet.isOpen()) {
+            mapTime += t - last;
+            const sway = reduce || dragging ? 0 : Math.sin(mapTime / 2600) * 4;
             floor.style.setProperty('--fz', VIEW + sway + dragX + 'deg');
             floor.style.setProperty('--fx', 50 + dragY + 'deg');
-            map.tick(t);
+            map.tick(mapTime);
         }
+        last = t;
         sheet.tick(t, t0);
         requestAnimationFrame(tick);
     }

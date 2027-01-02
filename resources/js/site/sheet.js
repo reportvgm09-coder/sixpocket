@@ -69,7 +69,7 @@ export function formatPhone(value) {
 
 export function createSheet({ data, stateOf, onSelect, onChange }) {
     const sheet = $('#sheet');
-    const hero = $('#shHero');
+    const scroller = $('#shScroll');
     const heroSt = $('#heroSt');
     const heroT = $('#heroT');
     const heroOvl = $('#heroOvl');
@@ -215,7 +215,10 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
                 })
                 .join('');
         }
-        $('#times').innerHTML = html;
+        // while the times load, their box keeps its height: the form must not jump under the finger
+        const times = $('#times');
+        times.style.minHeight = st.loaded ? '' : `${times.offsetHeight}px`;
+        times.innerHTML = html;
         $('#takenNote').textContent = st.loaded && st.times.length ? `${st.times.length} free` : '';
 
         const max = slot()?.max_minutes ?? 0;
@@ -354,8 +357,7 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
         $$('.steps i').forEach((el, i) => el.classList.toggle('on', st.step >= i + 1));
         if (st.step !== shownStep) {
             shownStep = st.step;
-            hero.classList.remove('compact');
-            $$('.sh-body').forEach((b) => (b.scrollTop = 0));
+            scroller.scrollTop = 0;
         }
 
         if (st.step === 1) {
@@ -498,8 +500,8 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
         page.forEach((el) => el && (el.inert = true));
         document.body.classList.add('sheet-open');
         onSelect(st.station);
-        render();
         loadTimes();
+        scroller.scrollTop = 0; // not where the last table was left
         requestAnimationFrame(() => $('#shX').focus({ preventScroll: true }));
     }
 
@@ -591,23 +593,18 @@ export function createSheet({ data, stateOf, onSelect, onChange }) {
     });
     // swipe the top of the sheet down to close it
     let y0 = null;
-    hero.addEventListener('touchstart', (e) => (y0 = e.touches[0].clientY), { passive: true });
+    scroller.addEventListener('touchstart', (e) => {
+        y0 = scroller.scrollTop <= 0 && e.target.closest('.sh-top, .sh-hero') ? e.touches[0].clientY : null;
+    }, { passive: true });
     sheet.addEventListener('touchend', (e) => {
         if (y0 !== null && e.changedTouches[0].clientY - y0 > 80) {
             close();
         }
         y0 = null;
     });
-    // the close-up folds away while you scroll the form
-    $$('.sh-body').forEach((b) =>
-        b.addEventListener('scroll', () => {
-            if (b.scrollTop > 48) {
-                hero.classList.add('compact');
-            } else if (b.scrollTop < 8) {
-                hero.classList.remove('compact');
-            }
-        }, { passive: true }),
-    );
+    // the title gets a background once the close-up scrolls under it
+    const top = $('.sh-top', sheet);
+    scroller.addEventListener('scroll', () => top.classList.toggle('stuck', scroller.scrollTop > 24), { passive: true });
 
     // the duration buttons never change; the rest is drawn by render()
     $('#durs').innerHTML = data.durations.map((m) => `<button type="button" data-m="${m}">${duration(m)}</button>`).join('');

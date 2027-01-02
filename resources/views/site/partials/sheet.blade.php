@@ -2,11 +2,13 @@
 <div class="scrim" id="scrim"></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle" inert>
     <span class="grab" aria-hidden="true"></span>
+    {{-- One scroller for the lot: the picture scrolls away with the form, and the title stays. --}}
+    <div class="sh-scroll" id="shScroll">
+    <div class="sh-top">
+        <div><p class="k" id="shK">Step 1 of 2 · Pick a time</p><h3 id="shTitle">Book a table</h3></div>
+        <button type="button" class="x" id="shX" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
     <div class="sh-hero" id="shHero">
-        <div class="sh-top">
-            <div><p class="k" id="shK">Step 1 of 2 · Pick a time</p><h3 id="shTitle">Book a table</h3></div>
-            <button type="button" class="x" id="shX" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
-        </div>
         <div class="hero-wrap" aria-hidden="true"><div class="hero-t" id="heroT"><div class="st" id="heroSt"></div></div></div>
         <div class="ovl" id="heroOvl" aria-hidden="true"></div>
         <p class="hero-cap" id="heroCap"></p>
@@ -81,6 +83,8 @@
                 <a class="again" id="mine">Your booking page · cancel or share</a>
             </div>
         </div>
+    </div>
+
     </div>
 
     <div class="sh-foot" id="shFoot">
